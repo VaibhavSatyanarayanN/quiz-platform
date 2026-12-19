@@ -8,6 +8,7 @@ export interface QuestionPaletteProps {
   currentIndex: number;
   answersMap: Record<string, string[]>;
   saveStatusMap?: Record<string, QuestionSaveStatus>;
+  markedQuestionIds?: ReadonlySet<string> | readonly string[];
   onSelectQuestion: (index: number) => void;
   disabled?: boolean;
 }
@@ -17,15 +18,24 @@ export function QuestionPalette({
   currentIndex,
   answersMap,
   saveStatusMap = {},
+  markedQuestionIds,
   onSelectQuestion,
   disabled = false,
 }: QuestionPaletteProps) {
+  const markedSet = markedQuestionIds
+    ? markedQuestionIds instanceof Set
+      ? markedQuestionIds
+      : new Set(markedQuestionIds)
+    : null;
   const total = questions.length;
   const answeredCount = questions.filter((q) => {
     const selected = answersMap[q.id];
     return Array.isArray(selected) && selected.length > 0;
   }).length;
   const unansweredCount = Math.max(0, total - answeredCount);
+  const markedCount = markedSet
+    ? questions.filter((q) => markedSet.has(q.id)).length
+    : 0;
   const errorCount = questions.filter(
     (q) => saveStatusMap[q.id] === 'error',
   ).length;
@@ -63,12 +73,17 @@ export function QuestionPalette({
           <span className="summary-item unanswered-stat">
             <span className="dot dot-unanswered" /> {unansweredCount} Left
           </span>
+          {markedCount > 0 && (
+            <span className="summary-item" style={{ color: 'var(--warning-text, #b45309)' }}>
+              <span className="dot dot-marked" /> {markedCount} Review
+            </span>
+          )}
           {errorCount > 0 && (
             <span
               className="summary-item"
               style={{ color: 'var(--danger-accent, #dc2626)' }}
             >
-              ⚠️ {errorCount} Unsaved
+              {errorCount} Unsaved
             </span>
           )}
         </div>
@@ -78,6 +93,7 @@ export function QuestionPalette({
         {questions.map((question, index) => {
           const isCurrent = index === currentIndex;
           const isAnswered = (answersMap[question.id] || []).length > 0;
+          const isMarked = Boolean(markedSet?.has(question.id));
           const saveStatus = saveStatusMap[question.id] ?? 'idle';
           const hasError = saveStatus === 'error';
           const isSaving = saveStatus === 'saving';
@@ -85,14 +101,19 @@ export function QuestionPalette({
           let btnClass = 'palette-btn';
           if (isCurrent) btnClass += ' palette-btn-current';
           if (isAnswered && !hasError) btnClass += ' palette-btn-answered';
+          if (isMarked && !hasError) btnClass += ' palette-btn-marked';
 
           const statusText = hasError
             ? 'Save failed'
             : isSaving
               ? 'Saving'
-              : isAnswered
-                ? 'Answered'
-                : 'Unanswered';
+              : isMarked
+                ? isAnswered
+                  ? 'Answered & Marked for review'
+                  : 'Marked for review'
+                : isAnswered
+                  ? 'Answered'
+                  : 'Unanswered';
 
           return (
             <button
@@ -137,6 +158,12 @@ export function QuestionPalette({
           <span className="legend-box legend-unanswered" />
           <span>Unanswered</span>
         </div>
+        {markedSet && (
+          <div className="legend-item">
+            <span className="legend-box legend-marked" />
+            <span>Review</span>
+          </div>
+        )}
       </div>
     </aside>
   );

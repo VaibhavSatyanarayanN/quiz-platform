@@ -6,6 +6,7 @@ import { useCreatorQuizzes, usePublishedQuizzes } from '@/features/quizzes/hooks
 import { Button } from '@/components/ui/Button/Button';
 import { Alert } from '@/components/feedback/Alert';
 import { LoadingSpinner } from '@/components/feedback/LoadingSpinner';
+import { PwaInstallBanner } from '@/components/pwa/PwaInstallBanner';
 import styles from './DashboardPage.module.css';
 
 export default function DashboardPage() {
@@ -191,6 +192,8 @@ export default function DashboardPage() {
           </div>
         </div>
       )}
+
+      <PwaInstallBanner />
 
       {/* Join Quiz / Quick Access Box */}
       <div className={styles.joinCard}>

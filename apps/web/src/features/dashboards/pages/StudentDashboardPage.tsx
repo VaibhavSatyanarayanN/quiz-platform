@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/Button/Button';
 import { LoadingSpinner } from '@/components/feedback/LoadingSpinner';
 import { Alert } from '@/components/feedback/Alert';
 import { TableContainer, Table, Thead, Tbody, Tr, Th, Td } from '@/components/ui/Table/Table';
+import { PwaInstallBanner } from '@/components/pwa/PwaInstallBanner';
+import styles from './StudentDashboardPage.module.css';
 
 export const StudentDashboardPage: React.FC = () => {
   const { data, isLoading, error } = useStudentDashboard();
@@ -32,6 +34,8 @@ export const StudentDashboardPage: React.FC = () => {
           Overview of your assigned quizzes, completion status, and assessment performance.
         </p>
       </div>
+
+      <PwaInstallBanner />
 
       {/* KPI Summary Cards */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
@@ -87,65 +91,111 @@ export const StudentDashboardPage: React.FC = () => {
               No quiz assignments available.
             </div>
           ) : (
-            <TableContainer>
-              <Table>
-                <Thead>
-                  <Tr>
-                    <Th>Quiz Title</Th>
-                    <Th>Classroom</Th>
-                    <Th>Status</Th>
-                    <Th>Score</Th>
-                    <Th>Due Date</Th>
-                    <Th style={{ textAlign: 'right' }}>Action</Th>
-                  </Tr>
-                </Thead>
-                <Tbody>
-                  {recentQuizzes.map((q) => (
-                    <Tr key={q.assignmentId}>
-                      <Td style={{ fontWeight: 600 }}>{q.quizTitle}</Td>
-                      <Td style={{ fontSize: '0.875rem', color: 'var(--color-text-secondary)' }}>
-                        {q.classroomName || 'Individual'}
-                      </Td>
-                      <Td>
-                        <Badge
-                          variant={
-                            q.status === 'completed' ? 'success' : q.status === 'pending' ? 'brand' : 'danger'
-                          }
-                          size="sm"
-                        >
-                          {q.status === 'completed'
-                            ? '● Completed'
-                            : q.status === 'pending'
-                            ? '● Pending'
-                            : '● Missed'}
-                        </Badge>
-                      </Td>
-                      <Td style={{ fontSize: '0.875rem', fontWeight: 600 }}>
-                        {q.percentage !== null ? `${q.percentage}%` : '—'}
-                      </Td>
-                      <Td style={{ fontSize: '0.8125rem', color: 'var(--color-text-secondary)' }}>
-                        {q.dueAt ? new Date(q.dueAt).toLocaleDateString() : 'No Due Date'}
-                      </Td>
-                      <Td style={{ textAlign: 'right' }}>
-                        {q.status === 'pending' ? (
-                          <Link to={`/quizzes/${q.quizId}/versions/${q.quizVersionId}`}>
-                            <Button variant="primary" size="sm">
-                              Start Quiz
-                            </Button>
-                          </Link>
-                        ) : (
-                          <Link to="/attempts">
-                            <Button variant="outline" size="sm">
-                              View Results
-                            </Button>
-                          </Link>
-                        )}
-                      </Td>
-                    </Tr>
-                  ))}
-                </Tbody>
-              </Table>
-            </TableContainer>
+            <>
+              <div className={styles.desktopTable}>
+                <TableContainer>
+                  <Table>
+                    <Thead>
+                      <Tr>
+                        <Th>Quiz Title</Th>
+                        <Th>Classroom</Th>
+                        <Th>Status</Th>
+                        <Th>Score</Th>
+                        <Th>Due Date</Th>
+                        <Th style={{ textAlign: 'right' }}>Action</Th>
+                      </Tr>
+                    </Thead>
+                    <Tbody>
+                      {recentQuizzes.map((q) => (
+                        <Tr key={q.assignmentId}>
+                          <Td style={{ fontWeight: 600 }}>{q.quizTitle}</Td>
+                          <Td style={{ fontSize: '0.875rem', color: 'var(--color-text-secondary)' }}>
+                            {q.classroomName || 'Individual'}
+                          </Td>
+                          <Td>
+                            <Badge
+                              variant={
+                                q.status === 'completed' ? 'success' : q.status === 'pending' ? 'brand' : 'danger'
+                              }
+                              size="sm"
+                            >
+                              {q.status === 'completed'
+                                ? '● Completed'
+                                : q.status === 'pending'
+                                ? '● Pending'
+                                : '● Missed'}
+                            </Badge>
+                          </Td>
+                          <Td style={{ fontSize: '0.875rem', fontWeight: 600 }}>
+                            {q.percentage !== null ? `${q.percentage}%` : '—'}
+                          </Td>
+                          <Td style={{ fontSize: '0.8125rem', color: 'var(--color-text-secondary)' }}>
+                            {q.dueAt ? new Date(q.dueAt).toLocaleDateString() : 'No Due Date'}
+                          </Td>
+                          <Td style={{ textAlign: 'right' }}>
+                            {q.status === 'pending' ? (
+                              <Link to={`/quizzes/${q.quizId}/versions/${q.quizVersionId}`}>
+                                <Button variant="primary" size="sm">
+                                  Start Quiz
+                                </Button>
+                              </Link>
+                            ) : (
+                              <Link to="/attempts">
+                                <Button variant="outline" size="sm">
+                                  View Results
+                                </Button>
+                              </Link>
+                            )}
+                          </Td>
+                        </Tr>
+                      ))}
+                    </Tbody>
+                  </Table>
+                </TableContainer>
+              </div>
+
+              <div className={styles.mobileCards}>
+                {recentQuizzes.map((q) => (
+                  <div key={q.assignmentId} className={styles.mobileCard}>
+                    <div className={styles.mobileCardTop}>
+                      <span className={styles.mobileCardTitle}>{q.quizTitle}</span>
+                      <Badge
+                        variant={
+                          q.status === 'completed' ? 'success' : q.status === 'pending' ? 'brand' : 'danger'
+                        }
+                        size="sm"
+                      >
+                        {q.status === 'completed'
+                          ? 'Completed'
+                          : q.status === 'pending'
+                          ? 'Pending'
+                          : 'Missed'}
+                      </Badge>
+                    </div>
+                    <div className={styles.mobileCardMeta}>
+                      <span>{q.classroomName || 'Individual'}</span>
+                      <span>Score: {q.percentage !== null ? `${q.percentage}%` : '—'}</span>
+                      <span>Due: {q.dueAt ? new Date(q.dueAt).toLocaleDateString() : 'No Due Date'}</span>
+                    </div>
+                    <div className={styles.mobileCardAction}>
+                      {q.status === 'pending' ? (
+                        <Link to={`/quizzes/${q.quizId}/versions/${q.quizVersionId}`} style={{ width: '100%' }}>
+                          <Button variant="primary" size="md" style={{ width: '100%', minHeight: 44 }}>
+                            Start Quiz
+                          </Button>
+                        </Link>
+                      ) : (
+                        <Link to="/attempts" style={{ width: '100%' }}>
+                          <Button variant="outline" size="md" style={{ width: '100%', minHeight: 44 }}>
+                            View Results
+                          </Button>
+                        </Link>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
           )}
         </CardBody>
       </Card>

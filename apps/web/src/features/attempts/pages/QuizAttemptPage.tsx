@@ -34,6 +34,12 @@ import {
   type ExpirationFinalizationState,
   type TimerUrgencyLevel,
 } from '../utils/attempt-persistence';
+import {
+  clearOfflineAnswerQueue,
+  dequeueOfflineAnswer,
+  enqueueOfflineAnswer,
+  loadOfflineAnswerQueue,
+} from '../utils/offline-answer-queue';
 
 export default function QuizAttemptPage() {
   const { attemptId } = useParams<{ attemptId: string }>();
@@ -59,6 +65,14 @@ export default function QuizAttemptPage() {
   const [timerUrgency, setTimerUrgency] = useState<TimerUrgencyLevel>('normal');
   const [showSubmitModal, setShowSubmitModal] = useState(false);
   const [isSubmittingAnswers, setIsSubmittingAnswers] = useState(false);
+  const [isOnline, setIsOnline] = useState(() =>
+    typeof navigator !== 'undefined' ? navigator.onLine : true,
+  );
+  const [offlineQueuedCount, setOfflineQueuedCount] = useState(0);
+  const [isPaletteDrawerOpen, setIsPaletteDrawerOpen] = useState(false);
+  const [markedQuestionIds, setMarkedQuestionIds] = useState<Set<string>>(() => new Set());
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const hasHydratedOfflineQueueRef = useRef(false);
 
   const isSubmittingRef = useRef(false);
   const isMountedRef = useRef(true);
@@ -152,6 +166,9 @@ export default function QuizAttemptPage() {
     ) {
       expirationStateRef.current = createInitialExpirationState(attempt.status);
       const targetAttemptId = attempt.attemptId || attempt.id || attemptId;
+      if (targetAttemptId) {
+        clearOfflineAnswerQueue(targetAttemptId);
+      }
       navigate(`/attempts/${targetAttemptId}/result`, { replace: true });
     }
   }, [attempt, attemptId, navigate]);
@@ -211,6 +228,8 @@ export default function QuizAttemptPage() {
           persistenceMapRef.current = confirmedMap;
           setPersistenceMap(confirmedMap);
           setNavigationWarning(null);
+          const remaining = dequeueOfflineAnswer(resolvedAttemptId, questionId);
+          setOfflineQueuedCount(Object.keys(remaining).length);
         }
       } catch (err) {
         if (!isMountedRef.current) return;
@@ -234,6 +253,8 @@ export default function QuizAttemptPage() {
         }
 
         if (classified.isExpiredAttempt) {
+          clearOfflineAnswerQueue(resolvedAttemptId);
+          setOfflineQueuedCount(0);
           const confirmed = completeExpirationFinalizationSuccess(
             expirationStateRef.current,
           );
@@ -245,6 +266,14 @@ export default function QuizAttemptPage() {
           navigate(`/attempts/${resolvedAttemptId}/result`, { replace: true });
         } else if (classified.isForbidden || classified.isUnauthorized) {
           setLifecycleBanner(classified.message);
+        } else {
+          // Persist locally so Android tab reloads or 4G drops never lose student answers
+          const nextQueue = enqueueOfflineAnswer(
+            resolvedAttemptId,
+            questionId,
+            nextOptionIds,
+          );
+          setOfflineQueuedCount(Object.keys(nextQueue).length);
         }
       } finally {
         if (abortControllersRef.current.get(questionId) === controller) {
@@ -274,6 +303,55 @@ export default function QuizAttemptPage() {
     },
     [isInteractive, questions, progress.answersMap, persistQuestionSelection],
   );
+
+  // Flush any locally queued offline answers when device reconnects or attempt mounts
+  const flushOfflineQueue = useCallback(() => {
+    const targetId = attempt?.attemptId || attempt?.id || attemptId;
+    if (!targetId || !isInteractive) return;
+    const queued = loadOfflineAnswerQueue(targetId);
+    const entries = Object.values(queued);
+    setOfflineQueuedCount(entries.length);
+    if (entries.length === 0) return;
+    for (const item of entries) {
+      void persistQuestionSelection(item.questionId, item.optionIds, true);
+    }
+  }, [attempt, attemptId, isInteractive, persistQuestionSelection]);
+
+  useEffect(() => {
+    const handleOnline = () => {
+      setIsOnline(true);
+      flushOfflineQueue();
+    };
+    const handleOffline = () => {
+      setIsOnline(false);
+    };
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, [flushOfflineQueue]);
+
+  useEffect(() => {
+    if (!attempt || !questions.length || !isInteractive || hasHydratedOfflineQueueRef.current) {
+      return;
+    }
+    hasHydratedOfflineQueueRef.current = true;
+    flushOfflineQueue();
+  }, [attempt, questions.length, isInteractive, flushOfflineQueue]);
+
+  const toggleMarkForReview = useCallback((questionId: string) => {
+    setMarkedQuestionIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(questionId)) {
+        next.delete(questionId);
+      } else {
+        next.add(questionId);
+      }
+      return next;
+    });
+  }, []);
 
   const handleRetryQuestionSave = useCallback(
     (questionId: string) => {
@@ -593,7 +671,25 @@ export default function QuizAttemptPage() {
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
+        <div className="quiz-topbar-actions" style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+          {totalQuestions > 0 && (
+            <button
+              type="button"
+              className="mobile-palette-trigger"
+              onClick={() => setIsPaletteDrawerOpen(true)}
+              aria-label={`Open question palette (${progress.answeredCount} of ${totalQuestions} answered)`}
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="7" height="7" />
+                <rect x="14" y="3" width="7" height="7" />
+                <rect x="14" y="14" width="7" height="7" />
+                <rect x="3" y="14" width="7" height="7" />
+              </svg>
+              <span>
+                {progress.answeredCount}/{totalQuestions}
+              </span>
+            </button>
+          )}
           {isInteractive && attempt.strictProctoringEnabled && !isFullscreen && (
             <Button
               type="button"
@@ -656,6 +752,17 @@ export default function QuizAttemptPage() {
             style={{ width: `${progress.progressPercent}%` }}
           />
         </div>
+      )}
+
+      {(!isOnline || offlineQueuedCount > 0) && isInteractive && (
+        <Alert
+          variant={isOnline ? 'info' : 'warning'}
+          title={isOnline ? 'Syncing Saved Answers...' : 'You Are Offline'}
+        >
+          {isOnline
+            ? `Reconnected! Syncing ${offlineQueuedCount} locally preserved answer${offlineQueuedCount === 1 ? '' : 's'} to the server.`
+            : `No internet connection detected. Your selections (${offlineQueuedCount} queued) are safely stored on this device and will sync automatically once your network returns.`}
+        </Alert>
       )}
 
       {isInteractive && integrityWarning && (
@@ -784,7 +891,28 @@ export default function QuizAttemptPage() {
         </Alert>
       ) : (
         <div className="quiz-body-grid" style={{ alignItems: 'start' }}>
-          <main className="quiz-main-content">
+          <main
+            className="quiz-main-content"
+            onTouchStart={(e) => {
+              const t = e.touches[0];
+              if (t) touchStartRef.current = { x: t.clientX, y: t.clientY };
+            }}
+            onTouchEnd={(e) => {
+              const start = touchStartRef.current;
+              const t = e.changedTouches[0];
+              touchStartRef.current = null;
+              if (!start || !t) return;
+              const dx = t.clientX - start.x;
+              const dy = t.clientY - start.y;
+              if (Math.abs(dx) >= 65 && Math.abs(dy) < 40) {
+                if (dx < 0 && safeCurrentIndex < totalQuestions - 1) {
+                  navigateToQuestion(getNextQuestionIndex(safeCurrentIndex, totalQuestions));
+                } else if (dx > 0 && safeCurrentIndex > 0) {
+                  navigateToQuestion(getPreviousQuestionIndex(safeCurrentIndex, totalQuestions));
+                }
+              }
+            }}
+          >
             {currentQuestion && (
               <QuestionCard
                 question={currentQuestion}
@@ -816,26 +944,48 @@ export default function QuizAttemptPage() {
                   )
                 }
               >
-                Previous
+                Prev
               </Button>
 
-              <span className="question-nav-center" aria-live="polite">
-                Question {safeCurrentIndex + 1} of {totalQuestions}
-              </span>
+              {currentQuestion && isInteractive ? (
+                <button
+                  type="button"
+                  className={`mark-review-btn ${markedQuestionIds.has(currentQuestion.id) ? 'mark-review-btn-active' : ''}`}
+                  onClick={() => toggleMarkForReview(currentQuestion.id)}
+                  aria-pressed={markedQuestionIds.has(currentQuestion.id)}
+                >
+                  {markedQuestionIds.has(currentQuestion.id) ? 'Marked for Review' : 'Mark Review'}
+                </button>
+              ) : (
+                <span className="question-nav-center" aria-live="polite">
+                  {safeCurrentIndex + 1} / {totalQuestions}
+                </span>
+              )}
 
-              <Button
-                type="button"
-                variant="primary"
-                disabled={safeCurrentIndex >= totalQuestions - 1}
-                aria-label="Next question"
-                onClick={() =>
-                  navigateToQuestion(
-                    getNextQuestionIndex(safeCurrentIndex, totalQuestions),
-                  )
-                }
-              >
-                Next
-              </Button>
+              {safeCurrentIndex >= totalQuestions - 1 && isInteractive ? (
+                <Button
+                  type="button"
+                  variant="primary"
+                  onClick={() => setShowSubmitModal(true)}
+                  isLoading={submitAttemptMutation.isPending || isSubmittingAnswers}
+                >
+                  Submit
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  variant="primary"
+                  disabled={safeCurrentIndex >= totalQuestions - 1}
+                  aria-label="Next question"
+                  onClick={() =>
+                    navigateToQuestion(
+                      getNextQuestionIndex(safeCurrentIndex, totalQuestions),
+                    )
+                  }
+                >
+                  Next
+                </Button>
+              )}
             </nav>
 
             <div className="keyboard-shortcuts-hint" aria-hidden="true">
@@ -848,13 +998,54 @@ export default function QuizAttemptPage() {
             </div>
           </main>
 
-          <QuestionPalette
-            questions={questions}
-            currentIndex={safeCurrentIndex}
-            answersMap={progress.answersMap}
-            saveStatusMap={progress.saveStatusMap}
-            onSelectQuestion={navigateToQuestion}
+          <div className="desktop-palette-wrapper">
+            <QuestionPalette
+              questions={questions}
+              currentIndex={safeCurrentIndex}
+              answersMap={progress.answersMap}
+              saveStatusMap={progress.saveStatusMap}
+              markedQuestionIds={markedQuestionIds}
+              onSelectQuestion={navigateToQuestion}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Mobile Slide-Up Bottom Sheet Question Palette */}
+      {isPaletteDrawerOpen && totalQuestions > 0 && (
+        <div className="mobile-palette-overlay" role="dialog" aria-modal="true" aria-label="Question navigator">
+          <div
+            className="mobile-palette-backdrop"
+            onClick={() => setIsPaletteDrawerOpen(false)}
+            aria-hidden="true"
           />
+          <div className="mobile-palette-sheet">
+            <div className="mobile-palette-sheet-handle" aria-hidden="true" />
+            <div className="mobile-palette-sheet-header">
+              <span>Jump to Question</span>
+              <button
+                type="button"
+                className="mobile-palette-close"
+                onClick={() => setIsPaletteDrawerOpen(false)}
+                aria-label="Close question navigator"
+              >
+                Done
+              </button>
+            </div>
+            <div className="mobile-palette-sheet-body">
+              <QuestionPalette
+                questions={questions}
+                currentIndex={safeCurrentIndex}
+                answersMap={progress.answersMap}
+                saveStatusMap={progress.saveStatusMap}
+                markedQuestionIds={markedQuestionIds}
+                onSelectQuestion={(idx) => {
+                  navigateToQuestion(idx);
+                  setIsPaletteDrawerOpen(false);
+                }}
+              />
+            </div>
+          </div>
         </div>
       )}
 
