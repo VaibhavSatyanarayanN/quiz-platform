@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useUpdateOrgMember } from '@/features/classrooms/hooks/use-classrooms';
+import { useUpdateStudentAccommodations } from '@/features/study/hooks/use-study';
 import { Modal } from '@/components/ui/Modal/Modal';
 import { Input } from '@/components/ui/Input/Input';
 import { Button } from '@/components/ui/Button/Button';
@@ -14,6 +15,11 @@ interface EditableMember {
   rollNumber?: string | null;
   role: 'admin' | 'teacher' | 'student';
   isActive?: boolean;
+  accommodations?: {
+    timeMultiplier?: number;
+    ttsReadAloud?: boolean;
+    fontScale?: number;
+  } | null;
 }
 
 interface EditMemberModalProps {
@@ -33,6 +39,7 @@ interface EditMemberFormProps {
 
 function EditMemberForm({ organizationId, member, onClose, onSuccess }: EditMemberFormProps) {
   const updateMemberMutation = useUpdateOrgMember();
+  const updateAccommodationsMutation = useUpdateStudentAccommodations();
 
   const [email, setEmail] = useState(member.email || '');
   const [username, setUsername] = useState(member.username || '');
@@ -42,7 +49,19 @@ function EditMemberForm({ organizationId, member, onClose, onSuccess }: EditMemb
   const [password, setPassword] = useState('');
   const [role, setRole] = useState<'admin' | 'teacher' | 'student'>(member.role || 'student');
   const [isActive, setIsActive] = useState(member.isActive !== false);
+  const [timeMultiplier, setTimeMultiplier] = useState<number>(
+    member.accommodations?.timeMultiplier ?? 1,
+  );
+  const [fontScale, setFontScale] = useState<number>(
+    member.accommodations?.fontScale ?? 1,
+  );
+  const [ttsReadAloud, setTtsReadAloud] = useState<boolean>(
+    Boolean(member.accommodations?.ttsReadAloud),
+  );
+  const [accommodationsDirty, setAccommodationsDirty] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const isBusy = updateMemberMutation.isPending || updateAccommodationsMutation.isPending;
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -74,7 +93,22 @@ function EditMemberForm({ organizationId, member, onClose, onSuccess }: EditMemb
         },
       },
       {
-        onSuccess: () => {
+        onSuccess: async () => {
+          if (role === 'student' && accommodationsDirty) {
+            try {
+              await updateAccommodationsMutation.mutateAsync({
+                userId: member.userId,
+                data: { timeMultiplier, fontScale, ttsReadAloud },
+              });
+            } catch (accErr) {
+              setError(
+                accErr instanceof Error
+                  ? accErr.message
+                  : 'Member saved, but failed to update exam accommodations.',
+              );
+              return;
+            }
+          }
           setPassword('');
           onClose();
           onSuccess?.();
@@ -210,8 +244,112 @@ function EditMemberForm({ organizationId, member, onClose, onSuccess }: EditMemb
         placeholder="Leave blank to keep existing password"
         helperText="Min 6 characters. Only provide if you want to set a new password."
         minLength={6}
-        disabled={updateMemberMutation.isPending}
+        disabled={isBusy}
       />
+
+      {role === 'student' && (
+        <div
+          style={{
+            padding: '12px 14px',
+            borderRadius: '8px',
+            border: '1px solid var(--color-border)',
+            background: 'var(--color-bg-subtle)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '10px',
+          }}
+        >
+          <div style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--color-text-primary)' }}>
+            Discreet Exam Accommodations
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+              <label
+                htmlFor="edit-member-time-mult"
+                style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--color-text-secondary)' }}
+              >
+                Extended Time
+              </label>
+              <select
+                id="edit-member-time-mult"
+                value={String(timeMultiplier)}
+                onChange={(e) => {
+                  setTimeMultiplier(Number(e.target.value));
+                  setAccommodationsDirty(true);
+                }}
+                disabled={isBusy}
+                style={{
+                  height: '36px',
+                  padding: '0 10px',
+                  borderRadius: '6px',
+                  border: '1px solid var(--color-border)',
+                  backgroundColor: 'var(--color-surface)',
+                  color: 'var(--color-text-primary)',
+                  fontSize: '0.82rem',
+                }}
+              >
+                <option value="1">Standard (1×)</option>
+                <option value="1.5">1.5× Extended Time</option>
+                <option value="2">2× Extended Time</option>
+                <option value="0">Untimed Exam</option>
+              </select>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+              <label
+                htmlFor="edit-member-font-scale"
+                style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--color-text-secondary)' }}
+              >
+                Reading Text Size
+              </label>
+              <select
+                id="edit-member-font-scale"
+                value={String(fontScale)}
+                onChange={(e) => {
+                  setFontScale(Number(e.target.value));
+                  setAccommodationsDirty(true);
+                }}
+                disabled={isBusy}
+                style={{
+                  height: '36px',
+                  padding: '0 10px',
+                  borderRadius: '6px',
+                  border: '1px solid var(--color-border)',
+                  backgroundColor: 'var(--color-surface)',
+                  color: 'var(--color-text-primary)',
+                  fontSize: '0.82rem',
+                }}
+              >
+                <option value="1">Standard (100%)</option>
+                <option value="1.15">Large (115%)</option>
+                <option value="1.3">Extra Large (130%)</option>
+              </select>
+            </div>
+          </div>
+
+          <label
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '8px',
+              fontSize: '0.82rem',
+              color: 'var(--color-text-primary)',
+              cursor: 'pointer',
+            }}
+          >
+            <input
+              type="checkbox"
+              checked={ttsReadAloud}
+              onChange={(e) => {
+                setTtsReadAloud(e.target.checked);
+                setAccommodationsDirty(true);
+              }}
+              disabled={isBusy}
+            />
+            <span>Prioritize Text-to-Speech Read-Aloud control during exams</span>
+          </label>
+        </div>
+      )}
 
       <div
         style={{
@@ -227,14 +365,14 @@ function EditMemberForm({ organizationId, member, onClose, onSuccess }: EditMemb
           type="button"
           variant="ghost"
           onClick={onClose}
-          disabled={updateMemberMutation.isPending}
+          disabled={isBusy}
         >
           Cancel
         </Button>
         <Button
           type="submit"
           variant="primary"
-          isLoading={updateMemberMutation.isPending}
+          isLoading={isBusy}
         >
           Save Changes
         </Button>

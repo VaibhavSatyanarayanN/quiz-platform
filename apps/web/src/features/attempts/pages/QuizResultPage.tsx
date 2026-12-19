@@ -4,6 +4,11 @@ import { useAttemptResult, useAttemptHistory } from '../hooks/use-attempts';
 import { useAuth } from '@/features/auth/hooks/use-auth';
 import { LoadingSpinner } from '@/components/feedback/LoadingSpinner';
 import { AttemptStatus } from '../types/attempt.types';
+import { QuestionType } from '@/features/quizzes/types/quiz.types';
+import {
+  formatQuestionTypeLabel,
+  isChoiceQuestionType,
+} from '@/lib/utils/rich-questions';
 import { Card, CardHeader, CardTitle, CardDescription, CardBody } from '@/components/ui/Card/Card';
 import { Badge } from '@/components/ui/Badge/Badge';
 import { Button } from '@/components/ui/Button/Button';
@@ -330,7 +335,7 @@ export default function QuizResultPage() {
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px', marginBottom: '12px' }}>
                     <div>
                       <span style={{ fontSize: '0.8125rem', fontWeight: 700, color: 'var(--color-text-muted)' }}>
-                        Question {idx + 1} • {q.questionType.replace('_', ' ').toUpperCase()}
+                        Question {idx + 1} • {formatQuestionTypeLabel(q.questionType).toUpperCase()}
                       </span>
                       <h4 style={{ margin: '4px 0 0 0', fontSize: '1rem', fontWeight: 600, color: 'var(--color-text-primary)' }}>
                         <MathText text={q.text} />
@@ -356,61 +361,151 @@ export default function QuizResultPage() {
                     </div>
                   </div>
 
-                  {/* Options List */}
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '12px' }}>
-                    {q.options.map((opt) => {
-                      const isSelected = q.selectedOptionIds.includes(opt.id);
-                      const isCorrectOption = opt.isCorrect;
+                  {/* Options List or Rich Question Answer Review */}
+                  {isChoiceQuestionType(q.questionType) ? (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '12px' }}>
+                      {q.options.map((opt) => {
+                        const isSelected = q.selectedOptionIds.includes(opt.id);
+                        const isCorrectOption = opt.isCorrect;
 
-                      let borderColor = 'var(--color-border, #e2e8f0)';
-                      let bg = 'var(--color-bg-base, #ffffff)';
-                      if (isCorrectOption) {
-                        borderColor = 'var(--success-border, #10b981)';
-                        bg = 'rgba(16, 185, 129, 0.08)';
-                      } else if (isSelected && !isCorrectOption) {
-                        borderColor = 'var(--danger-accent, #ef4444)';
-                        bg = 'rgba(239, 68, 68, 0.08)';
-                      }
+                        let borderColor = 'var(--color-border, #e2e8f0)';
+                        let bg = 'var(--color-bg-base, #ffffff)';
+                        if (isCorrectOption) {
+                          borderColor = 'var(--success-border, #10b981)';
+                          bg = 'rgba(16, 185, 129, 0.08)';
+                        } else if (isSelected && !isCorrectOption) {
+                          borderColor = 'var(--danger-accent, #ef4444)';
+                          bg = 'rgba(239, 68, 68, 0.08)';
+                        }
 
-                      return (
-                        <div
-                          key={opt.id}
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            padding: '10px 14px',
-                            borderRadius: '6px',
-                            border: `1.5px solid ${borderColor}`,
-                            background: bg,
-                            fontSize: '0.875rem',
-                          }}
-                        >
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                            <span style={{ fontWeight: 600, color: 'var(--color-text-secondary)' }}>
-                              {String.fromCharCode(65 + (opt.order - 1))}.
-                            </span>
-                            <span style={{ color: 'var(--color-text-primary)' }}>
-                              <MathText text={opt.text} />
-                            </span>
+                        return (
+                          <div
+                            key={opt.id}
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              padding: '10px 14px',
+                              borderRadius: '6px',
+                              border: `1.5px solid ${borderColor}`,
+                              background: bg,
+                              fontSize: '0.875rem',
+                            }}
+                          >
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                              <span style={{ fontWeight: 600, color: 'var(--color-text-secondary)' }}>
+                                {String.fromCharCode(65 + (opt.order - 1))}.
+                              </span>
+                              <span style={{ color: 'var(--color-text-primary)' }}>
+                                <MathText text={opt.text} />
+                              </span>
+                            </div>
+
+                            <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                              {isSelected && (
+                                <Badge variant={isCorrectOption ? 'success' : 'danger'} size="sm">
+                                  Your Answer
+                                </Badge>
+                              )}
+                              {isCorrectOption && (
+                                <Badge variant="neutral" size="sm">
+                                  ✓ Correct Answer
+                                </Badge>
+                              )}
+                            </div>
                           </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '8px',
+                        marginTop: '12px',
+                        fontSize: '0.875rem',
+                      }}
+                    >
+                      <div
+                        style={{
+                          padding: '10px 14px',
+                          borderRadius: '6px',
+                          border: '1px solid var(--color-border)',
+                          background: 'var(--color-surface)',
+                        }}
+                      >
+                        <strong style={{ color: 'var(--color-text-secondary)' }}>
+                          Your Submitted Response:{' '}
+                        </strong>
+                        {q.questionType === QuestionType.FILL_IN_BLANK ||
+                        q.questionType === QuestionType.OPEN_ENDED ? (
+                          <span>
+                            {q.responsePayload?.textAnswer?.trim() || 'No response submitted'}
+                          </span>
+                        ) : q.questionType === QuestionType.ORDERING ? (
+                          <span>
+                            {q.responsePayload?.orderedItemIds?.length
+                              ? q.responsePayload.orderedItemIds
+                                  .map((id) => {
+                                    const found = q.questionConfig?.items?.find((it) => it.id === id);
+                                    return found?.text ?? id;
+                                  })
+                                  .join(' → ')
+                              : 'No order submitted'}
+                          </span>
+                        ) : (
+                          <span>
+                            {q.responsePayload?.matchedPairs &&
+                            Object.keys(q.responsePayload.matchedPairs).length > 0
+                              ? (q.questionConfig?.pairs ?? [])
+                                  .map(
+                                    (p) =>
+                                      `${p.left} → ${q.responsePayload?.matchedPairs?.[p.id] ?? '—'}`,
+                                  )
+                                  .join(' · ')
+                              : 'No pairs matched'}
+                          </span>
+                        )}
+                      </div>
 
-                          <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
-                            {isSelected && (
-                              <Badge variant={isCorrectOption ? 'success' : 'danger'} size="sm">
-                                Your Answer
-                              </Badge>
-                            )}
-                            {isCorrectOption && (
-                              <Badge variant="neutral" size="sm">
-                                ✓ Correct Answer
-                              </Badge>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
+                      <div
+                        style={{
+                          padding: '10px 14px',
+                          borderRadius: '6px',
+                          border: '1px solid var(--success-border, #10b981)',
+                          background: 'rgba(16, 185, 129, 0.08)',
+                        }}
+                      >
+                        <strong>Expected Answer Key: </strong>
+                        {q.questionType === QuestionType.FILL_IN_BLANK ? (
+                          <span>
+                            {(q.questionConfig?.acceptedAnswers ?? []).join(' / ') || '—'}
+                          </span>
+                        ) : q.questionType === QuestionType.ORDERING ? (
+                          <span>
+                            {[...(q.questionConfig?.items ?? [])]
+                              .sort((a, b) => (a.correctPosition ?? 0) - (b.correctPosition ?? 0))
+                              .map((it) => it.text)
+                              .join(' → ')}
+                          </span>
+                        ) : q.questionType === QuestionType.MATCHING ? (
+                          <span>
+                            {(q.questionConfig?.pairs ?? [])
+                              .map((p) => `${p.left} → ${p.right}`)
+                              .join(' · ')}
+                          </span>
+                        ) : (
+                          <span>
+                            {q.questionConfig?.sampleAnswer ||
+                              (q.questionConfig?.rubricKeywords?.length
+                                ? `Key concepts: ${q.questionConfig.rubricKeywords.join(', ')}`
+                                : 'Substantive open response')}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  )}
                 </div>
               );
             })}

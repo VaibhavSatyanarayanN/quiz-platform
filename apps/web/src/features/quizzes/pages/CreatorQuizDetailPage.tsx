@@ -15,6 +15,16 @@ import {
 } from '../hooks/use-quizzes';
 import { QuestionEditor } from '../components/QuestionEditor';
 import { HostLiveModal } from '@/features/live/components/HostLiveModal';
+import {
+  useCreateReadingPassage,
+  useDeleteReadingPassage,
+  useReadingPassages,
+} from '@/features/study/hooks/use-study';
+import {
+  formatQuestionTypeLabel,
+  isChoiceQuestionType,
+  type RichQuestionConfig,
+} from '@/lib/utils/rich-questions';
 import { LoadingSpinner } from '@/components/feedback/LoadingSpinner';
 import { Button } from '@/components/ui/Button/Button';
 import { Input } from '@/components/ui/Input/Input';
@@ -67,6 +77,12 @@ export default function CreatorQuizDetailPage() {
   const [versionMaxTabSwitches, setVersionMaxTabSwitches] = useState('');
   const [copiedLink, setCopiedLink] = useState(false);
   const [isHostLiveOpen, setIsHostLiveOpen] = useState(false);
+  const [showPassageComposer, setShowPassageComposer] = useState(false);
+  const [newPassageTitle, setNewPassageTitle] = useState('');
+  const [newPassageContent, setNewPassageContent] = useState('');
+
+  const createPassageMutation = useCreateReadingPassage();
+  const deletePassageMutation = useDeleteReadingPassage();
 
   const [searchParams] = useSearchParams();
   const [showAiGenerator, setShowAiGenerator] = useState(
@@ -94,6 +110,8 @@ export default function CreatorQuizDetailPage() {
     return quiz.versions.find((v) => v.id === selectedVersionId);
   }, [quiz, selectedVersionId]);
 
+  const { data: versionPassages = [] } = useReadingPassages(selectedVersion?.id);
+
   const existingDraftVersion = useMemo(() => {
     return quiz?.versions?.find((v) => v.status === QuizVersionStatus.DRAFT);
   }, [quiz]);
@@ -116,7 +134,9 @@ export default function CreatorQuizDetailPage() {
       questionType: q.questionType,
       marks: q.marks,
       negativeMarks: q.negativeMarks ?? 0,
-      options: q.options.map((opt) => ({
+      questionConfig: q.questionConfig ?? null,
+      passageId: q.passageId ?? null,
+      options: (q.options ?? []).map((opt) => ({
         id: opt.id,
         text: opt.text,
         isCorrect: opt.isCorrect,
@@ -143,6 +163,28 @@ export default function CreatorQuizDetailPage() {
       if (q.marks < 0.25) {
         issues.push(`Question ${num} marks must be at least 0.25.`);
       }
+
+      if (!isChoiceQuestionType(q.questionType)) {
+        const cfg = (q.questionConfig ?? {}) as RichQuestionConfig;
+        if (q.questionType === QuestionType.FILL_IN_BLANK) {
+          const accepted = (cfg.acceptedAnswers ?? []).filter((a) => String(a).trim());
+          if (accepted.length === 0) {
+            issues.push(`Question ${num} (Fill in the Blank) needs at least 1 accepted answer.`);
+          }
+        } else if (q.questionType === QuestionType.ORDERING) {
+          const items = (cfg.items ?? []).filter((it) => it.text.trim());
+          if (items.length < 2) {
+            issues.push(`Question ${num} (Ordering) needs at least 2 sequence items.`);
+          }
+        } else if (q.questionType === QuestionType.MATCHING) {
+          const pairs = (cfg.pairs ?? []).filter((p) => p.left.trim() && p.right.trim());
+          if (pairs.length < 2) {
+            issues.push(`Question ${num} (Matching) needs at least 2 complete pairs.`);
+          }
+        }
+        return;
+      }
+
       if (q.questionType === QuestionType.TRUE_FALSE) {
         if (q.options.length !== 2) {
           issues.push(`Question ${num} (True/False) must have exactly 2 options.`);
@@ -326,6 +368,31 @@ export default function CreatorQuizDetailPage() {
         setActionError(`Question ${i + 1} has an empty prompt.`);
         return;
       }
+
+      if (!isChoiceQuestionType(q.questionType)) {
+        const cfg = (q.questionConfig ?? {}) as RichQuestionConfig;
+        if (q.questionType === QuestionType.FILL_IN_BLANK) {
+          const accepted = (cfg.acceptedAnswers ?? []).filter((a) => String(a).trim());
+          if (accepted.length === 0) {
+            setActionError(`Question ${i + 1} (Fill in the Blank) needs at least 1 accepted answer.`);
+            return;
+          }
+        } else if (q.questionType === QuestionType.ORDERING) {
+          const items = (cfg.items ?? []).filter((it) => it.text.trim());
+          if (items.length < 2) {
+            setActionError(`Question ${i + 1} (Ordering) must have at least 2 items.`);
+            return;
+          }
+        } else if (q.questionType === QuestionType.MATCHING) {
+          const pairs = (cfg.pairs ?? []).filter((p) => p.left.trim() && p.right.trim());
+          if (pairs.length < 2) {
+            setActionError(`Question ${i + 1} (Matching) must have at least 2 complete pairs.`);
+            return;
+          }
+        }
+        continue;
+      }
+
       if (q.options.length < 2) {
         setActionError(`Question ${i + 1} must have at least 2 options.`);
         return;
@@ -359,11 +426,15 @@ export default function CreatorQuizDetailPage() {
       questionType: q.questionType,
       marks: q.marks,
       negativeMarks: q.negativeMarks ?? 0,
-      options: q.options.map((o) => ({
-        ...(isUuid(o.id) ? { id: o.id } : {}),
-        text: o.text,
-        isCorrect: o.isCorrect,
-      })),
+      ...(q.questionConfig ? { questionConfig: q.questionConfig } : {}),
+      ...(q.passageId ? { passageId: q.passageId } : {}),
+      options: isChoiceQuestionType(q.questionType)
+        ? q.options.map((o) => ({
+            ...(isUuid(o.id) ? { id: o.id } : {}),
+            text: o.text,
+            isCorrect: o.isCorrect,
+          }))
+        : [],
     }));
 
     bulkSaveQuestionsMutation.mutate(
@@ -578,6 +649,12 @@ export default function CreatorQuizDetailPage() {
         </div>
 
         <div className={styles.navActionCluster}>
+          <Link to={`/quizzes/${quiz.id}/print`}>
+            <Button variant="outline" size="sm">
+              Print Paper / PDF
+            </Button>
+          </Link>
+
           <Link to={`/quizzes/${quiz.id}/analytics`}>
             <Button variant="outline" size="sm">
               <svg
@@ -1268,6 +1345,143 @@ export default function CreatorQuizDetailPage() {
                   )}
               </div>
 
+              {/* Reading Passages Panel */}
+              <div className={styles.aiPanel}>
+                <div className={styles.aiPanelHeader}>
+                  <div className={styles.aiPanelTitleArea}>
+                    <h3 className={styles.aiPanelTitle}>
+                      Reading Passages ({versionPassages.length})
+                    </h3>
+                    <p className={styles.aiPanelSubtitle}>
+                      Attach comprehension paragraphs or case studies to multiple questions in this version.
+                    </p>
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setShowPassageComposer((prev) => !prev)}
+                  >
+                    {showPassageComposer ? 'Close' : '+ Add Passage'}
+                  </Button>
+                </div>
+
+                {showPassageComposer && (
+                  <div className={styles.aiDrawer}>
+                    <Input
+                      label="Passage Title *"
+                      value={newPassageTitle}
+                      onChange={(e) => setNewPassageTitle(e.target.value)}
+                      placeholder="e.g., Unseen Passage — Renewable Energy in India"
+                    />
+                    <div className={styles.formField}>
+                      <label className={styles.fieldLabel}>Passage Content *</label>
+                      <textarea
+                        rows={4}
+                        value={newPassageContent}
+                        onChange={(e) => setNewPassageContent(e.target.value)}
+                        placeholder="Paste comprehension text or case study paragraph..."
+                        className={styles.fieldInput}
+                        style={{ minHeight: '96px', resize: 'vertical', padding: '10px 12px' }}
+                      />
+                    </div>
+                    <div className={styles.aiDrawerActions}>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setShowPassageComposer(false)}
+                      >
+                        Cancel
+                      </Button>
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        isLoading={createPassageMutation.isPending}
+                        onClick={() => {
+                          if (!selectedVersion || !newPassageTitle.trim() || !newPassageContent.trim()) {
+                            setActionError('Enter both a passage title and passage content.');
+                            return;
+                          }
+                          setActionError(null);
+                          createPassageMutation.mutate(
+                            {
+                              quizVersionId: selectedVersion.id,
+                              data: {
+                                title: newPassageTitle.trim(),
+                                content: newPassageContent.trim(),
+                              },
+                            },
+                            {
+                              onSuccess: () => {
+                                setNewPassageTitle('');
+                                setNewPassageContent('');
+                                setShowPassageComposer(false);
+                                setSuccessBanner('Reading passage added. You can now attach it to any question below.');
+                                setTimeout(() => setSuccessBanner(null), 3500);
+                              },
+                              onError: (err) => {
+                                setActionError(
+                                  err instanceof Error ? err.message : 'Failed to add reading passage.',
+                                );
+                              },
+                            },
+                          );
+                        }}
+                      >
+                        Save Passage
+                      </Button>
+                    </div>
+                  </div>
+                )}
+
+                {versionPassages.length > 0 && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '12px' }}>
+                    {versionPassages.map((p, idx) => (
+                      <div
+                        key={p.id}
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'flex-start',
+                          gap: '12px',
+                          padding: '10px 12px',
+                          borderRadius: '8px',
+                          border: '1px solid var(--color-border)',
+                          background: 'var(--color-surface)',
+                        }}
+                      >
+                        <div>
+                          <div style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--color-text-primary)' }}>
+                            Passage {idx + 1}: {p.title}
+                          </div>
+                          <div
+                            style={{
+                              fontSize: '0.8rem',
+                              color: 'var(--color-text-secondary)',
+                              marginTop: '4px',
+                            }}
+                          >
+                            {p.content.length > 180 ? `${p.content.slice(0, 180)}...` : p.content}
+                          </div>
+                        </div>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          disabled={deletePassageMutation.isPending}
+                          onClick={() =>
+                            deletePassageMutation.mutate({
+                              passageId: p.id,
+                              quizVersionId: selectedVersion.id,
+                            })
+                          }
+                        >
+                          Remove
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
               {/* Draft Question Set Editor */}
               <QuestionEditor
                 questions={draftQuestions}
@@ -1275,6 +1489,7 @@ export default function CreatorQuizDetailPage() {
                 onSave={handleSaveQuestions}
                 isSaving={bulkSaveQuestionsMutation.isPending}
                 defaultNegativeMarks={selectedVersion.defaultNegativeMarks ?? 0}
+                passages={versionPassages}
               />
             </div>
           ) : (
@@ -1371,7 +1586,7 @@ export default function CreatorQuizDetailPage() {
                         )}
                       </div>
                       <span className={styles.publishedQuestionType}>
-                        {q.questionType.replace('_', ' ')}
+                        {formatQuestionTypeLabel(q.questionType)}
                       </span>
                     </div>
 
@@ -1379,28 +1594,77 @@ export default function CreatorQuizDetailPage() {
                       <MathText text={q.text} />
                     </div>
 
-                    <div className={styles.publishedOptionsList}>
-                      {q.options.map((opt, optIdx) => {
-                        const letter = String.fromCharCode(65 + optIdx);
-                        return (
-                          <div
-                            key={opt.id}
-                            className={`${styles.publishedOptionRow} ${opt.isCorrect ? styles.publishedOptionRowCorrect : ''
-                              }`}
-                          >
-                            <span
-                              className={`${styles.optionPillIndicator} ${opt.isCorrect ? styles.optionPillCorrect : ''
+                    {isChoiceQuestionType(q.questionType) ? (
+                      <div className={styles.publishedOptionsList}>
+                        {q.options.map((opt, optIdx) => {
+                          const letter = String.fromCharCode(65 + optIdx);
+                          return (
+                            <div
+                              key={opt.id}
+                              className={`${styles.publishedOptionRow} ${opt.isCorrect ? styles.publishedOptionRowCorrect : ''
                                 }`}
                             >
-                              {opt.isCorrect ? '✓ Correct' : letter}
+                              <span
+                                className={`${styles.optionPillIndicator} ${opt.isCorrect ? styles.optionPillCorrect : ''
+                                  }`}
+                              >
+                                {opt.isCorrect ? '✓ Correct' : letter}
+                              </span>
+                              <span className={styles.optionTextSpan}>
+                                <MathText text={opt.text} />
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <div
+                        style={{
+                          padding: '10px 12px',
+                          borderRadius: '8px',
+                          border: '1px solid var(--color-border)',
+                          background: 'var(--color-bg-subtle)',
+                          fontSize: '0.85rem',
+                          color: 'var(--color-text-secondary)',
+                        }}
+                      >
+                        {(() => {
+                          const cfg = (q.questionConfig ?? {}) as RichQuestionConfig;
+                          if (q.questionType === QuestionType.FILL_IN_BLANK) {
+                            return (
+                              <span>
+                                <strong>Accepted Answers:</strong>{' '}
+                                {(cfg.acceptedAnswers ?? []).join(' / ') || '—'}
+                              </span>
+                            );
+                          }
+                          if (q.questionType === QuestionType.ORDERING) {
+                            return (
+                              <span>
+                                <strong>Correct Order:</strong>{' '}
+                                {(cfg.items ?? []).map((it, i) => `${i + 1}. ${it.text}`).join(' → ')}
+                              </span>
+                            );
+                          }
+                          if (q.questionType === QuestionType.MATCHING) {
+                            return (
+                              <span>
+                                <strong>Matching Pairs:</strong>{' '}
+                                {(cfg.pairs ?? []).map((p) => `${p.left} = ${p.right}`).join(' · ')}
+                              </span>
+                            );
+                          }
+                          return (
+                            <span>
+                              <strong>Open-Ended Rubric:</strong>{' '}
+                              {cfg.rubricKeywords?.length
+                                ? cfg.rubricKeywords.join(', ')
+                                : cfg.sampleAnswer || 'Manual / substantive response'}
                             </span>
-                            <span className={styles.optionTextSpan}>
-                              <MathText text={opt.text} />
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
+                          );
+                        })()}
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>

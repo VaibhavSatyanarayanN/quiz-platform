@@ -30,8 +30,11 @@ export class AttemptQuestionResponseDto {
   order: number;
   marks: number;
   negativeMarks?: number;
+  questionConfig?: Record<string, unknown> | null;
+  passageId?: string | null;
   options: AttemptOptionResponseDto[];
   selectedOptionIds: string[];
+  responsePayload?: Record<string, unknown> | null;
   isAnswered?: boolean;
 }
 

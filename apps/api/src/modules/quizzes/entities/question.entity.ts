@@ -71,6 +71,20 @@ export class Question {
   })
   negativeMarks: number;
 
+  @Column({
+    name: 'question_config',
+    type: 'jsonb',
+    nullable: true,
+  })
+  questionConfig: Record<string, any> | null;
+
+  @Column({
+    name: 'passage_id',
+    type: 'uuid',
+    nullable: true,
+  })
+  passageId: string | null;
+
   @OneToMany('Option', (option: Option) => option.question)
   options: Option[];
 

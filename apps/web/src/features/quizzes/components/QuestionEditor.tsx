@@ -8,6 +8,13 @@ import { Badge } from '@/components/ui/Badge/Badge';
 import { Button } from '@/components/ui/Button/Button';
 import { MathText } from '@/components/ui/MathText/MathText';
 import { MathSnippetBar } from '@/components/ui/MathText/MathSnippetBar';
+import type { ReadingPassage } from '@/features/study/types/study.types';
+import {
+  createDefaultRichConfig,
+  formatQuestionTypeLabel,
+  isChoiceQuestionType,
+  type RichQuestionConfig,
+} from '@/lib/utils/rich-questions';
 import styles from './QuestionEditor.module.css';
 
 interface QuestionEditorProps {
@@ -17,6 +24,7 @@ interface QuestionEditorProps {
   isSaving?: boolean;
   disabled?: boolean;
   defaultNegativeMarks?: number;
+  passages?: ReadingPassage[];
 }
 
 export function QuestionEditor({
@@ -26,6 +34,7 @@ export function QuestionEditor({
   isSaving = false,
   disabled = false,
   defaultNegativeMarks = 0,
+  passages = [],
 }: QuestionEditorProps) {
   const [collapsedMap, setCollapsedMap] = useState<Record<number, boolean>>({});
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
@@ -76,8 +85,10 @@ export function QuestionEditor({
   };
 
   const handleAddQuestion = (type: QuestionType = QuestionType.SINGLE_CHOICE) => {
-    const defaultOptions: CreateOptionRequest[] =
-      type === QuestionType.TRUE_FALSE
+    const isChoice = isChoiceQuestionType(type);
+    const defaultOptions: CreateOptionRequest[] = !isChoice
+      ? []
+      : type === QuestionType.TRUE_FALSE
         ? [
             { text: 'True', isCorrect: true },
             { text: 'False', isCorrect: false },
@@ -94,6 +105,8 @@ export function QuestionEditor({
       questionType: type,
       marks: 1,
       negativeMarks: defaultNegativeMarks,
+      questionConfig: isChoice ? null : ((createDefaultRichConfig(type) as Record<string, unknown>) ?? null),
+      passageId: null,
       options: defaultOptions,
     };
     onChange([...questions, newQuestion]);
@@ -106,6 +119,10 @@ export function QuestionEditor({
       questionType: q.questionType,
       marks: q.marks,
       negativeMarks: q.negativeMarks ?? defaultNegativeMarks,
+      questionConfig: q.questionConfig
+        ? (JSON.parse(JSON.stringify(q.questionConfig)) as Record<string, unknown>)
+        : null,
+      passageId: q.passageId ?? null,
       options: q.options.map((opt) => ({
         text: opt.text,
         isCorrect: opt.isCorrect,
@@ -148,30 +165,43 @@ export function QuestionEditor({
     const q = questions[qIndex];
     if (q.questionType === newType) return;
 
+    const isChoice = isChoiceQuestionType(newType);
     let updatedOptions = [...q.options];
-    if (newType === QuestionType.TRUE_FALSE) {
-      updatedOptions = [
-        { text: 'True', isCorrect: true },
-        { text: 'False', isCorrect: false },
-      ];
-    } else if (q.questionType === QuestionType.TRUE_FALSE) {
-      updatedOptions = [
-        { text: 'Option A', isCorrect: true },
-        { text: 'Option B', isCorrect: false },
-        { text: 'Option C', isCorrect: false },
-        { text: 'Option D', isCorrect: false },
-      ];
-    } else if (newType === QuestionType.SINGLE_CHOICE) {
-      let foundFirst = false;
-      updatedOptions = updatedOptions.map((opt) => {
-        if (opt.isCorrect && !foundFirst) {
-          foundFirst = true;
-          return opt;
+    let updatedConfig = q.questionConfig ?? null;
+
+    if (!isChoice) {
+      updatedOptions = [];
+      updatedConfig = (createDefaultRichConfig(newType) as Record<string, unknown>) ?? null;
+    } else {
+      updatedConfig = null;
+      if (newType === QuestionType.TRUE_FALSE) {
+        updatedOptions = [
+          { text: 'True', isCorrect: true },
+          { text: 'False', isCorrect: false },
+        ];
+      } else if (
+        q.questionType === QuestionType.TRUE_FALSE ||
+        !isChoiceQuestionType(q.questionType) ||
+        updatedOptions.length < 2
+      ) {
+        updatedOptions = [
+          { text: 'Option A', isCorrect: true },
+          { text: 'Option B', isCorrect: false },
+          { text: 'Option C', isCorrect: false },
+          { text: 'Option D', isCorrect: false },
+        ];
+      } else if (newType === QuestionType.SINGLE_CHOICE) {
+        let foundFirst = false;
+        updatedOptions = updatedOptions.map((opt) => {
+          if (opt.isCorrect && !foundFirst) {
+            foundFirst = true;
+            return opt;
+          }
+          return { ...opt, isCorrect: false };
+        });
+        if (!foundFirst && updatedOptions.length > 0) {
+          updatedOptions[0].isCorrect = true;
         }
-        return { ...opt, isCorrect: false };
-      });
-      if (!foundFirst && updatedOptions.length > 0) {
-        updatedOptions[0].isCorrect = true;
       }
     }
 
@@ -179,7 +209,19 @@ export function QuestionEditor({
     updated[qIndex] = {
       ...q,
       questionType: newType,
+      questionConfig: updatedConfig,
       options: updatedOptions,
+    };
+    onChange(updated);
+  };
+
+  const handleConfigPatch = (qIndex: number, patch: Partial<RichQuestionConfig>) => {
+    const q = questions[qIndex];
+    const current = (q.questionConfig ?? {}) as RichQuestionConfig;
+    const updated = [...questions];
+    updated[qIndex] = {
+      ...q,
+      questionConfig: { ...current, ...patch } as Record<string, unknown>,
     };
     onChange(updated);
   };
@@ -269,6 +311,33 @@ export function QuestionEditor({
 
   const getQuestionValidationStatus = (q: CreateQuestionRequest) => {
     if (!q.text.trim()) return { valid: false, message: 'Question prompt is empty' };
+
+    const cfg = (q.questionConfig ?? {}) as RichQuestionConfig;
+    if (q.questionType === QuestionType.FILL_IN_BLANK) {
+      const validAnswers = (cfg.acceptedAnswers ?? []).filter((a) => String(a).trim());
+      if (validAnswers.length === 0) {
+        return { valid: false, message: 'Add at least 1 accepted answer' };
+      }
+      return { valid: true, message: 'Ready' };
+    }
+    if (q.questionType === QuestionType.ORDERING) {
+      const validItems = (cfg.items ?? []).filter((item) => item.text.trim());
+      if (validItems.length < 2) {
+        return { valid: false, message: 'Add at least 2 sequence items' };
+      }
+      return { valid: true, message: 'Ready' };
+    }
+    if (q.questionType === QuestionType.MATCHING) {
+      const validPairs = (cfg.pairs ?? []).filter((p) => p.left.trim() && p.right.trim());
+      if (validPairs.length < 2) {
+        return { valid: false, message: 'Add at least 2 complete pairs' };
+      }
+      return { valid: true, message: 'Ready' };
+    }
+    if (q.questionType === QuestionType.OPEN_ENDED) {
+      return { valid: true, message: 'Ready' };
+    }
+
     if (q.options.length < 2) return { valid: false, message: 'Needs at least 2 options' };
     const correctCount = q.options.filter((o) => o.isCorrect).length;
 
@@ -384,6 +453,24 @@ export function QuestionEditor({
               disabled={disabled}
             >
               Add True/False
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => handleAddQuestion(QuestionType.FILL_IN_BLANK)}
+              disabled={disabled}
+            >
+              Add Fill in Blank
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => handleAddQuestion(QuestionType.MATCHING)}
+              disabled={disabled}
+            >
+              Add Matching
             </Button>
           </div>
         </div>
@@ -526,7 +613,10 @@ export function QuestionEditor({
                       {question.text || '(Untitled question prompt)'}
                     </span>
                     <span className={styles.collapsedMeta}>
-                      {question.options.length} options · {question.marks} marks · {question.questionType.replace('_', ' ')}
+                      {isChoiceQuestionType(question.questionType)
+                        ? `${question.options.length} options`
+                        : formatQuestionTypeLabel(question.questionType)}{' '}
+                      · {question.marks} marks
                     </span>
                   </div>
                 ) : (
@@ -603,8 +693,40 @@ export function QuestionEditor({
                           <option value={QuestionType.SINGLE_CHOICE}>Single Choice</option>
                           <option value={QuestionType.MULTIPLE_CHOICE}>Multiple Choice</option>
                           <option value={QuestionType.TRUE_FALSE}>True / False</option>
+                          <option value={QuestionType.FILL_IN_BLANK}>Fill in the Blank / Numeric</option>
+                          <option value={QuestionType.ORDERING}>Ordering / Sequence</option>
+                          <option value={QuestionType.MATCHING}>Match the Following</option>
+                          <option value={QuestionType.OPEN_ENDED}>Short / Open Answer</option>
                         </select>
                       </div>
+
+                      {passages.length > 0 && (
+                        <div className={styles.fieldGroup}>
+                          <label htmlFor={`passage-${qIdx}`} className={styles.fieldLabel}>
+                            Reading Passage
+                          </label>
+                          <select
+                            id={`passage-${qIdx}`}
+                            value={question.passageId ?? ''}
+                            onChange={(e) =>
+                              handleQuestionChange(
+                                qIdx,
+                                'passageId',
+                                e.target.value || null,
+                              )
+                            }
+                            disabled={disabled}
+                            className={styles.selectInput}
+                          >
+                            <option value="">None</option>
+                            {passages.map((p, pIdx) => (
+                              <option key={p.id} value={p.id}>
+                                Passage {pIdx + 1}: {p.title}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      )}
 
                       <div className={styles.fieldGroup}>
                         <label htmlFor={`marks-${qIdx}`} className={styles.fieldLabel}>
@@ -653,86 +775,411 @@ export function QuestionEditor({
                       </div>
                     </div>
 
-                    {/* Options Builder Section */}
-                    <div className={styles.optionsSection}>
-                      <div className={styles.optionsHeader}>
-                        <div className={styles.optionsTitleGroup}>
-                          <span className={styles.fieldLabel}>Answer Options</span>
-                          <span className={styles.fieldSubtext}>
-                            {question.questionType === QuestionType.MULTIPLE_CHOICE
-                              ? 'Check all options that apply'
-                              : 'Select exactly one correct option'}
-                          </span>
+                    {/* Answer Builder Section */}
+                    {isChoiceQuestionType(question.questionType) ? (
+                      <div className={styles.optionsSection}>
+                        <div className={styles.optionsHeader}>
+                          <div className={styles.optionsTitleGroup}>
+                            <span className={styles.fieldLabel}>Answer Options</span>
+                            <span className={styles.fieldSubtext}>
+                              {question.questionType === QuestionType.MULTIPLE_CHOICE
+                                ? 'Check all options that apply'
+                                : 'Select exactly one correct option'}
+                            </span>
+                          </div>
+
+                          {question.questionType !== QuestionType.TRUE_FALSE &&
+                            question.options.length < 8 && (
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => handleAddOption(qIdx)}
+                                disabled={disabled}
+                              >
+                                Add Option
+                              </Button>
+                            )}
                         </div>
 
-                        {question.questionType !== QuestionType.TRUE_FALSE &&
-                          question.options.length < 8 && (
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              onClick={() => handleAddOption(qIdx)}
-                              disabled={disabled}
-                            >
-                              Add Option
-                            </Button>
-                          )}
-                      </div>
-
-                      <div className={styles.optionsList}>
-                        {question.options.map((option, optIdx) => (
-                          <div
-                            key={option.id || `opt-${optIdx}`}
-                            className={`${styles.optionRow} ${
-                              option.isCorrect ? styles.optionRowCorrect : ''
-                            }`}
-                          >
-                            <button
-                              type="button"
-                              onClick={() => handleOptionCorrectToggle(qIdx, optIdx)}
-                              disabled={disabled}
-                              className={`${styles.correctToggleBtn} ${
-                                option.isCorrect ? styles.correctToggleBtnActive : ''
+                        <div className={styles.optionsList}>
+                          {question.options.map((option, optIdx) => (
+                            <div
+                              key={option.id || `opt-${optIdx}`}
+                              className={`${styles.optionRow} ${
+                                option.isCorrect ? styles.optionRowCorrect : ''
                               }`}
-                              title={
-                                option.isCorrect
-                                  ? 'Marked as correct option'
-                                  : 'Click to mark this option as correct'
-                              }
                             >
-                              {option.isCorrect ? '✓ Correct' : String.fromCharCode(65 + optIdx)}
-                            </button>
-
-                            <input
-                              type="text"
-                              value={option.text}
-                              onChange={(e) =>
-                                handleOptionTextChange(qIdx, optIdx, e.target.value)
-                              }
-                              placeholder={`Option ${String.fromCharCode(65 + optIdx)} text`}
-                              disabled={
-                                disabled ||
-                                question.questionType === QuestionType.TRUE_FALSE
-                              }
-                              className={styles.optionInput}
-                            />
-
-                            {question.questionType !== QuestionType.TRUE_FALSE && (
                               <button
                                 type="button"
-                                onClick={() => handleRemoveOption(qIdx, optIdx)}
-                                disabled={disabled || question.options.length <= 2}
-                                className={styles.removeOptionBtn}
-                                title="Remove this option"
-                                aria-label={`Remove option ${String.fromCharCode(65 + optIdx)}`}
+                                onClick={() => handleOptionCorrectToggle(qIdx, optIdx)}
+                                disabled={disabled}
+                                className={`${styles.correctToggleBtn} ${
+                                  option.isCorrect ? styles.correctToggleBtnActive : ''
+                                }`}
+                                title={
+                                  option.isCorrect
+                                    ? 'Marked as correct option'
+                                    : 'Click to mark this option as correct'
+                                }
                               >
-                                ✕
+                                {option.isCorrect ? '✓ Correct' : String.fromCharCode(65 + optIdx)}
                               </button>
-                            )}
-                          </div>
-                        ))}
+
+                              <input
+                                type="text"
+                                value={option.text}
+                                onChange={(e) =>
+                                  handleOptionTextChange(qIdx, optIdx, e.target.value)
+                                }
+                                placeholder={`Option ${String.fromCharCode(65 + optIdx)} text`}
+                                disabled={
+                                  disabled ||
+                                  question.questionType === QuestionType.TRUE_FALSE
+                                }
+                                className={styles.optionInput}
+                              />
+
+                              {question.questionType !== QuestionType.TRUE_FALSE && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleRemoveOption(qIdx, optIdx)}
+                                  disabled={disabled || question.options.length <= 2}
+                                  className={styles.removeOptionBtn}
+                                  title="Remove this option"
+                                  aria-label={`Remove option ${String.fromCharCode(65 + optIdx)}`}
+                                >
+                                  ✕
+                                </button>
+                              )}
+                            </div>
+                          ))}
+                        </div>
                       </div>
-                    </div>
+                    ) : question.questionType === QuestionType.FILL_IN_BLANK ? (
+                      <div className={styles.optionsSection}>
+                        {(() => {
+                          const cfg = (question.questionConfig ?? {}) as RichQuestionConfig;
+                          const accepted = cfg.acceptedAnswers?.length ? cfg.acceptedAnswers : [''];
+                          return (
+                            <>
+                              <div className={styles.optionsHeader}>
+                                <div className={styles.optionsTitleGroup}>
+                                  <span className={styles.fieldLabel}>Accepted Answers</span>
+                                  <span className={styles.fieldSubtext}>
+                                    Any matching answer scores full marks. For JEE/Physics numerical answers, set an optional numeric tolerance.
+                                  </span>
+                                </div>
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  disabled={disabled}
+                                  onClick={() =>
+                                    handleConfigPatch(qIdx, {
+                                      acceptedAnswers: [...accepted, ''],
+                                    })
+                                  }
+                                >
+                                  + Add Variant
+                                </Button>
+                              </div>
+                              <div className={styles.optionsList}>
+                                {accepted.map((ans, aIdx) => (
+                                  <div key={aIdx} className={styles.optionRow}>
+                                    <span className={styles.correctToggleBtn}>#{aIdx + 1}</span>
+                                    <input
+                                      type="text"
+                                      value={ans}
+                                      disabled={disabled}
+                                      className={styles.optionInput}
+                                      placeholder="e.g., 9.81 or New Delhi"
+                                      onChange={(e) => {
+                                        const next = [...accepted];
+                                        next[aIdx] = e.target.value;
+                                        handleConfigPatch(qIdx, { acceptedAnswers: next });
+                                      }}
+                                    />
+                                    {accepted.length > 1 && (
+                                      <button
+                                        type="button"
+                                        disabled={disabled}
+                                        className={styles.removeOptionBtn}
+                                        onClick={() =>
+                                          handleConfigPatch(qIdx, {
+                                            acceptedAnswers: accepted.filter((_, i) => i !== aIdx),
+                                          })
+                                        }
+                                      >
+                                        ✕
+                                      </button>
+                                    )}
+                                  </div>
+                                ))}
+                              </div>
+                              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px', alignItems: 'center', marginTop: '10px' }}>
+                                <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.82rem' }}>
+                                  <input
+                                    type="checkbox"
+                                    disabled={disabled}
+                                    checked={Boolean(cfg.caseSensitive)}
+                                    onChange={(e) =>
+                                      handleConfigPatch(qIdx, { caseSensitive: e.target.checked })
+                                    }
+                                  />
+                                  <span>Case-sensitive matching</span>
+                                </label>
+                                <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontSize: '0.82rem' }}>
+                                  <span>Numeric Tolerance (±):</span>
+                                  <input
+                                    type="number"
+                                    min={0}
+                                    step={0.01}
+                                    disabled={disabled}
+                                    placeholder="None"
+                                    value={cfg.numericTolerance ?? ''}
+                                    onChange={(e) => {
+                                      const val = e.target.value.trim();
+                                      handleConfigPatch(qIdx, {
+                                        numericTolerance: val === '' ? undefined : Math.max(0, Number(val)),
+                                      });
+                                    }}
+                                    className={styles.numberInput}
+                                    style={{ width: '100px' }}
+                                  />
+                                </label>
+                              </div>
+                            </>
+                          );
+                        })()}
+                      </div>
+                    ) : question.questionType === QuestionType.ORDERING ? (
+                      <div className={styles.optionsSection}>
+                        {(() => {
+                          const cfg = (question.questionConfig ?? {}) as RichQuestionConfig;
+                          const items = cfg.items ?? [];
+                          return (
+                            <>
+                              <div className={styles.optionsHeader}>
+                                <div className={styles.optionsTitleGroup}>
+                                  <span className={styles.fieldLabel}>Correct Sequence Order</span>
+                                  <span className={styles.fieldSubtext}>
+                                    Enter steps in the exact correct order. Students receive a shuffled list to rearrange.
+                                  </span>
+                                </div>
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  disabled={disabled || items.length >= 10}
+                                  onClick={() =>
+                                    handleConfigPatch(qIdx, {
+                                      items: [
+                                        ...items,
+                                        {
+                                          id: `item-${Date.now()}-${items.length + 1}`,
+                                          text: '',
+                                          correctPosition: items.length + 1,
+                                        },
+                                      ],
+                                    })
+                                  }
+                                >
+                                  + Add Step
+                                </Button>
+                              </div>
+                              <div className={styles.optionsList}>
+                                {items.map((item, iIdx) => (
+                                  <div key={item.id} className={styles.optionRow}>
+                                    <span className={styles.correctToggleBtn}>#{iIdx + 1}</span>
+                                    <input
+                                      type="text"
+                                      value={item.text}
+                                      disabled={disabled}
+                                      className={styles.optionInput}
+                                      placeholder={`Step ${iIdx + 1} text`}
+                                      onChange={(e) => {
+                                        const next = items.map((it, idx) =>
+                                          idx === iIdx
+                                            ? { ...it, text: e.target.value, correctPosition: idx + 1 }
+                                            : { ...it, correctPosition: idx + 1 },
+                                        );
+                                        handleConfigPatch(qIdx, { items: next });
+                                      }}
+                                    />
+                                    <button
+                                      type="button"
+                                      disabled={disabled || items.length <= 2}
+                                      className={styles.removeOptionBtn}
+                                      onClick={() => {
+                                        const next = items
+                                          .filter((_, idx) => idx !== iIdx)
+                                          .map((it, idx) => ({ ...it, correctPosition: idx + 1 }));
+                                        handleConfigPatch(qIdx, { items: next });
+                                      }}
+                                    >
+                                      ✕
+                                    </button>
+                                  </div>
+                                ))}
+                              </div>
+                            </>
+                          );
+                        })()}
+                      </div>
+                    ) : question.questionType === QuestionType.MATCHING ? (
+                      <div className={styles.optionsSection}>
+                        {(() => {
+                          const cfg = (question.questionConfig ?? {}) as RichQuestionConfig;
+                          const pairs = cfg.pairs ?? [];
+                          return (
+                            <>
+                              <div className={styles.optionsHeader}>
+                                <div className={styles.optionsTitleGroup}>
+                                  <span className={styles.fieldLabel}>Matching Pairs</span>
+                                  <span className={styles.fieldSubtext}>
+                                    Enter each left term with its correct right match. Column B is automatically shuffled for students.
+                                  </span>
+                                </div>
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  disabled={disabled || pairs.length >= 10}
+                                  onClick={() =>
+                                    handleConfigPatch(qIdx, {
+                                      pairs: [
+                                        ...pairs,
+                                        {
+                                          id: `pair-${Date.now()}-${pairs.length + 1}`,
+                                          left: '',
+                                          right: '',
+                                        },
+                                      ],
+                                    })
+                                  }
+                                >
+                                  + Add Pair
+                                </Button>
+                              </div>
+                              <div className={styles.optionsList}>
+                                {pairs.map((pair, pIdx) => (
+                                  <div key={pair.id} className={styles.optionRow}>
+                                    <span className={styles.correctToggleBtn}>{pIdx + 1}</span>
+                                    <input
+                                      type="text"
+                                      value={pair.left}
+                                      disabled={disabled}
+                                      className={styles.optionInput}
+                                      placeholder="Column A (Term / Formula)"
+                                      onChange={(e) => {
+                                        const next = pairs.map((p, idx) =>
+                                          idx === pIdx ? { ...p, left: e.target.value } : p,
+                                        );
+                                        handleConfigPatch(qIdx, { pairs: next });
+                                      }}
+                                    />
+                                    <span style={{ color: 'var(--color-text-muted)', fontWeight: 700 }}>→</span>
+                                    <input
+                                      type="text"
+                                      value={pair.right}
+                                      disabled={disabled}
+                                      className={styles.optionInput}
+                                      placeholder="Column B (Correct Match)"
+                                      onChange={(e) => {
+                                        const next = pairs.map((p, idx) =>
+                                          idx === pIdx ? { ...p, right: e.target.value } : p,
+                                        );
+                                        handleConfigPatch(qIdx, { pairs: next });
+                                      }}
+                                    />
+                                    <button
+                                      type="button"
+                                      disabled={disabled || pairs.length <= 2}
+                                      className={styles.removeOptionBtn}
+                                      onClick={() =>
+                                        handleConfigPatch(qIdx, {
+                                          pairs: pairs.filter((_, idx) => idx !== pIdx),
+                                        })
+                                      }
+                                    >
+                                      ✕
+                                    </button>
+                                  </div>
+                                ))}
+                              </div>
+                            </>
+                          );
+                        })()}
+                      </div>
+                    ) : (
+                      <div className={styles.optionsSection}>
+                        {(() => {
+                          const cfg = (question.questionConfig ?? {}) as RichQuestionConfig;
+                          return (
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                              <div className={styles.optionsTitleGroup}>
+                                <span className={styles.fieldLabel}>Open-Ended Grading Rubric</span>
+                                <span className={styles.fieldSubtext}>
+                                  Responses containing at least 60% of rubric keywords are auto-graded as correct; leave keywords blank to accept any substantive response.
+                                </span>
+                              </div>
+                              <div className={styles.fieldGroup}>
+                                <label className={styles.fieldLabel}>
+                                  Rubric Keywords (comma-separated)
+                                </label>
+                                <input
+                                  type="text"
+                                  disabled={disabled}
+                                  className={styles.optionInput}
+                                  placeholder="e.g., chlorophyll, sunlight, glucose"
+                                  value={(cfg.rubricKeywords ?? []).join(', ')}
+                                  onChange={(e) =>
+                                    handleConfigPatch(qIdx, {
+                                      rubricKeywords: e.target.value
+                                        .split(',')
+                                        .map((s) => s.trim())
+                                        .filter(Boolean),
+                                    })
+                                  }
+                                />
+                              </div>
+                              <div className={styles.fieldGroup}>
+                                <label className={styles.fieldLabel}>
+                                  Model / Sample Answer (Shown in Answer Key & Result Review)
+                                </label>
+                                <textarea
+                                  rows={2}
+                                  disabled={disabled}
+                                  className={styles.promptTextarea}
+                                  placeholder="Write an ideal short answer..."
+                                  value={cfg.sampleAnswer ?? ''}
+                                  onChange={(e) =>
+                                    handleConfigPatch(qIdx, { sampleAnswer: e.target.value })
+                                  }
+                                />
+                              </div>
+                              <div style={{ maxWidth: '180px' }}>
+                                <label className={styles.fieldLabel}>Max Words</label>
+                                <input
+                                  type="number"
+                                  min={20}
+                                  max={1000}
+                                  disabled={disabled}
+                                  className={styles.numberInput}
+                                  value={cfg.maxWords ?? 150}
+                                  onChange={(e) =>
+                                    handleConfigPatch(qIdx, {
+                                      maxWords: Math.max(20, Number(e.target.value) || 150),
+                                    })
+                                  }
+                                />
+                              </div>
+                            </div>
+                          );
+                        })()}
+                      </div>
+                    )}
                   </>
                 )}
               </div>

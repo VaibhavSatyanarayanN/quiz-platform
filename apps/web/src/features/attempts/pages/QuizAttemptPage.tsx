@@ -13,7 +13,17 @@ import { Alert } from '@/components/feedback/Alert';
 import {
   AttemptStatus,
   type QuestionPersistenceState,
+  type QuestionSaveStatus,
 } from '../types/attempt.types';
+import {
+  useMyAccommodations,
+  useReadingPassages,
+} from '@/features/study/hooks/use-study';
+import {
+  isChoiceQuestionType,
+  isRichAnswerProvided,
+  type AnswerResponsePayload,
+} from '@/lib/utils/rich-questions';
 import {
   beginExpirationFinalization,
   beginQuestionSave,
@@ -71,8 +81,24 @@ export default function QuizAttemptPage() {
   const [offlineQueuedCount, setOfflineQueuedCount] = useState(0);
   const [isPaletteDrawerOpen, setIsPaletteDrawerOpen] = useState(false);
   const [markedQuestionIds, setMarkedQuestionIds] = useState<Set<string>>(() => new Set());
+  const [richResponsesMap, setRichResponsesMap] = useState<
+    Record<string, AnswerResponsePayload>
+  >({});
+  const [richSaveStatusMap, setRichSaveStatusMap] = useState<
+    Record<string, QuestionSaveStatus>
+  >({});
+  const [richSaveErrorMap, setRichSaveErrorMap] = useState<
+    Record<string, string | null>
+  >({});
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const hasHydratedOfflineQueueRef = useRef(false);
+
+  const { data: myAccommodations } = useMyAccommodations(Boolean(attempt));
+  const { data: attemptPassages = [] } = useReadingPassages(attempt?.quizVersionId);
+  const passageById = useMemo(
+    () => new Map(attemptPassages.map((p) => [p.id, p])),
+    [attemptPassages],
+  );
 
   const isSubmittingRef = useRef(false);
   const isMountedRef = useRef(true);
@@ -112,13 +138,81 @@ export default function QuizAttemptPage() {
       persistenceMapRef.current = next;
       return next;
     });
+    setRichResponsesMap((prev) => {
+      const next = { ...prev };
+      for (const q of questions) {
+        if (!isChoiceQuestionType(q.questionType) && q.responsePayload && !next[q.id]) {
+          next[q.id] = q.responsePayload;
+        }
+      }
+      return next;
+    });
+    setRichSaveStatusMap((prev) => {
+      const next = { ...prev };
+      for (const q of questions) {
+        if (
+          !isChoiceQuestionType(q.questionType) &&
+          isRichAnswerProvided(q.questionType, q.responsePayload) &&
+          !next[q.id]
+        ) {
+          next[q.id] = 'saved';
+        }
+      }
+      return next;
+    });
   }, [questions]);
 
-  // Compute aggregate progress and save state
-  const progress = useMemo(
+  // Compute aggregate progress and save state across both choice and rich questions
+  const rawProgress = useMemo(
     () => getAttemptProgressSummary(questions, persistenceMap),
     [questions, persistenceMap],
   );
+
+  const progress = useMemo(() => {
+    const mergedAnswersMap: Record<string, string[]> = { ...rawProgress.answersMap };
+    const mergedSaveStatusMap: Record<string, QuestionSaveStatus> = {
+      ...rawProgress.saveStatusMap,
+    };
+    const mergedFailedIds = [...rawProgress.failedQuestionIds];
+    const mergedSavingIds = [...rawProgress.savingQuestionIds];
+    let answeredCount = 0;
+
+    for (const q of questions) {
+      if (isChoiceQuestionType(q.questionType)) {
+        if ((mergedAnswersMap[q.id] ?? []).length > 0) {
+          answeredCount++;
+        }
+      } else {
+        const richPayload = richResponsesMap[q.id] ?? q.responsePayload ?? null;
+        const richAnswered = isRichAnswerProvided(q.questionType, richPayload);
+        const richStatus = richSaveStatusMap[q.id] ?? (richAnswered ? 'saved' : 'idle');
+        mergedAnswersMap[q.id] = richAnswered ? ['__rich_answered__'] : [];
+        mergedSaveStatusMap[q.id] = richStatus;
+        if (richAnswered) answeredCount++;
+        if (richStatus === 'error' && !mergedFailedIds.includes(q.id)) {
+          mergedFailedIds.push(q.id);
+        }
+        if (richStatus === 'saving' && !mergedSavingIds.includes(q.id)) {
+          mergedSavingIds.push(q.id);
+        }
+      }
+    }
+
+    const total = questions.length;
+    return {
+      ...rawProgress,
+      answeredCount,
+      unansweredCount: Math.max(0, total - answeredCount),
+      progressPercent: total > 0 ? Math.round((answeredCount / total) * 100) : 0,
+      savingCount: mergedSavingIds.length,
+      errorCount: mergedFailedIds.length,
+      hasUnsavedChanges: mergedFailedIds.length > 0 || mergedSavingIds.length > 0,
+      failedQuestionIds: mergedFailedIds,
+      savingQuestionIds: mergedSavingIds,
+      answersMap: mergedAnswersMap,
+      saveStatusMap: mergedSaveStatusMap,
+    };
+  }, [rawProgress, questions, richResponsesMap, richSaveStatusMap]);
 
   const isExpiredLocally = expirationState.isExpiredLocally;
   const isInteractive = isAttemptInteractive(attempt?.status, isExpiredLocally);
@@ -304,6 +398,42 @@ export default function QuizAttemptPage() {
     [isInteractive, questions, progress.answersMap, persistQuestionSelection],
   );
 
+  const handleRichResponseSave = useCallback(
+    async (questionId: string, payload: AnswerResponsePayload) => {
+      const resolvedAttemptId = attempt?.attemptId || attempt?.id || attemptId;
+      if (!resolvedAttemptId || !isInteractive) return;
+
+      setRichResponsesMap((prev) => ({ ...prev, [questionId]: payload }));
+      setRichSaveStatusMap((prev) => ({ ...prev, [questionId]: 'saving' }));
+      setRichSaveErrorMap((prev) => ({ ...prev, [questionId]: null }));
+
+      try {
+        await saveAnswerAsync({
+          attemptId: resolvedAttemptId,
+          questionId,
+          data: { optionIds: [], responsePayload: payload },
+        });
+        if (!isMountedRef.current) return;
+        const q = questions.find((item) => item.id === questionId);
+        const answered = isRichAnswerProvided(q?.questionType, payload);
+        setRichSaveStatusMap((prev) => ({
+          ...prev,
+          [questionId]: answered ? 'saved' : 'idle',
+        }));
+      } catch (err) {
+        if (!isMountedRef.current) return;
+        const classified = classifyAttemptError(err);
+        if (classified.isAborted) return;
+        setRichSaveStatusMap((prev) => ({ ...prev, [questionId]: 'error' }));
+        setRichSaveErrorMap((prev) => ({ ...prev, [questionId]: classified.message }));
+        if (classified.isExpiredAttempt) {
+          navigate(`/attempts/${resolvedAttemptId}/result`, { replace: true });
+        }
+      }
+    },
+    [attempt, attemptId, isInteractive, saveAnswerAsync, questions, navigate],
+  );
+
   // Flush any locally queued offline answers when device reconnects or attempt mounts
   const flushOfflineQueue = useCallback(() => {
     const targetId = attempt?.attemptId || attempt?.id || attemptId;
@@ -355,22 +485,28 @@ export default function QuizAttemptPage() {
 
   const handleRetryQuestionSave = useCallback(
     (questionId: string) => {
+      if (!isInteractive) return;
+      const q = questions.find((item) => item.id === questionId);
+      if (q && !isChoiceQuestionType(q.questionType)) {
+        const payload = richResponsesMap[questionId] ?? q.responsePayload;
+        if (payload) {
+          void handleRichResponseSave(questionId, payload);
+        }
+        return;
+      }
       const state = persistenceMapRef.current[questionId];
-      if (!state || !isInteractive) return;
+      if (!state) return;
       void persistQuestionSelection(questionId, state.selectedOptionIds, true);
     },
-    [isInteractive, persistQuestionSelection],
+    [isInteractive, questions, richResponsesMap, handleRichResponseSave, persistQuestionSelection],
   );
 
   const handleRetryAllUnsaved = useCallback(() => {
     if (!isInteractive) return;
     for (const qId of progress.failedQuestionIds) {
-      const state = persistenceMapRef.current[qId];
-      if (state) {
-        void persistQuestionSelection(qId, state.selectedOptionIds, true);
-      }
+      handleRetryQuestionSave(qId);
     }
-  }, [isInteractive, progress.failedQuestionIds, persistQuestionSelection]);
+  }, [isInteractive, progress.failedQuestionIds, handleRetryQuestionSave]);
 
   const navigateToQuestion = useCallback(
     (targetIndex: number) => {
@@ -918,12 +1054,38 @@ export default function QuizAttemptPage() {
                 question={currentQuestion}
                 questionNumber={safeCurrentIndex + 1}
                 totalQuestions={totalQuestions}
-                selectedOptionIds={progress.answersMap[currentQuestion.id] || []}
+                selectedOptionIds={
+                  isChoiceQuestionType(currentQuestion.questionType)
+                    ? progress.answersMap[currentQuestion.id] || []
+                    : []
+                }
                 onOptionSelect={(optId) =>
                   handleOptionSelect(currentQuestion.id, optId)
                 }
-                saveStatus={currentQuestionState?.status ?? 'idle'}
-                saveError={currentQuestionState?.errorMessage ?? null}
+                responsePayload={
+                  richResponsesMap[currentQuestion.id] ??
+                  currentQuestion.responsePayload ??
+                  null
+                }
+                onRichResponseSave={(payload) =>
+                  void handleRichResponseSave(currentQuestion.id, payload)
+                }
+                passage={
+                  currentQuestion.passageId
+                    ? (passageById.get(currentQuestion.passageId) ?? null)
+                    : null
+                }
+                fontScale={myAccommodations?.fontScale ?? 1}
+                saveStatus={
+                  isChoiceQuestionType(currentQuestion.questionType)
+                    ? (currentQuestionState?.status ?? 'idle')
+                    : (richSaveStatusMap[currentQuestion.id] ?? 'idle')
+                }
+                saveError={
+                  isChoiceQuestionType(currentQuestion.questionType)
+                    ? (currentQuestionState?.errorMessage ?? null)
+                    : (richSaveErrorMap[currentQuestion.id] ?? null)
+                }
                 onRetrySave={() => handleRetryQuestionSave(currentQuestion.id)}
                 disabled={!isInteractive}
               />

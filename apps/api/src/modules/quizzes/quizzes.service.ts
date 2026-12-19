@@ -28,7 +28,15 @@ import { AnswerOption } from './entities/answer-option.entity.js';
 import { QuizAssignment } from '../quiz-assignments/entities/quiz-assignment.entity.js';
 import { QuizAssignmentRecipient } from '../quiz-assignments/entities/quiz-assignment-recipient.entity.js';
 import { OrganizationMember } from '../organizations/entities/organization-member.entity.js';
+import { User } from '../users/entities/user.entity.js';
 import { QuizQuestionGeneration } from './entities/quiz-question-generation.entity.js';
+import {
+  gradeRichQuestionResponse,
+  isChoiceQuestionType,
+  isRichResponseProvided,
+  sanitizeQuestionConfigForLearner,
+  type RichQuestionConfig,
+} from './utils/rich-question-grader.util.js';
 import { GenerationStatus } from './enums/generation-status.enum.js';
 import { UpdateQuizVersionDto } from './dto/update-quiz-version.dto.js';
 
@@ -447,6 +455,12 @@ export class QuizService {
             if (questionDto.negativeMarks !== undefined) {
               question.negativeMarks = questionDto.negativeMarks;
             }
+            if (questionDto.questionConfig !== undefined) {
+              question.questionConfig = questionDto.questionConfig;
+            }
+            if (questionDto.passageId !== undefined) {
+              question.passageId = questionDto.passageId;
+            }
           } else {
             question =
               manager.create(
@@ -471,6 +485,12 @@ export class QuizService {
                     questionDto.negativeMarks !== undefined
                       ? questionDto.negativeMarks
                       : Number(version.defaultNegativeMarks ?? 0),
+
+                  questionConfig:
+                    questionDto.questionConfig ?? null,
+
+                  passageId:
+                    questionDto.passageId ?? null,
                 },
               );
           }
@@ -543,9 +563,11 @@ export class QuizService {
               ),
             );
 
+          const incomingOptions = questionDto.options ?? [];
+
           const incomingOptionIds =
             new Set(
-              questionDto.options
+              incomingOptions
                 .filter(
                   (option) =>
                     option.id,
@@ -559,7 +581,7 @@ export class QuizService {
           // Validate option ownership
           for (
             const option of
-            questionDto.options
+            incomingOptions
           ) {
             if (
               option.id &&
@@ -598,7 +620,7 @@ export class QuizService {
           // option orders
           const optionOrderOffset =
             existingOptions.length +
-            questionDto.options.length +
+            incomingOptions.length +
             1000;
 
           for (
@@ -627,11 +649,11 @@ export class QuizService {
           for (
             let optionIndex = 0;
             optionIndex <
-            questionDto.options.length;
+            incomingOptions.length;
             optionIndex++
           ) {
             const optionDto =
-              questionDto.options[
+              incomingOptions[
               optionIndex
               ];
 
@@ -850,10 +872,14 @@ export class QuizService {
         QuestionType.SINGLE_CHOICE,
         QuestionType.MULTIPLE_CHOICE,
         QuestionType.TRUE_FALSE,
+        QuestionType.FILL_IN_BLANK,
+        QuestionType.ORDERING,
+        QuestionType.MATCHING,
+        QuestionType.OPEN_ENDED,
       ];
       if (!supportedTypes.includes(question.questionType)) {
         throw new BadRequestException(
-          `Question ${qIndex} has unsupported question type "${question.questionType}". Quiz versions only support choice (single_choice, multiple_choice) and true_false questions.`,
+          `Question ${qIndex} has unsupported question type "${question.questionType}".`,
         );
       }
 
@@ -867,18 +893,50 @@ export class QuizService {
         questionIds.add(question.id);
       }
 
+      // Non-choice rich question types validate questionConfig instead of choice options
+      if (!isChoiceQuestionType(question.questionType)) {
+        const cfg = (question.questionConfig ?? {}) as RichQuestionConfig;
+        if (question.questionType === QuestionType.FILL_IN_BLANK) {
+          const accepted = Array.isArray(cfg.acceptedAnswers)
+            ? cfg.acceptedAnswers.filter((a) => String(a).trim().length > 0)
+            : [];
+          if (accepted.length < 1) {
+            throw new BadRequestException(
+              `Fill-in-the-blank question ${qIndex} requires at least one accepted answer`,
+            );
+          }
+        } else if (question.questionType === QuestionType.ORDERING) {
+          const items = Array.isArray(cfg.items) ? cfg.items : [];
+          if (items.length < 2) {
+            throw new BadRequestException(
+              `Ordering question ${qIndex} requires at least 2 items`,
+            );
+          }
+        } else if (question.questionType === QuestionType.MATCHING) {
+          const pairs = Array.isArray(cfg.pairs) ? cfg.pairs : [];
+          if (pairs.length < 2) {
+            throw new BadRequestException(
+              `Matching question ${qIndex} requires at least 2 left-right pairs`,
+            );
+          }
+        }
+        continue;
+      }
+
+      const qOptions = question.options ?? [];
+
       // Validate options count
       if (
         question.questionType === QuestionType.SINGLE_CHOICE ||
         question.questionType === QuestionType.MULTIPLE_CHOICE
       ) {
-        if (!question.options || question.options.length < 2) {
+        if (qOptions.length < 2) {
           throw new BadRequestException(
             `Question ${qIndex} (${question.questionType}) must have at least 2 options`,
           );
         }
       } else if (question.questionType === QuestionType.TRUE_FALSE) {
-        if (!question.options || question.options.length !== 2) {
+        if (qOptions.length !== 2) {
           throw new BadRequestException(
             `Question ${qIndex} (true_false) must have exactly 2 options`,
           );
@@ -887,8 +945,8 @@ export class QuizService {
 
       // Validate options text & uniqueness within question
       const optionTexts = new Set<string>();
-      for (let optIdx = 0; optIdx < question.options.length; optIdx++) {
-        const option = question.options[optIdx];
+      for (let optIdx = 0; optIdx < qOptions.length; optIdx++) {
+        const option = qOptions[optIdx];
 
         if (!option.text || !option.text.trim()) {
           throw new BadRequestException(
@@ -915,7 +973,7 @@ export class QuizService {
       }
 
       // Validate correct-answer rules
-      const correctOptions = question.options.filter(
+      const correctOptions = qOptions.filter(
         (option) => option.isCorrect,
       );
 
@@ -1795,12 +1853,29 @@ export class QuizService {
             version.timeLimitSeconds !== undefined &&
             version.timeLimitSeconds > 0
           ) {
-            expiresAt =
-              new Date(
-                startedAt.getTime() +
-                version.timeLimitSeconds *
-                1000,
-              );
+            let effectiveSeconds: number | null = version.timeLimitSeconds;
+            try {
+              const userRecord = await this.dataSource
+                ?.getRepository?.(User)
+                ?.findOne?.({ where: { id: userId } });
+              const mult = userRecord?.accommodations?.timeMultiplier;
+              if (mult === 'untimed') {
+                effectiveSeconds = null;
+              } else if (typeof mult === 'number' && mult > 1 && mult <= 3) {
+                effectiveSeconds = Math.round(version.timeLimitSeconds * mult);
+              }
+            } catch {
+              // Fall back cleanly to default timeLimitSeconds if user lookup is unavailable
+            }
+
+            if (effectiveSeconds !== null) {
+              expiresAt =
+                new Date(
+                  startedAt.getTime() +
+                  effectiveSeconds *
+                  1000,
+                );
+            }
           }
 
           const attempt =
@@ -1929,6 +2004,53 @@ export class QuizService {
           throw new NotFoundException(
             'Question not found',
           );
+        }
+
+        // Rich non-choice question types persist structured responsePayload
+        if (!isChoiceQuestionType(question.questionType)) {
+          const payload = dto.responsePayload ?? null;
+          const hasAnswer = isRichResponseProvided(question.questionType, payload);
+
+          let existingAnswer = await manager.findOne(Answer, {
+            where: { attemptId: attempt.id, questionId: question.id },
+          });
+
+          if (!hasAnswer) {
+            if (existingAnswer) {
+              await manager.delete(AnswerOption, { answerId: existingAnswer.id });
+              await manager.delete(Answer, { id: existingAnswer.id });
+            }
+            return {
+              answerId: null,
+              attemptId: attempt.id,
+              questionId: question.id,
+              optionIds: [],
+              responsePayload: null,
+              answeredAt: null,
+            };
+          }
+
+          if (!existingAnswer) {
+            existingAnswer = manager.create(Answer, {
+              attemptId: attempt.id,
+              questionId: question.id,
+              responsePayload: payload,
+              answeredAt: new Date(),
+            });
+          } else {
+            existingAnswer.responsePayload = payload;
+            existingAnswer.answeredAt = new Date();
+          }
+
+          const savedRichAnswer = await manager.save(Answer, existingAnswer);
+          return {
+            answerId: savedRichAnswer.id,
+            attemptId: attempt.id,
+            questionId: question.id,
+            optionIds: [],
+            responsePayload: savedRichAnswer.responsePayload,
+            answeredAt: savedRichAnswer.answeredAt,
+          };
         }
 
         // 4. Remove duplicate option IDs
@@ -2367,6 +2489,7 @@ export class QuizService {
         // 9. Map question ID → selected option IDs
         const selectedOptionsMap =
           new Map<string, string[]>();
+        const responsePayloadMap = new Map<string, Record<string, unknown> | null>();
 
         for (
           const answer of answers
@@ -2391,6 +2514,12 @@ export class QuizService {
             answer.questionId,
             selectedOptionIds,
           );
+          if (answer.responsePayload) {
+            responsePayloadMap.set(
+              answer.questionId,
+              answer.responsePayload as Record<string, unknown>,
+            );
+          }
         }
 
         // 10. Build frontend-safe question response
@@ -2446,6 +2575,10 @@ export class QuizService {
             selectedOptionsMap.get(
               question.id,
             ) ?? [];
+          const responsePayload = responsePayloadMap.get(question.id) ?? null;
+          const isRichAnswered =
+            !isChoiceQuestionType(question.questionType) &&
+            isRichResponseProvided(question.questionType, responsePayload as any);
 
           result.push({
             id: question.id,
@@ -2455,15 +2588,26 @@ export class QuizService {
             order: version?.shuffleQuestions ? qIdx + 1 : question.order,
             marks: Number(question.marks ?? 0),
             negativeMarks: Number(question.negativeMarks ?? 0),
+            ...(question.questionConfig
+              ? {
+                  questionConfig: sanitizeQuestionConfigForLearner(
+                    question.questionType,
+                    question.questionConfig as RichQuestionConfig,
+                    `${attempt.id}:${question.id}`,
+                  ),
+                }
+              : {}),
+            ...(question.passageId ? { passageId: question.passageId } : {}),
             options: optionResponse,
             selectedOptionIds,
-            isAnswered: selectedOptionIds.length > 0,
+            ...(responsePayload ? { responsePayload } : {}),
+            isAnswered: selectedOptionIds.length > 0 || isRichAnswered,
           });
         }
 
         const totalQuestions = result.length;
         const answeredQuestions = result.filter(
-          (q) => q.selectedOptionIds.length > 0,
+          (q) => q.isAnswered || q.selectedOptionIds.length > 0,
         ).length;
         const unansweredQuestions = Math.max(
           0,
@@ -2753,10 +2897,18 @@ export class QuizService {
               .filter((o) => o.isCorrect)
               .map((o) => o.id);
 
-            const isUnanswered = selectedOptionIds.length === 0;
+            let isUnanswered = selectedOptionIds.length === 0;
             let isCorrect = false;
 
-            if (!isUnanswered) {
+            if (!isChoiceQuestionType(question.questionType)) {
+              const richGrade = gradeRichQuestionResponse({
+                questionType: question.questionType,
+                config: (question.questionConfig ?? null) as RichQuestionConfig | null,
+                responsePayload: ans?.responsePayload ?? null,
+              });
+              isUnanswered = !richGrade.isAnswered;
+              isCorrect = richGrade.isCorrect;
+            } else if (!isUnanswered) {
               const sameLength =
                 selectedOptionIds.length === correctOptionIds.length;
               const allSelectedAreCorrect = selectedOptionIds.every((id) =>
@@ -2794,6 +2946,12 @@ export class QuizService {
               isUnanswered,
               selectedOptionIds,
               correctOptionIds,
+              ...(ans?.responsePayload
+                ? { responsePayload: ans.responsePayload as Record<string, unknown> }
+                : {}),
+              ...(question.questionConfig
+                ? { questionConfig: question.questionConfig }
+                : {}),
               options: reviewOptions,
             };
           },
@@ -3179,6 +3337,8 @@ export class QuizService {
           order: question.order,
           marks: Number(question.marks ?? 0),
           negativeMarks: Number(question.negativeMarks ?? 0),
+          ...(question.questionConfig ? { questionConfig: question.questionConfig } : {}),
+          ...(question.passageId ? { passageId: question.passageId } : {}),
           options: optionResponses,
         });
       }
@@ -4031,6 +4191,33 @@ export class QuizService {
         continue;
       }
 
+      const qMarks = Number(question.marks ?? 0);
+      const qNegMarks = Math.max(0, Number(question.negativeMarks ?? 0));
+
+      // Non-choice rich question types grade via structured responsePayload
+      if (!isChoiceQuestionType(question.questionType)) {
+        const richGrade = gradeRichQuestionResponse({
+          questionType: question.questionType,
+          config: (question.questionConfig ?? null) as RichQuestionConfig | null,
+          responsePayload: answer.responsePayload ?? null,
+        });
+        if (!richGrade.isAnswered) {
+          unanswered++;
+          continue;
+        }
+        if (richGrade.isCorrect) {
+          correctAnswers++;
+          score += qMarks;
+        } else {
+          wrongAnswers++;
+          if (qNegMarks > 0) {
+            score -= qNegMarks;
+            negativeMarksDeducted += qNegMarks;
+          }
+        }
+        continue;
+      }
+
       const selectedSet =
         selectedOptionsMap.get(
           answer.id,
@@ -4057,9 +4244,6 @@ export class QuizService {
           (optionId) =>
             correctSet.has(optionId),
         );
-
-      const qMarks = Number(question.marks ?? 0);
-      const qNegMarks = Math.max(0, Number(question.negativeMarks ?? 0));
 
       if (
         sameLength &&

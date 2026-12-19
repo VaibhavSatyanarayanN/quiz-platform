@@ -1,0 +1,287 @@
+.page {
+  max-width: 900px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 18px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+}
+
+.toolbarGroup {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.select {
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font-size: 0.85rem;
+}
+
+.modeToggle {
+  display: inline-flex;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--color-bg-subtle);
+}
+
+.modeBtn {
+  border: none;
+  padding: 7px 14px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  background: transparent;
+  color: var(--color-text-secondary);
+}
+
+.modeBtnActive {
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+}
+
+.paper {
+  background: #ffffff;
+  color: #0f172a;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 36px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  line-height: 1.55;
+}
+
+.paperHeader {
+  text-align: center;
+  padding-bottom: 16px;
+  border-bottom: 2px solid #0f172a;
+}
+
+.orgName {
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #334155;
+}
+
+.paperTitle {
+  margin: 6px 0 4px 0;
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.paperSubtitle {
+  margin: 0;
+  font-size: 0.875rem;
+  color: #475569;
+}
+
+.paperMetaRow {
+  margin-top: 12px;
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.studentBox {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px 24px;
+  padding: 12px 16px;
+  border: 1px solid #94a3b8;
+  border-radius: 6px;
+  font-size: 0.875rem;
+}
+
+.studentField {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.studentLine {
+  flex: 1;
+  border-bottom: 1px dotted #475569;
+  min-height: 16px;
+}
+
+.passageBox {
+  border: 1px solid #94a3b8;
+  border-radius: 6px;
+  padding: 14px 16px;
+  background: #f8fafc;
+}
+
+.passageTitle {
+  margin: 0 0 6px 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.passageBody {
+  margin: 0;
+  font-size: 0.9rem;
+  white-space: pre-wrap;
+  color: #1e293b;
+}
+
+.questionsList {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.questionBlock {
+  break-inside: avoid;
+  page-break-inside: avoid;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.questionHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+
+.questionPrompt {
+  font-size: 0.98rem;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.questionMarks {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #334155;
+  white-space: nowrap;
+}
+
+.optionsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 18px;
+  margin-top: 8px;
+  padding-left: 18px;
+}
+
+.optionItem {
+  font-size: 0.9rem;
+  color: #1e293b;
+  padding: 4px 8px;
+  border-radius: 4px;
+}
+
+.optionCorrect {
+  background: #ecfdf5;
+  border: 1px solid #10b981;
+  font-weight: 700;
+  color: #065f46;
+}
+
+.answerBlankLine {
+  margin-top: 12px;
+  border-bottom: 1px solid #475569;
+  height: 24px;
+  max-width: 340px;
+}
+
+.openEndedLines {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.writingLine {
+  border-bottom: 1px dotted #94a3b8;
+  height: 14px;
+}
+
+.matchingTable {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 8px;
+  font-size: 0.88rem;
+}
+
+.matchingTable th,
+.matchingTable td {
+  border: 1px solid #cbd5e1;
+  padding: 6px 10px;
+  text-align: left;
+}
+
+.matchingTable th {
+  background: #f1f5f9;
+  font-weight: 700;
+}
+
+.answerKeyBox {
+  margin-top: 8px;
+  padding: 8px 12px;
+  background: #ecfdf5;
+  border: 1px solid #10b981;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  color: #065f46;
+}
+
+@media print {
+  .toolbar,
+  :global(aside),
+  :global(nav),
+  :global(header.app-header) {
+    display: none !important;
+  }
+
+  .page {
+    max-width: 100%;
+    margin: 0;
+  }
+
+  .paper {
+    border: none;
+    padding: 0;
+    box-shadow: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .paper {
+    padding: 20px 16px;
+  }
+
+  .optionsGrid,
+  .studentBox {
+    grid-template-columns: 1fr;
+  }
+}

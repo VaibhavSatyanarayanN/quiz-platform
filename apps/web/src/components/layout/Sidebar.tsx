@@ -103,6 +103,19 @@ export const Sidebar: React.FC = () => {
           <span>Live Quiz</span>
         </Link>
 
+        <Link
+          to="/study/flashcards"
+          className={`${styles.navItem} ${
+            location.pathname.startsWith('/study/flashcards') ? styles.navItemActive : ''
+          }`}
+        >
+          <svg className={styles.navIcon} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <rect x="2" y="4" width="16" height="14" rx="2" />
+            <path d="M6 20h14a2 2 0 0 0 2-2V8" />
+          </svg>
+          <span>Flashcards</span>
+        </Link>
+
         {/* Organization Section */}
         {isCreatorOrAdmin && (
           <>

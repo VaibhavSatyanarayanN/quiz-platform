@@ -20,6 +20,8 @@ export class AttemptQuestionReviewDto {
   isUnanswered: boolean;
   selectedOptionIds: string[];
   correctOptionIds: string[];
+  responsePayload?: Record<string, unknown> | null;
+  questionConfig?: Record<string, unknown> | null;
   options: AttemptReviewOptionDto[];
 }
 

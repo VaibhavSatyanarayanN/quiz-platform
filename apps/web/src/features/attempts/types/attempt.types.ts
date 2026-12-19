@@ -1,4 +1,8 @@
-import type { QuestionType } from '@/features/quizzes/types/quiz.types';
+import type { QuestionType } from '../../quizzes/types/quiz.types.ts';
+import type {
+  AnswerResponsePayload,
+  RichQuestionConfig,
+} from '../../../lib/utils/rich-questions.ts';
 
 export const AttemptStatus = {
   IN_PROGRESS: 'in_progress',
@@ -49,7 +53,8 @@ export interface QuestionPersistenceState {
 }
 
 export interface SaveAnswerRequest {
-  optionIds: string[];
+  optionIds?: string[];
+  responsePayload?: AnswerResponsePayload | null;
 }
 
 export interface SaveAnswerResponse {
@@ -57,6 +62,7 @@ export interface SaveAnswerResponse {
   attemptId: string;
   questionId: string;
   optionIds: string[];
+  responsePayload?: AnswerResponsePayload | null;
   answeredAt: string | null;
 }
 
@@ -73,8 +79,11 @@ export interface AttemptQuestionResponse {
   order: number;
   marks: number;
   negativeMarks?: number;
+  questionConfig?: RichQuestionConfig | null;
+  passageId?: string | null;
   options: AttemptOptionResponse[];
   selectedOptionIds: string[];
+  responsePayload?: AnswerResponsePayload | null;
   isAnswered?: boolean;
 }
 
@@ -142,6 +151,8 @@ export interface AttemptQuestionReview {
   marksAwarded: number;
   isCorrect: boolean;
   isUnanswered: boolean;
+  questionConfig?: RichQuestionConfig | null;
+  responsePayload?: AnswerResponsePayload | null;
   selectedOptionIds: string[];
   correctOptionIds: string[];
   options: AttemptReviewOption[];

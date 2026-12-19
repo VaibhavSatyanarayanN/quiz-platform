@@ -1,4 +1,5 @@
 import { QuestionType } from '../../quizzes/types/quiz.types.ts';
+import { isRichAnswerProvided } from '../../../lib/utils/rich-questions.ts';
 import {
   AttemptStatus,
   type AttemptOptionResponse,
@@ -75,9 +76,20 @@ export function sanitizeLearnerQuestion(
     ...(question.negativeMarks !== undefined
       ? { negativeMarks: question.negativeMarks }
       : {}),
+    ...(question.questionConfig !== undefined
+      ? { questionConfig: question.questionConfig }
+      : {}),
+    ...(question.passageId !== undefined
+      ? { passageId: question.passageId }
+      : {}),
+    ...(question.responsePayload !== undefined
+      ? { responsePayload: question.responsePayload }
+      : {}),
     options: sortedOptions,
     selectedOptionIds,
-    isAnswered: selectedOptionIds.length > 0,
+    isAnswered:
+      selectedOptionIds.length > 0 ||
+      isRichAnswerProvided(question.questionType, question.responsePayload),
   };
 }
 

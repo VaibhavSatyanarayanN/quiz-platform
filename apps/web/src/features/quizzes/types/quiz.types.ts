@@ -18,6 +18,10 @@ export const QuestionType = {
   SINGLE_CHOICE: 'single_choice',
   MULTIPLE_CHOICE: 'multiple_choice',
   TRUE_FALSE: 'true_false',
+  FILL_IN_BLANK: 'fill_in_blank',
+  ORDERING: 'ordering',
+  MATCHING: 'matching',
+  OPEN_ENDED: 'open_ended',
 } as const;
 
 export type QuestionType = (typeof QuestionType)[keyof typeof QuestionType];
@@ -72,6 +76,8 @@ export interface CreateQuestionRequest {
   questionType: QuestionType;
   marks: number;
   negativeMarks?: number;
+  questionConfig?: Record<string, unknown> | null;
+  passageId?: string | null;
   options: CreateOptionRequest[];
 }
 
@@ -175,6 +181,8 @@ export interface CreatorQuestionResponse {
   order: number;
   marks: number;
   negativeMarks?: number;
+  questionConfig?: Record<string, unknown> | null;
+  passageId?: string | null;
   options: CreatorOptionResponse[];
 }
 

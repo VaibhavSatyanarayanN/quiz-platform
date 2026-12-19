@@ -3,7 +3,9 @@ import json
 import logging
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
-from pydantic import ValidationError
+from typing import Optional
+from pydantic import BaseModel, Field, ValidationError
+from app.providers.gemini_provider import GeminiProvider
 
 from app.schemas.generation import GenerationRequest, GenerationResponse
 from app.orchestration.factory import create_generation_workflow
@@ -155,3 +157,56 @@ async def generate_quiz_from_pdf(
         )
     finally:
         await file.close()
+
+
+class FlashcardGenerationRequest(BaseModel):
+    topic: str = Field(..., min_length=2, max_length=300)
+    card_count: int = Field(default=8, ge=3, le=30)
+    language: str = Field(default="English", max_length=60)
+    source_text: Optional[str] = Field(default=None, max_length=15000)
+
+
+class GeneratedFlashcardItem(BaseModel):
+    front: str
+    back: str
+    hint: Optional[str] = None
+
+
+class FlashcardGenerationResponse(BaseModel):
+    title: str
+    cards: list[GeneratedFlashcardItem]
+
+
+@app.post("/generate-flashcards", response_model=FlashcardGenerationResponse)
+async def generate_flashcards(request: FlashcardGenerationRequest):
+    """Generate concise study flashcards in English, Hindi, Hinglish, or regional languages."""
+    try:
+        provider = getattr(getattr(workflow, "planner", None), "provider", None) or GeminiProvider()
+        system_prompt = (
+            "You are an expert Indian curriculum educator creating study flashcards for active recall. "
+            "Write clear, exam-focused question/term prompts on the front, concise accurate answers on the back, "
+            "and a short helpful memory hint. Use LaTeX wrapped in $...$ for math/science formulas when helpful. "
+            f"Write all card content strictly in {request.language}."
+        )
+        source_block = (
+            f"\n\nBase the flashcards primarily on these study notes:\n{request.source_text}"
+            if request.source_text
+            else ""
+        )
+        user_prompt = (
+            f"Create exactly {request.card_count} study flashcards for the topic: '{request.topic}'."
+            f"{source_block}\nReturn structured JSON with a deck title and cards array."
+        )
+        result = await provider.generate_structured(
+            system_prompt=system_prompt,
+            user_prompt=user_prompt,
+            response_model=FlashcardGenerationResponse,
+            agent_name="FlashcardGeneratorAgent",
+        )
+        return result
+    except Exception:
+        logger.exception("Flashcard generation failed")
+        raise HTTPException(
+            status_code=500,
+            detail="Flashcard generation failed. Check the AI service logs.",
+        )

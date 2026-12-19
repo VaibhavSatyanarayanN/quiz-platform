@@ -16,6 +16,8 @@ export class CreatorQuestionResponseDto {
   order: number;
   marks: number;
   negativeMarks?: number;
+  questionConfig?: Record<string, any> | null;
+  passageId?: string | null;
   options: CreatorOptionResponseDto[];
 }
 

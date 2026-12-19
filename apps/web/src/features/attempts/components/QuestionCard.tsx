@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type {
   AttemptQuestionResponse,
   QuestionSaveStatus,
@@ -6,6 +6,14 @@ import type {
 import { QuestionType } from '../../quizzes/types/quiz.types.ts';
 import { sanitizeLearnerQuestion } from '../utils/attempt-persistence.ts';
 import { MathText } from '../../../components/ui/MathText/MathText.tsx';
+import { ReadAloudButton } from '../../../components/ui/ReadAloudButton.tsx';
+import type { ReadingPassage } from '../../study/types/study.types.ts';
+import {
+  countWords,
+  formatQuestionTypeLabel,
+  isChoiceQuestionType,
+  type AnswerResponsePayload,
+} from '../../../lib/utils/rich-questions.ts';
 
 export interface QuestionCardProps {
   question: AttemptQuestionResponse;
@@ -13,6 +21,10 @@ export interface QuestionCardProps {
   totalQuestions: number;
   selectedOptionIds: string[];
   onOptionSelect: (optionId: string) => void;
+  responsePayload?: AnswerResponsePayload | null;
+  onRichResponseSave?: (payload: AnswerResponsePayload) => void;
+  passage?: ReadingPassage | null;
+  fontScale?: number;
   saveStatus?: QuestionSaveStatus;
   saveError?: string | null;
   onRetrySave?: () => void;
@@ -25,16 +37,51 @@ export function QuestionCard({
   totalQuestions,
   selectedOptionIds,
   onOptionSelect,
+  responsePayload = null,
+  onRichResponseSave,
+  passage = null,
+  fontScale = 1,
   saveStatus = 'idle',
   saveError = null,
   onRetrySave,
   disabled = false,
 }: QuestionCardProps) {
   const safeQuestion = sanitizeLearnerQuestion(question);
+  const isChoice = isChoiceQuestionType(safeQuestion.questionType);
   const isMultiple = safeQuestion.questionType === QuestionType.MULTIPLE_CHOICE;
 
+  const [isPassageExpanded, setIsPassageExpanded] = useState(true);
+  const [draftText, setDraftText] = useState<string>(responsePayload?.textAnswer ?? '');
+
   useEffect(() => {
-    if (disabled) {
+    setDraftText(responsePayload?.textAnswer ?? '');
+  }, [safeQuestion.id, responsePayload?.textAnswer]);
+
+  const orderingItems = useMemo(() => {
+    const rawItems = safeQuestion.questionConfig?.items ?? [];
+    const savedIds = responsePayload?.orderedItemIds ?? [];
+    if (savedIds.length === rawItems.length && savedIds.length > 0) {
+      const byId = new Map(rawItems.map((it) => [it.id, it]));
+      const ordered = savedIds
+        .map((id) => byId.get(id))
+        .filter((it): it is { id: string; text: string } => Boolean(it));
+      if (ordered.length === rawItems.length) return ordered;
+    }
+    return rawItems;
+  }, [safeQuestion.questionConfig?.items, responsePayload?.orderedItemIds]);
+
+  const matchingLeftItems = useMemo(
+    () => safeQuestion.questionConfig?.leftItems ?? [],
+    [safeQuestion.questionConfig?.leftItems],
+  );
+  const matchingRightOptions = useMemo(
+    () => safeQuestion.questionConfig?.rightOptions ?? [],
+    [safeQuestion.questionConfig?.rightOptions],
+  );
+  const matchedPairs = responsePayload?.matchedPairs ?? {};
+
+  useEffect(() => {
+    if (disabled || !isChoice) {
       return;
     }
 
@@ -68,22 +115,62 @@ export function QuestionCard({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [safeQuestion.options, onOptionSelect, disabled]);
+  }, [safeQuestion.options, onOptionSelect, disabled, isChoice]);
 
-  const getTypeLabel = (type: string) => {
-    switch (type) {
-      case QuestionType.MULTIPLE_CHOICE:
-        return 'Multiple Choice';
-      case QuestionType.TRUE_FALSE:
-        return 'True / False';
-      default:
-        return 'Single Choice';
-    }
-  };
+  const getTypeLabel = (type: string) => formatQuestionTypeLabel(type);
 
   const getOptionLetter = (index: number) => {
     return String.fromCharCode(65 + index);
   };
+
+  const handleOrderingMove = (fromIdx: number, direction: 'up' | 'down') => {
+    if (disabled || !onRichResponseSave) return;
+    const toIdx = direction === 'up' ? fromIdx - 1 : fromIdx + 1;
+    if (toIdx < 0 || toIdx >= orderingItems.length) return;
+    const next = [...orderingItems];
+    const [moved] = next.splice(fromIdx, 1);
+    next.splice(toIdx, 0, moved);
+    onRichResponseSave({ orderedItemIds: next.map((it) => it.id) });
+  };
+
+  const handleMatchSelect = (leftId: string, rightVal: string) => {
+    if (disabled || !onRichResponseSave) return;
+    const next = { ...matchedPairs };
+    if (!rightVal) {
+      delete next[leftId];
+    } else {
+      next[leftId] = rightVal;
+    }
+    onRichResponseSave({ matchedPairs: next });
+  };
+
+  const handleTextSave = () => {
+    if (disabled || !onRichResponseSave) return;
+    onRichResponseSave({ textAnswer: draftText });
+  };
+
+  const getHintText = () => {
+    switch (safeQuestion.questionType) {
+      case QuestionType.MULTIPLE_CHOICE:
+        return 'Select all options that apply. Click a selected option again to remove it.';
+      case QuestionType.FILL_IN_BLANK:
+        return safeQuestion.questionConfig?.isNumeric
+          ? 'Enter your numerical answer and tap Save Answer (or tap outside the field).'
+          : 'Type your answer cleanly in the box below. Your response saves automatically on blur.';
+      case QuestionType.ORDERING:
+        return 'Use the Up and Down buttons to arrange all steps into the correct order.';
+      case QuestionType.MATCHING:
+        return 'Match each item in Column A with its corresponding choice from Column B.';
+      case QuestionType.OPEN_ENDED:
+        return 'Write a concise, clear response in your own words.';
+      default:
+        return 'Select one option. You can change your choice before submitting.';
+    }
+  };
+
+  const readAloudText = passage
+    ? `${passage.title}. ${passage.content}. Question ${questionNumber}. ${safeQuestion.text}`
+    : safeQuestion.text;
 
   return (
     <article
@@ -91,6 +178,7 @@ export function QuestionCard({
       aria-labelledby={`question-${safeQuestion.id}-title`}
       data-question-id={safeQuestion.id}
       data-question-type={safeQuestion.questionType}
+      style={fontScale !== 1 ? { fontSize: `${fontScale}em` } : undefined}
     >
       <div className="question-card-header" style={{ flexWrap: 'wrap', gap: '12px' }}>
         <div className="question-meta">
@@ -111,10 +199,11 @@ export function QuestionCard({
         </div>
 
         <div
-          style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
+          style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}
           aria-live="polite"
           data-save-status={saveStatus}
         >
+          <ReadAloudButton text={readAloudText} label="Read" size="sm" />
           {saveStatus === 'saving' && (
             <span className="saving-pill" role="status">
               <span className="saving-spinner" aria-hidden="true" />
@@ -151,6 +240,56 @@ export function QuestionCard({
         </div>
       </div>
 
+      {passage && (
+        <section
+          aria-label={`Reading passage: ${passage.title}`}
+          style={{
+            marginBottom: '16px',
+            padding: '14px 16px',
+            borderRadius: '8px',
+            border: '1px solid var(--color-border)',
+            background: 'var(--color-bg-subtle)',
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+            <strong style={{ fontSize: '0.88rem', color: 'var(--color-text-primary)' }}>
+              Reading Passage: {passage.title}
+            </strong>
+            <button
+              type="button"
+              onClick={() => setIsPassageExpanded((prev) => !prev)}
+              style={{
+                border: '1px solid var(--color-border)',
+                borderRadius: '6px',
+                background: 'var(--color-surface)',
+                color: 'var(--color-text-secondary)',
+                padding: '4px 10px',
+                fontSize: '0.75rem',
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              {isPassageExpanded ? 'Hide Passage' : 'Show Passage'}
+            </button>
+          </div>
+          {isPassageExpanded && (
+            <div
+              style={{
+                marginTop: '10px',
+                fontSize: '0.92rem',
+                lineHeight: 1.65,
+                whiteSpace: 'pre-wrap',
+                color: 'var(--color-text-primary)',
+                maxHeight: '260px',
+                overflowY: 'auto',
+              }}
+            >
+              <MathText text={passage.content} />
+            </div>
+          )}
+        </section>
+      )}
+
       <div className="question-prompt">
         <h2
           id={`question-${safeQuestion.id}-title`}
@@ -168,11 +307,7 @@ export function QuestionCard({
             clipRule="evenodd"
           />
         </svg>
-        <span>
-          {isMultiple
-            ? 'Select all options that apply. Click a selected option again to remove it.'
-            : 'Select one option. You can change your choice before submitting.'}
-        </span>
+        <span>{getHintText()}</span>
       </div>
 
       {saveStatus === 'error' && saveError && (
@@ -208,81 +343,272 @@ export function QuestionCard({
         </div>
       )}
 
-      <div
-        className="options-list"
-        role={isMultiple ? 'group' : 'radiogroup'}
-        aria-label={`Answer options for question ${questionNumber}`}
-      >
-        {safeQuestion.options.map((option, index) => {
-          const isSelected = selectedOptionIds.includes(option.id);
-          const letter = getOptionLetter(index);
+      {isChoice ? (
+        <div
+          className="options-list"
+          role={isMultiple ? 'group' : 'radiogroup'}
+          aria-label={`Answer options for question ${questionNumber}`}
+        >
+          {safeQuestion.options.map((option, index) => {
+            const isSelected = selectedOptionIds.includes(option.id);
+            const letter = getOptionLetter(index);
 
-          return (
-            <div
-              key={option.id}
-              onClick={() => {
-                if (!disabled) {
-                  onOptionSelect(option.id);
+            return (
+              <div
+                key={option.id}
+                onClick={() => {
+                  if (!disabled) {
+                    onOptionSelect(option.id);
+                  }
+                }}
+                className={`option-row ${isSelected ? 'option-selected' : ''}`}
+                style={
+                  disabled
+                    ? { opacity: 0.65, cursor: 'not-allowed' }
+                    : undefined
                 }
-              }}
-              className={`option-row ${isSelected ? 'option-selected' : ''}`}
-              style={
-                disabled
-                  ? { opacity: 0.65, cursor: 'not-allowed' }
-                  : undefined
+                role={isMultiple ? 'checkbox' : 'radio'}
+                aria-checked={isSelected}
+                aria-disabled={disabled}
+                aria-label={`Option ${letter}: ${option.text}`}
+                data-option-id={option.id}
+                data-selected={isSelected ? 'true' : 'false'}
+                tabIndex={disabled ? -1 : 0}
+                onKeyDown={(e) => {
+                  if (disabled) return;
+                  if (e.key === ' ' || e.key === 'Enter') {
+                    e.preventDefault();
+                    onOptionSelect(option.id);
+                  }
+                }}
+              >
+                <div className="option-control">
+                  <div
+                    className={`custom-control-box ${
+                      isMultiple ? 'control-checkbox' : 'control-radio'
+                    }`}
+                  >
+                    {isSelected && (
+                      <svg
+                        className="control-check-icon"
+                        viewBox="0 0 16 16"
+                        fill="currentColor"
+                        aria-hidden="true"
+                      >
+                        <path
+                          fillRule="evenodd"
+                          d="M12.416 3.376a.75.75 0 0 1 .208 1.04l-5 7.5a.75.75 0 0 1-1.154.114l-3-3a.75.75 0 0 1 1.06-1.06l2.353 2.353 4.493-6.74a.75.75 0 0 1 1.04-.207Z"
+                          clipRule="evenodd"
+                        />
+                      </svg>
+                    )}
+                  </div>
+                  <span className="option-letter">{letter}</span>
+                </div>
+
+                <div className="option-content">
+                  <span className="option-text">
+                    <MathText text={option.text} />
+                  </span>
+                </div>
+
+                <div className="option-key-hint" aria-hidden="true">
+                  <kbd>{index + 1}</kbd>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : safeQuestion.questionType === QuestionType.FILL_IN_BLANK ? (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          <input
+            type={safeQuestion.questionConfig?.isNumeric ? 'text' : 'text'}
+            inputMode={safeQuestion.questionConfig?.isNumeric ? 'decimal' : 'text'}
+            value={draftText}
+            onChange={(e) => setDraftText(e.target.value)}
+            onBlur={handleTextSave}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                handleTextSave();
               }
-              role={isMultiple ? 'checkbox' : 'radio'}
-              aria-checked={isSelected}
-              aria-disabled={disabled}
-              aria-label={`Option ${letter}: ${option.text}`}
-              data-option-id={option.id}
-              data-selected={isSelected ? 'true' : 'false'}
-              tabIndex={disabled ? -1 : 0}
-              onKeyDown={(e) => {
-                if (disabled) return;
-                if (e.key === ' ' || e.key === 'Enter') {
-                  e.preventDefault();
-                  onOptionSelect(option.id);
-                }
+            }}
+            disabled={disabled}
+            placeholder={
+              safeQuestion.questionConfig?.isNumeric
+                ? 'Type your numerical answer (e.g., 9.81)'
+                : 'Type your answer here...'
+            }
+            aria-label={`Answer input for question ${questionNumber}`}
+            style={{
+              width: '100%',
+              minHeight: '48px',
+              padding: '10px 14px',
+              borderRadius: '8px',
+              border: '1.5px solid var(--color-border)',
+              background: 'var(--color-surface)',
+              color: 'var(--color-text-primary)',
+              fontSize: '1rem',
+            }}
+          />
+          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              disabled={disabled}
+              onClick={handleTextSave}
+              style={{ minHeight: '40px', padding: '0 16px' }}
+            >
+              Save Answer
+            </button>
+          </div>
+        </div>
+      ) : safeQuestion.questionType === QuestionType.ORDERING ? (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+          {orderingItems.map((item, idx) => (
+            <div
+              key={item.id}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '12px',
+                padding: '12px 14px',
+                borderRadius: '8px',
+                border: '1px solid var(--color-border)',
+                background: 'var(--color-surface)',
               }}
             >
-              <div className="option-control">
-                <div
-                  className={`custom-control-box ${
-                    isMultiple ? 'control-checkbox' : 'control-radio'
-                  }`}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: 1 }}>
+                <span
+                  style={{
+                    width: '28px',
+                    height: '28px',
+                    borderRadius: '6px',
+                    background: 'var(--color-bg-subtle)',
+                    border: '1px solid var(--color-border)',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: '0.82rem',
+                    fontWeight: 700,
+                    flexShrink: 0,
+                  }}
                 >
-                  {isSelected && (
-                    <svg
-                      className="control-check-icon"
-                      viewBox="0 0 16 16"
-                      fill="currentColor"
-                      aria-hidden="true"
-                    >
-                      <path
-                        fillRule="evenodd"
-                        d="M12.416 3.376a.75.75 0 0 1 .208 1.04l-5 7.5a.75.75 0 0 1-1.154.114l-3-3a.75.75 0 0 1 1.06-1.06l2.353 2.353 4.493-6.74a.75.75 0 0 1 1.04-.207Z"
-                        clipRule="evenodd"
-                      />
-                    </svg>
-                  )}
-                </div>
-                <span className="option-letter">{letter}</span>
-              </div>
-
-              <div className="option-content">
-                <span className="option-text">
-                  <MathText text={option.text} />
+                  {idx + 1}
+                </span>
+                <span style={{ color: 'var(--color-text-primary)', fontWeight: 500 }}>
+                  <MathText text={item.text} />
                 </span>
               </div>
-
-              <div className="option-key-hint" aria-hidden="true">
-                <kbd>{index + 1}</kbd>
+              <div style={{ display: 'flex', gap: '6px', flexShrink: 0 }}>
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  disabled={disabled || idx === 0}
+                  onClick={() => handleOrderingMove(idx, 'up')}
+                  aria-label={`Move "${item.text}" up`}
+                  style={{ minHeight: '40px', minWidth: '44px' }}
+                >
+                  ↑
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  disabled={disabled || idx === orderingItems.length - 1}
+                  onClick={() => handleOrderingMove(idx, 'down')}
+                  aria-label={`Move "${item.text}" down`}
+                  style={{ minHeight: '40px', minWidth: '44px' }}
+                >
+                  ↓
+                </button>
               </div>
             </div>
-          );
-        })}
-      </div>
+          ))}
+        </div>
+      ) : safeQuestion.questionType === QuestionType.MATCHING ? (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          {matchingLeftItems.map((leftItem, idx) => (
+            <div
+              key={leftItem.id}
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)',
+                gap: '12px',
+                alignItems: 'center',
+                padding: '12px 14px',
+                borderRadius: '8px',
+                border: '1px solid var(--color-border)',
+                background: 'var(--color-surface)',
+              }}
+            >
+              <div style={{ fontWeight: 600, color: 'var(--color-text-primary)' }}>
+                {idx + 1}. <MathText text={leftItem.left} />
+              </div>
+              <select
+                value={matchedPairs[leftItem.id] ?? ''}
+                onChange={(e) => handleMatchSelect(leftItem.id, e.target.value)}
+                disabled={disabled}
+                aria-label={`Match for ${leftItem.left}`}
+                style={{
+                  width: '100%',
+                  minHeight: '44px',
+                  padding: '0 12px',
+                  borderRadius: '8px',
+                  border: '1.5px solid var(--color-border)',
+                  background: 'var(--color-bg-subtle)',
+                  color: 'var(--color-text-primary)',
+                  fontSize: '0.92rem',
+                }}
+              >
+                <option value="">Select match...</option>
+                {matchingRightOptions.map((optText, oIdx) => (
+                  <option key={`${optText}-${oIdx}`} value={optText}>
+                    {optText}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+          <textarea
+            rows={5}
+            value={draftText}
+            onChange={(e) => setDraftText(e.target.value)}
+            onBlur={handleTextSave}
+            disabled={disabled}
+            placeholder="Write your detailed answer here..."
+            aria-label={`Open-ended answer for question ${questionNumber}`}
+            style={{
+              width: '100%',
+              padding: '12px 14px',
+              borderRadius: '8px',
+              border: '1.5px solid var(--color-border)',
+              background: 'var(--color-surface)',
+              color: 'var(--color-text-primary)',
+              fontSize: '0.96rem',
+              fontFamily: 'inherit',
+              resize: 'vertical',
+            }}
+          />
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
+            <span style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}>
+              {countWords(draftText)} / {safeQuestion.questionConfig?.maxWords ?? 250} words
+            </span>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              disabled={disabled}
+              onClick={handleTextSave}
+              style={{ minHeight: '40px', padding: '0 16px' }}
+            >
+              Save Response
+            </button>
+          </div>
+        </div>
+      )}
     </article>
   );
 }

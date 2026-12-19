@@ -21,6 +21,7 @@ import { AiModule } from './ai/ai.module.js';
 import { NotificationsModule } from './modules/notifications/notifications.module.js';
 import { BillingModule } from './modules/billing/billing.module.js';
 import { LiveSessionsModule } from './modules/live-sessions/live-sessions.module.js';
+import { StudyStudioModule } from './modules/study-studio/study-studio.module.js';
 import { validateEnv } from './config/env.validation.js';
 
 @Module({
@@ -44,6 +45,7 @@ import { validateEnv } from './config/env.validation.js';
     NotificationsModule,
     BillingModule,
     LiveSessionsModule,
+    StudyStudioModule,
   ],
   controllers: [AppController, UsersController],
   providers: [AppService,

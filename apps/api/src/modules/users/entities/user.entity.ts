@@ -30,6 +30,13 @@ export class User {
   @Column({ name: 'parent_phone', type: 'varchar', length: 20, nullable: true })
   parentPhone: string | null;
 
+  @Column({ type: 'jsonb', nullable: true })
+  accommodations: {
+    timeMultiplier?: 1 | 1.5 | 2 | 'untimed';
+    ttsReadAloud?: boolean;
+    fontScale?: 1 | 1.15 | 1.3;
+  } | null;
+
   @Column({ type: 'enum', enum: UserRole, default: UserRole.USER })
   role: UserRole;
 

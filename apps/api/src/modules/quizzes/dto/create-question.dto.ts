@@ -1,8 +1,8 @@
 import {
-  ArrayMinSize,
   IsArray,
   IsEnum,
   IsNumber,
+  IsObject,
   IsOptional,
   IsString,
   IsUUID,
@@ -37,9 +37,17 @@ export class CreateQuestionDto {
   @Min(0)
   negativeMarks?: number;
 
+  @IsOptional()
+  @IsObject()
+  questionConfig?: Record<string, any> | null;
+
+  @IsOptional()
+  @IsUUID()
+  passageId?: string | null;
+
+  @IsOptional()
   @IsArray()
-  @ArrayMinSize(1)
   @ValidateNested({ each: true })
   @Type(() => CreateOptionDto)
-  options: CreateOptionDto[];
+  options?: CreateOptionDto[];
 }

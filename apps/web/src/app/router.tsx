@@ -32,6 +32,9 @@ const OrganizationBillingPage = lazy(() => import('@/features/billing/pages/Orga
 const LiveJoinPage = lazy(() => import('@/features/live/pages/LiveJoinPage'));
 const LivePlayerPage = lazy(() => import('@/features/live/pages/LivePlayerPage'));
 const LiveHostConsolePage = lazy(() => import('@/features/live/pages/LiveHostConsolePage'));
+const FlashcardStudioPage = lazy(() => import('@/features/study/pages/FlashcardStudioPage'));
+const FlashcardDeckStudyPage = lazy(() => import('@/features/study/pages/FlashcardDeckStudyPage'));
+const PrintableQuizPage = lazy(() => import('@/features/quizzes/pages/PrintableQuizPage'));
 const NotFoundPage = lazy(() => import('@/components/feedback/NotFoundPage'));
 
 export function AppRouter() {
@@ -59,6 +62,8 @@ export function AppRouter() {
             <Route path="/quizzes/:quizId/versions/:quizVersionId" element={<QuizPreviewPage />} />
             <Route path="/quizzes/:quizId/take" element={<QuizPreviewPage />} />
             <Route path="/quizzes/:quizId/published" element={<QuizPreviewPage />} />
+            <Route path="/study/flashcards" element={<FlashcardStudioPage />} />
+            <Route path="/study/flashcards/:deckId" element={<FlashcardDeckStudyPage />} />
             <Route path="/profile" element={<ProfilePage />} />
           </Route>
 
@@ -68,6 +73,7 @@ export function AppRouter() {
             <Route path="/quizzes" element={<CreatorQuizListPage />} />
             <Route path="/quizzes/new" element={<CreateQuizPage />} />
             <Route path="/quizzes/:quizId" element={<CreatorQuizDetailPage />} />
+            <Route path="/quizzes/:quizId/print" element={<PrintableQuizPage />} />
             <Route
               path="/quizzes/:quizId/ai-generations/:generationId/review"
               element={<AiGenerationReviewPage />}
