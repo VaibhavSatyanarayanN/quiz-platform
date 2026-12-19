@@ -378,6 +378,73 @@
   color: var(--color-text-primary);
 }
 
+.whatsappToolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.langToggle {
+  display: inline-flex;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--color-surface-subtle);
+}
+
+.langBtn {
+  border: none;
+  background: transparent;
+  padding: 5px 10px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.langBtnActive {
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+}
+
+.whatsappActionLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 5px;
+  border: 1px solid #15803d;
+  background: #16a34a;
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.whatsappActionLink:hover {
+  background: #15803d;
+}
+
+.whatsappCsvBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.whatsappCsvBtn:hover {
+  background: var(--color-surface-subtle);
+}
+
 /* --------------------------------------------------------------------------
    4. Question Format Breakdown Cards
    -------------------------------------------------------------------------- */

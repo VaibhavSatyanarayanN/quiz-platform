@@ -98,7 +98,7 @@ export const Sidebar: React.FC = () => {
             <Link
               to="/organization/members"
               className={`${styles.navItem} ${
-                location.pathname.startsWith('/organization') ? styles.navItemActive : ''
+                location.pathname.startsWith('/organization/members') ? styles.navItemActive : ''
               }`}
             >
               <svg className={styles.navIcon} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -108,6 +108,18 @@ export const Sidebar: React.FC = () => {
                 <path d="M16 3.13a4 4 0 0 1 0 7.75" />
               </svg>
               <span>Members & Roles</span>
+            </Link>
+            <Link
+              to="/organization/billing"
+              className={`${styles.navItem} ${
+                location.pathname.startsWith('/organization/billing') ? styles.navItemActive : ''
+              }`}
+            >
+              <svg className={styles.navIcon} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <rect x="2" y="5" width="20" height="14" rx="2" />
+                <line x1="2" y1="10" x2="22" y2="10" />
+              </svg>
+              <span>Billing & Plan</span>
             </Link>
           </>
         )}

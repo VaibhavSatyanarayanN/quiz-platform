@@ -23,6 +23,9 @@ export interface AdminCreatorItem {
   userId: string;
   username: string;
   email: string;
+  phone?: string | null;
+  parentPhone?: string | null;
+  rollNumber?: string | null;
   isActive: boolean;
   role: string;
   createdAt: string;

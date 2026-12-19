@@ -64,6 +64,8 @@ export class TopScorerDto {
   userId: string;
   username: string;
   email: string;
+  phone?: string | null;
+  parentPhone?: string | null;
   score: number;
   totalMarks: number;
   percentage: number;
@@ -79,10 +81,15 @@ export class AttemptIntegritySummaryDto {
   userId: string;
   username: string;
   email: string;
+  phone?: string | null;
+  parentPhone?: string | null;
   status: string;
   score: number | null;
   totalMarks: number;
   percentage: number | null;
+  correctAnswers?: number | null;
+  wrongAnswers?: number | null;
+  unanswered?: number | null;
   tabSwitchCount: number;
   fullscreenExitCount: number;
   integrityFlagged: boolean;

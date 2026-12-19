@@ -1,11 +1,22 @@
 import { apiClient } from '@/lib/api/client';
-import type { Classroom, CreateClassroomRequest } from '../types/classroom.types.js';
+import type {
+  BulkImportStudentsRequest,
+  BulkImportStudentsResponse,
+  Classroom,
+  ClassroomInviteInfo,
+  CreateClassroomRequest,
+  JoinClassroomInviteRequest,
+  JoinClassroomInviteResponse,
+} from '../types/classroom.types.js';
 
 export interface OrganizationStudent {
   id: string;
   userId: string;
   username: string;
   email: string;
+  phone?: string | null;
+  parentPhone?: string | null;
+  rollNumber?: string | null;
   role: string;
   joinedAt: string;
 }
@@ -33,6 +44,47 @@ export const classroomsApi = {
     return response.data;
   },
 
+  regenerateInviteCode: async (
+    classroomId: string,
+  ): Promise<{ classroomId: string; inviteCode: string; inviteEnabled: boolean }> => {
+    const response = await apiClient.post<{
+      classroomId: string;
+      inviteCode: string;
+      inviteEnabled: boolean;
+    }>(`/classrooms/${classroomId}/invite-code/regenerate`);
+    return response.data;
+  },
+
+  updateInviteSettings: async (
+    classroomId: string,
+    inviteEnabled: boolean,
+  ): Promise<{ classroomId: string; inviteCode: string; inviteEnabled: boolean }> => {
+    const response = await apiClient.patch<{
+      classroomId: string;
+      inviteCode: string;
+      inviteEnabled: boolean;
+    }>(`/classrooms/${classroomId}/invite-settings`, { inviteEnabled });
+    return response.data;
+  },
+
+  getInviteInfo: async (inviteCode: string): Promise<ClassroomInviteInfo> => {
+    const response = await apiClient.get<ClassroomInviteInfo>(
+      `/classrooms/invite/${encodeURIComponent(inviteCode)}`,
+    );
+    return response.data;
+  },
+
+  joinClassroomByInvite: async (
+    inviteCode: string,
+    data: JoinClassroomInviteRequest,
+  ): Promise<JoinClassroomInviteResponse> => {
+    const response = await apiClient.post<JoinClassroomInviteResponse>(
+      `/classrooms/invite/${encodeURIComponent(inviteCode)}/join`,
+      data,
+    );
+    return response.data;
+  },
+
   addTeacher: async (classroomId: string, teacherId: string): Promise<void> => {
     await apiClient.post(`/classrooms/${classroomId}/teachers`, { teacherId });
   },
@@ -51,10 +103,29 @@ export const classroomsApi = {
 
   createOrgStudent: async (
     organizationId: string,
-    data: { email: string; username: string; tempPassword?: string },
+    data: {
+      email?: string;
+      username: string;
+      tempPassword?: string;
+      phone?: string;
+      parentPhone?: string;
+      rollNumber?: string;
+      classroomId?: string;
+    },
   ): Promise<OrganizationStudent> => {
     const response = await apiClient.post<OrganizationStudent>(
       `/organizations/${organizationId}/students`,
+      data,
+    );
+    return response.data;
+  },
+
+  bulkImportStudents: async (
+    organizationId: string,
+    data: BulkImportStudentsRequest,
+  ): Promise<BulkImportStudentsResponse> => {
+    const response = await apiClient.post<BulkImportStudentsResponse>(
+      `/organizations/${organizationId}/students/bulk-import`,
       data,
     );
     return response.data;
@@ -77,6 +148,9 @@ export const classroomsApi = {
     data: {
       username?: string;
       email?: string;
+      phone?: string;
+      parentPhone?: string;
+      rollNumber?: string;
       role?: 'admin' | 'teacher' | 'student';
       isActive?: boolean;
       password?: string;

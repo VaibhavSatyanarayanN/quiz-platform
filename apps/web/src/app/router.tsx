@@ -24,9 +24,11 @@ const AdminUsersPage = lazy(() => import('@/features/admin/pages/AdminUsersPage'
 const QuizAnalyticsPage = lazy(() => import('@/features/analytics/pages/QuizAnalyticsPage'));
 const ClassroomListPage = lazy(() => import('@/features/classrooms/pages/ClassroomListPage'));
 const ClassroomDetailPage = lazy(() => import('@/features/classrooms/pages/ClassroomDetailPage'));
+const JoinClassroomPage = lazy(() => import('@/features/classrooms/pages/JoinClassroomPage'));
 const StudentDashboardPage = lazy(() => import('@/features/dashboards/pages/StudentDashboardPage'));
 const TeacherDashboardPage = lazy(() => import('@/features/dashboards/pages/TeacherDashboardPage'));
 const OrganizationMembersPage = lazy(() => import('@/features/organizations/pages/OrganizationMembersPage'));
+const OrganizationBillingPage = lazy(() => import('@/features/billing/pages/OrganizationBillingPage'));
 const NotFoundPage = lazy(() => import('@/components/feedback/NotFoundPage'));
 
 export function AppRouter() {
@@ -34,9 +36,10 @@ export function AppRouter() {
     <BrowserRouter>
       <Suspense fallback={<LoadingSpinner message="Loading view..." />}>
         <Routes>
-          {/* Public authentication routes */}
+          {/* Public authentication & classroom invite routes */}
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
+          <Route path="/join/:inviteCode" element={<JoinClassroomPage />} />
 
           {/* Authenticated user routes */}
           <Route element={<ProtectedRoute />}>
@@ -71,6 +74,7 @@ export function AppRouter() {
             <Route path="/classrooms" element={<ClassroomListPage />} />
             <Route path="/classrooms/:classroomId" element={<ClassroomDetailPage />} />
             <Route path="/organization/members" element={<OrganizationMembersPage />} />
+            <Route path="/organization/billing" element={<OrganizationBillingPage />} />
           </Route>
 
           {/* Platform Admin-only routes */}

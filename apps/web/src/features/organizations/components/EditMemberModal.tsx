@@ -5,15 +5,20 @@ import { Input } from '@/components/ui/Input/Input';
 import { Button } from '@/components/ui/Button/Button';
 import { Alert } from '@/components/feedback/Alert';
 
+interface EditableMember {
+  userId: string;
+  username: string;
+  email: string;
+  phone?: string | null;
+  parentPhone?: string | null;
+  rollNumber?: string | null;
+  role: 'admin' | 'teacher' | 'student';
+  isActive?: boolean;
+}
+
 interface EditMemberModalProps {
   organizationId: string;
-  member: {
-    userId: string;
-    username: string;
-    email: string;
-    role: 'admin' | 'teacher' | 'student';
-    isActive?: boolean;
-  } | null;
+  member: EditableMember | null;
   isOpen: boolean;
   onClose: () => void;
   onSuccess?: () => void;
@@ -21,13 +26,7 @@ interface EditMemberModalProps {
 
 interface EditMemberFormProps {
   organizationId: string;
-  member: {
-    userId: string;
-    username: string;
-    email: string;
-    role: 'admin' | 'teacher' | 'student';
-    isActive?: boolean;
-  };
+  member: EditableMember;
   onClose: () => void;
   onSuccess?: () => void;
 }
@@ -37,6 +36,9 @@ function EditMemberForm({ organizationId, member, onClose, onSuccess }: EditMemb
 
   const [email, setEmail] = useState(member.email || '');
   const [username, setUsername] = useState(member.username || '');
+  const [phone, setPhone] = useState(member.phone || '');
+  const [parentPhone, setParentPhone] = useState(member.parentPhone || '');
+  const [rollNumber, setRollNumber] = useState(member.rollNumber || '');
   const [password, setPassword] = useState('');
   const [role, setRole] = useState<'admin' | 'teacher' | 'student'>(member.role || 'student');
   const [isActive, setIsActive] = useState(member.isActive !== false);
@@ -63,6 +65,9 @@ function EditMemberForm({ organizationId, member, onClose, onSuccess }: EditMemb
         data: {
           email: email.trim().toLowerCase(),
           username: username.trim(),
+          phone: phone.trim(),
+          parentPhone: parentPhone.trim(),
+          rollNumber: rollNumber.trim(),
           role,
           isActive,
           password: password.trim() ? password.trim() : undefined,
@@ -82,7 +87,7 @@ function EditMemberForm({ organizationId, member, onClose, onSuccess }: EditMemb
   };
 
   return (
-    <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+    <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
       {error && <Alert variant="danger">{error}</Alert>}
 
       <Input
@@ -107,59 +112,93 @@ function EditMemberForm({ organizationId, member, onClose, onSuccess }: EditMemb
         disabled={updateMemberMutation.isPending}
       />
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-        <label
-          htmlFor="edit-member-role"
-          style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--color-text-primary)' }}
-        >
-          Organization Role *
-        </label>
-        <select
-          id="edit-member-role"
-          value={role}
-          onChange={(e) => setRole(e.target.value as 'admin' | 'teacher' | 'student')}
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+        <Input
+          label="Phone Number"
+          id="edit-member-phone"
+          type="tel"
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+          placeholder="9876543210"
           disabled={updateMemberMutation.isPending}
-          style={{
-            height: '38px',
-            padding: '0 12px',
-            borderRadius: '8px',
-            border: '1px solid var(--color-border, #cbd5e1)',
-            backgroundColor: 'var(--color-surface, #ffffff)',
-            color: 'var(--color-text-primary, #0f172a)',
-            fontSize: '0.875rem',
-          }}
-        >
-          <option value="student">Student / Learner</option>
-          <option value="teacher">Teacher / Instructor</option>
-          <option value="admin">Organization Admin</option>
-        </select>
+        />
+
+        <Input
+          label="Parent WhatsApp"
+          id="edit-member-parent-phone"
+          type="tel"
+          value={parentPhone}
+          onChange={(e) => setParentPhone(e.target.value)}
+          placeholder="9811122233"
+          disabled={updateMemberMutation.isPending}
+        />
       </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-        <label
-          htmlFor="edit-member-status"
-          style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--color-text-primary)' }}
-        >
-          Account Status *
-        </label>
-        <select
-          id="edit-member-status"
-          value={isActive ? 'active' : 'inactive'}
-          onChange={(e) => setIsActive(e.target.value === 'active')}
-          disabled={updateMemberMutation.isPending}
-          style={{
-            height: '38px',
-            padding: '0 12px',
-            borderRadius: '8px',
-            border: '1px solid var(--color-border, #cbd5e1)',
-            backgroundColor: 'var(--color-surface, #ffffff)',
-            color: 'var(--color-text-primary, #0f172a)',
-            fontSize: '0.875rem',
-          }}
-        >
-          <option value="active">Active (Access enabled)</option>
-          <option value="inactive">Deactivated (Access revoked)</option>
-        </select>
+      <Input
+        label="Roll Number"
+        id="edit-member-roll"
+        type="text"
+        value={rollNumber}
+        onChange={(e) => setRollNumber(e.target.value)}
+        placeholder="e.g. R-101"
+        disabled={updateMemberMutation.isPending}
+      />
+
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+          <label
+            htmlFor="edit-member-role"
+            style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--color-text-primary)' }}
+          >
+            Organization Role *
+          </label>
+          <select
+            id="edit-member-role"
+            value={role}
+            onChange={(e) => setRole(e.target.value as 'admin' | 'teacher' | 'student')}
+            disabled={updateMemberMutation.isPending}
+            style={{
+              height: '38px',
+              padding: '0 12px',
+              borderRadius: '8px',
+              border: '1px solid var(--color-border, #cbd5e1)',
+              backgroundColor: 'var(--color-surface, #ffffff)',
+              color: 'var(--color-text-primary, #0f172a)',
+              fontSize: '0.875rem',
+            }}
+          >
+            <option value="student">Student / Learner</option>
+            <option value="teacher">Teacher / Instructor</option>
+            <option value="admin">Organization Admin</option>
+          </select>
+        </div>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+          <label
+            htmlFor="edit-member-status"
+            style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--color-text-primary)' }}
+          >
+            Account Status *
+          </label>
+          <select
+            id="edit-member-status"
+            value={isActive ? 'active' : 'inactive'}
+            onChange={(e) => setIsActive(e.target.value === 'active')}
+            disabled={updateMemberMutation.isPending}
+            style={{
+              height: '38px',
+              padding: '0 12px',
+              borderRadius: '8px',
+              border: '1px solid var(--color-border, #cbd5e1)',
+              backgroundColor: 'var(--color-surface, #ffffff)',
+              color: 'var(--color-text-primary, #0f172a)',
+              fontSize: '0.875rem',
+            }}
+          >
+            <option value="active">Active</option>
+            <option value="inactive">Deactivated</option>
+          </select>
+        </div>
       </div>
 
       <Input
@@ -179,8 +218,8 @@ function EditMemberForm({ organizationId, member, onClose, onSuccess }: EditMemb
           display: 'flex',
           justifyContent: 'flex-end',
           gap: '12px',
-          marginTop: '16px',
-          paddingTop: '16px',
+          marginTop: '8px',
+          paddingTop: '14px',
           borderTop: '1px solid var(--color-border, #e5e7eb)',
         }}
       >
@@ -218,7 +257,7 @@ export function EditMemberModal({
       isOpen={isOpen}
       onClose={onClose}
       title="Edit Member Account"
-      description={`Update account details, role permissions, or status for ${member.username}.`}
+      description={`Update account details, contact numbers, or permissions for ${member.username}.`}
       size="md"
     >
       <EditMemberForm

@@ -12,6 +12,7 @@ import { TableContainer, Table, Thead, Tbody, Tr, Th, Td } from '@/components/ui
 import { CreateStudentModal } from '@/features/classrooms/components/CreateStudentModal';
 import { CreateTeacherModal } from '../components/CreateTeacherModal';
 import { EditMemberModal } from '../components/EditMemberModal';
+import { BulkImportStudentsModal } from '../components/BulkImportStudentsModal';
 import { DeleteConfirmModal } from '@/features/admin/components/DeleteConfirmModal';
 
 export const OrganizationMembersPage: React.FC = () => {
@@ -42,11 +43,15 @@ export const OrganizationMembersPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'all' | 'teachers' | 'students'>('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [isStudentModalOpen, setIsStudentModalOpen] = useState(false);
+  const [isBulkImportOpen, setIsBulkImportOpen] = useState(false);
   const [isTeacherModalOpen, setIsTeacherModalOpen] = useState(false);
   const [editingMember, setEditingMember] = useState<{
     userId: string;
     username: string;
     email: string;
+    phone?: string | null;
+    parentPhone?: string | null;
+    rollNumber?: string | null;
     role: 'admin' | 'teacher' | 'student';
     isActive?: boolean;
   } | null>(null);
@@ -66,6 +71,9 @@ export const OrganizationMembersPage: React.FC = () => {
       userId: string;
       username: string;
       email: string;
+      phone?: string | null;
+      parentPhone?: string | null;
+      rollNumber?: string | null;
       role: 'admin' | 'teacher' | 'student';
       joinedAt?: string;
     }> = [];
@@ -77,7 +85,10 @@ export const OrganizationMembersPage: React.FC = () => {
         userId: c.userId,
         username: c.username || 'User',
         email: c.email,
-        role: c.role === 'admin' ? 'admin' : 'teacher',
+        phone: c.phone ?? null,
+        parentPhone: c.parentPhone ?? null,
+        rollNumber: c.rollNumber ?? null,
+        role: c.role === 'admin' ? 'admin' : c.role === 'student' ? 'student' : 'teacher',
         joinedAt: c.createdAt,
       });
     });
@@ -90,6 +101,9 @@ export const OrganizationMembersPage: React.FC = () => {
           userId: s.userId,
           username: s.username,
           email: s.email,
+          phone: s.phone ?? null,
+          parentPhone: s.parentPhone ?? null,
+          rollNumber: s.rollNumber ?? null,
           role: 'student',
           joinedAt: s.joinedAt,
         });
@@ -111,7 +125,12 @@ export const OrganizationMembersPage: React.FC = () => {
     if (searchTerm.trim()) {
       const term = searchTerm.toLowerCase();
       result = result.filter(
-        (m) => m.username.toLowerCase().includes(term) || m.email.toLowerCase().includes(term),
+        (m) =>
+          m.username.toLowerCase().includes(term) ||
+          m.email.toLowerCase().includes(term) ||
+          (m.phone && m.phone.toLowerCase().includes(term)) ||
+          (m.parentPhone && m.parentPhone.toLowerCase().includes(term)) ||
+          (m.rollNumber && m.rollNumber.toLowerCase().includes(term)),
       );
     }
 
@@ -152,9 +171,14 @@ export const OrganizationMembersPage: React.FC = () => {
 
         <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
           {(isTeacher || isOrgAdmin) && (
-            <Button variant="primary" onClick={() => setIsStudentModalOpen(true)}>
-              Register Student
-            </Button>
+            <>
+              <Button variant="primary" onClick={() => setIsBulkImportOpen(true)}>
+                Bulk Import CSV
+              </Button>
+              <Button variant="outline" onClick={() => setIsStudentModalOpen(true)}>
+                Register Student
+              </Button>
+            </>
           )}
 
           {isOrgAdmin && (
@@ -239,7 +263,7 @@ export const OrganizationMembersPage: React.FC = () => {
 
           {/* Search Box */}
           <Input
-            placeholder="Search member by username or email..."
+            placeholder="Search by name, email, phone, or roll number..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
@@ -248,15 +272,16 @@ export const OrganizationMembersPage: React.FC = () => {
         <CardBody style={{ padding: 0 }}>
           {filteredMembers.length === 0 ? (
             <div style={{ padding: '36px', textAlign: 'center', color: 'var(--color-text-muted)', fontSize: '0.875rem' }}>
-              No members found matching "{searchTerm}".
+              No members found{searchTerm ? ` matching "${searchTerm}"` : ''}.
             </div>
           ) : (
             <TableContainer>
               <Table>
                 <Thead>
                   <Tr>
-                    <Th>User Name</Th>
+                    <Th>Member</Th>
                     <Th>Email Address</Th>
+                    <Th>Phone / WhatsApp</Th>
                     <Th>Organization Role</Th>
                     <Th>Joined Date</Th>
                     {(isOrgAdmin || isTeacher) && <Th style={{ textAlign: 'right' }}>Actions</Th>}
@@ -265,8 +290,29 @@ export const OrganizationMembersPage: React.FC = () => {
                 <Tbody>
                   {filteredMembers.map((m) => (
                     <Tr key={m.userId || m.id}>
-                      <Td style={{ fontWeight: 600 }}>{m.username}</Td>
+                      <Td>
+                        <div style={{ fontWeight: 600 }}>{m.username}</div>
+                        {m.rollNumber && (
+                          <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>
+                            Roll: {m.rollNumber}
+                          </div>
+                        )}
+                      </Td>
                       <Td style={{ fontSize: '0.875rem', color: 'var(--color-text-secondary)' }}>{m.email}</Td>
+                      <Td style={{ fontSize: '0.8125rem', color: 'var(--color-text-secondary)' }}>
+                        {m.phone || m.parentPhone ? (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                            {m.phone && <span>{m.phone}</span>}
+                            {m.parentPhone && (
+                              <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>
+                                Parent: {m.parentPhone}
+                              </span>
+                            )}
+                          </div>
+                        ) : (
+                          <span style={{ color: 'var(--color-text-muted)' }}>—</span>
+                        )}
+                      </Td>
                       <Td>
                         <Badge
                           variant={m.role === 'admin' ? 'coral' : m.role === 'teacher' ? 'peach' : 'neutral'}
@@ -314,6 +360,22 @@ export const OrganizationMembersPage: React.FC = () => {
           )}
         </CardBody>
       </Card>
+
+      {/* Bulk CSV Import Modal */}
+      <BulkImportStudentsModal
+        organizationId={organizationId}
+        isOpen={isBulkImportOpen}
+        onClose={() => setIsBulkImportOpen(false)}
+        onImportComplete={(res) => {
+          setBannerMessage(
+            `Bulk import completed: ${res.createdCount} created, ${res.skippedCount} existing synced${
+              res.failedCount > 0 ? `, ${res.failedCount} failed` : ''
+            }.`,
+          );
+          refetchStudents();
+          if (isOrgAdmin) refetchCreators();
+        }}
+      />
 
       {/* Modals for creating Students and Teachers */}
       <CreateStudentModal

@@ -13,6 +13,16 @@ export interface EnvironmentVariables {
   CORS_ORIGIN?: string;
   AUTH_RATE_LIMIT_TTL_SECONDS?: number;
   AUTH_RATE_LIMIT_MAX?: number;
+  WHATSAPP_CLOUD_TOKEN?: string;
+  WHATSAPP_PHONE_NUMBER_ID?: string;
+  WHATSAPP_WEBHOOK_URL?: string;
+  APP_PUBLIC_URL?: string;
+  RAZORPAY_KEY_ID?: string;
+  RAZORPAY_KEY_SECRET?: string;
+  RAZORPAY_WEBHOOK_SECRET?: string;
+  RAZORPAY_PLAN_STARTER_ID?: string;
+  RAZORPAY_PLAN_INSTITUTE_ID?: string;
+  RAZORPAY_PLAN_PRO_ID?: string;
 }
 
 export function validateEnv(config: Record<string, unknown>): EnvironmentVariables {
@@ -88,5 +98,35 @@ export function validateEnv(config: Record<string, unknown>): EnvironmentVariabl
     AUTH_RATE_LIMIT_MAX: config['AUTH_RATE_LIMIT_MAX']
       ? Number(config['AUTH_RATE_LIMIT_MAX'])
       : 10,
+    WHATSAPP_CLOUD_TOKEN: config['WHATSAPP_CLOUD_TOKEN']
+      ? String(config['WHATSAPP_CLOUD_TOKEN'])
+      : undefined,
+    WHATSAPP_PHONE_NUMBER_ID: config['WHATSAPP_PHONE_NUMBER_ID']
+      ? String(config['WHATSAPP_PHONE_NUMBER_ID'])
+      : undefined,
+    WHATSAPP_WEBHOOK_URL: config['WHATSAPP_WEBHOOK_URL']
+      ? String(config['WHATSAPP_WEBHOOK_URL'])
+      : undefined,
+    APP_PUBLIC_URL: config['APP_PUBLIC_URL']
+      ? String(config['APP_PUBLIC_URL'])
+      : undefined,
+    RAZORPAY_KEY_ID: config['RAZORPAY_KEY_ID']
+      ? String(config['RAZORPAY_KEY_ID'])
+      : undefined,
+    RAZORPAY_KEY_SECRET: config['RAZORPAY_KEY_SECRET']
+      ? String(config['RAZORPAY_KEY_SECRET'])
+      : undefined,
+    RAZORPAY_WEBHOOK_SECRET: config['RAZORPAY_WEBHOOK_SECRET']
+      ? String(config['RAZORPAY_WEBHOOK_SECRET'])
+      : undefined,
+    RAZORPAY_PLAN_STARTER_ID: config['RAZORPAY_PLAN_STARTER_ID']
+      ? String(config['RAZORPAY_PLAN_STARTER_ID'])
+      : undefined,
+    RAZORPAY_PLAN_INSTITUTE_ID: config['RAZORPAY_PLAN_INSTITUTE_ID']
+      ? String(config['RAZORPAY_PLAN_INSTITUTE_ID'])
+      : undefined,
+    RAZORPAY_PLAN_PRO_ID: config['RAZORPAY_PLAN_PRO_ID']
+      ? String(config['RAZORPAY_PLAN_PRO_ID'])
+      : undefined,
   };
 }

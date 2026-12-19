@@ -1,4 +1,11 @@
-import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+  Optional,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, In, Repository } from 'typeorm';
 import { Organization } from './entities/organization.entity.js';
@@ -18,6 +25,21 @@ import { CreateOrgStudentDto } from './dto/create-student.dto.js';
 import { CreateOrgTeacherDto } from './dto/create-teacher.dto.js';
 import { UpdateOrganizationDto } from './dto/update-organization.dto.js';
 import { UpdateMemberDto } from './dto/update-member.dto.js';
+import {
+  BulkImportStudentCredentialDto,
+  BulkImportStudentErrorDto,
+  BulkImportStudentsDto,
+  BulkImportStudentsResponseDto,
+} from './dto/bulk-import-students.dto.js';
+import {
+  generateTemporaryPassword,
+  ParsedStudentRow,
+  parseStudentsCsv,
+  sanitizePhone,
+} from './utils/student-csv.util.js';
+import { Classroom } from '../classrooms/entities/classroom.entity.js';
+import { ClassroomStudent } from '../classrooms/entities/classroom-student.entity.js';
+import { BillingService } from '../billing/billing.service.js';
 
 function slugify(text: string): string {
   const base = text
@@ -40,6 +62,8 @@ export class OrganizationService {
 
     private readonly dataSource: DataSource,
     private readonly userService?: UserService,
+    @Optional()
+    private readonly billingService?: BillingService,
   ) {}
 
   async createOrganization(name: string): Promise<Organization> {
@@ -132,7 +156,11 @@ export class OrganizationService {
 
       await manager.query(`UPDATE "quiz_question_generations" SET "organization_id" = NULL WHERE "organization_id" = $1`, [id]);
 
-      // 4. Delete organization member records
+      // 4. Delete organization notification logs, billing records & member records
+      await manager.query(`DELETE FROM "notification_logs" WHERE "organization_id" = $1`, [id]).catch(() => {});
+      await manager.query(`DELETE FROM "billing_events" WHERE "organization_id" = $1`, [id]).catch(() => {});
+      await manager.query(`DELETE FROM "organization_usage_monthly" WHERE "organization_id" = $1`, [id]).catch(() => {});
+      await manager.query(`DELETE FROM "organization_subscriptions" WHERE "organization_id" = $1`, [id]).catch(() => {});
       await manager.query(`DELETE FROM "organization_members" WHERE "organization_id" = $1`, [id]);
 
       // 5. Delete organization
@@ -172,6 +200,7 @@ export class OrganizationService {
     organizationId: string,
     userId: string,
     role: OrganizationRole = OrganizationRole.TEACHER,
+    rollNumber?: string | null,
   ): Promise<OrganizationMember> {
     const organization = await this.findById(organizationId);
     if (!organization) {
@@ -190,6 +219,7 @@ export class OrganizationService {
       organizationId,
       userId,
       role,
+      rollNumber: rollNumber?.trim() || null,
     });
 
     return this.memberRepository.save(member);
@@ -335,6 +365,9 @@ export class OrganizationService {
         userId: m.user.id,
         username: m.user.username,
         email: m.user.email,
+        phone: m.user.phone ?? null,
+        parentPhone: m.user.parentPhone ?? null,
+        rollNumber: m.rollNumber ?? null,
         role: m.role,
         joinedAt: m.createdAt,
       }));
@@ -374,6 +407,9 @@ export class OrganizationService {
           username: m.user.username,
           name: m.user.username,
           email: m.user.email,
+          phone: m.user.phone ?? null,
+          parentPhone: m.user.parentPhone ?? null,
+          rollNumber: m.rollNumber ?? null,
           isActive: m.user.isActive,
           role: m.role,
           createdAt: m.createdAt,
@@ -406,7 +442,18 @@ export class OrganizationService {
       }
     }
 
-    const email = dto.email.trim().toLowerCase();
+    const phone = sanitizePhone(dto.phone);
+    const parentPhone = sanitizePhone(dto.parentPhone);
+    const rollNumber = dto.rollNumber?.trim() || null;
+
+    let email = dto.email?.trim().toLowerCase() || '';
+    if (!email) {
+      if (!phone) {
+        throw new BadRequestException('Either student email or phone number is required');
+      }
+      const digits = phone.replace(/\D/g, '');
+      email = `${digits}@${org.slug || 'org'}.inquizia.local`;
+    }
     const username = dto.username.trim();
 
     if (!dto.tempPassword || !dto.tempPassword.trim()) {
@@ -420,26 +467,342 @@ export class OrganizationService {
     const existingUser = await this.userService.findByEmail(email);
     if (existingUser) throw new ConflictException('User email already exists');
 
+    const existingUsername = await this.userService.findByUsername(username);
+    if (existingUsername) throw new ConflictException('Username already exists');
+
+    await this.billingService?.assertSeatQuota(organizationId, 'student', 1);
+
     const passwordHash = await argon2.hash(dto.tempPassword.trim(), { type: argon2.argon2id });
 
     const newUser = await this.userService.create({
       email,
       username,
+      phone,
+      parentPhone,
       passwordHash,
       role: UserRole.USER,
       mustChangePassword: true,
       isActive: true,
     });
 
-    const member = await this.addMember(organizationId, newUser.id, OrganizationRole.STUDENT);
+    const member = await this.addMember(
+      organizationId,
+      newUser.id,
+      OrganizationRole.STUDENT,
+      rollNumber,
+    );
+
+    if (dto.classroomId) {
+      const classroomRepo = this.dataSource.getRepository(Classroom);
+      const classroom = await classroomRepo.findOne({
+        where: { id: dto.classroomId, organizationId, isActive: true },
+      });
+      if (classroom) {
+        const csRepo = this.dataSource.getRepository(ClassroomStudent);
+        const existingEnrollment = await csRepo.findOne({
+          where: { classroomId: classroom.id, studentId: newUser.id },
+        });
+        if (!existingEnrollment) {
+          await csRepo.save(
+            csRepo.create({
+              classroomId: classroom.id,
+              studentId: newUser.id,
+              isActive: true,
+            }),
+          );
+        }
+      }
+    }
 
     return {
       id: member.id,
       userId: newUser.id,
       username: newUser.username,
       email: newUser.email,
+      phone: newUser.phone ?? null,
+      parentPhone: newUser.parentPhone ?? null,
+      rollNumber: member.rollNumber ?? null,
       role: OrganizationRole.STUDENT,
       mustChangePassword: true,
+    };
+  }
+
+  async bulkImportStudents(
+    organizationId: string,
+    dto: BulkImportStudentsDto,
+    user: AuthenticatedUser,
+  ): Promise<BulkImportStudentsResponseDto> {
+    const org = await this.findById(organizationId);
+    if (!org) throw new NotFoundException('Organization not found');
+
+    const isPlatformAdmin = user.platformRole === 'platform_admin' || user.role === UserRole.ADMIN;
+    if (!isPlatformAdmin) {
+      const membership = await this.memberRepository.findOne({
+        where: { organizationId, userId: user.userId },
+      });
+      if (!membership) {
+        throw new ForbiddenException('You do not belong to this organization');
+      }
+      const canImport =
+        membership.role === OrganizationRole.ADMIN ||
+        membership.role === OrganizationRole.TEACHER ||
+        user.role === UserRole.CREATOR;
+      if (!canImport) {
+        throw new ForbiddenException('You do not have permission to import students in this organization');
+      }
+    }
+
+    if (!this.userService) {
+      throw new ConflictException('User service is unavailable');
+    }
+
+    let rows: ParsedStudentRow[] = [];
+    if (dto.students && dto.students.length > 0) {
+      rows = dto.students.map((s, idx) => ({
+        rowNumber: idx + 1,
+        name: (s.name || s.username || '').trim(),
+        email: s.email?.trim(),
+        phone: s.phone?.trim(),
+        parentPhone: s.parentPhone?.trim(),
+        rollNumber: s.rollNumber?.trim(),
+        classroomName: s.classroomName?.trim(),
+        password: s.password?.trim(),
+      }));
+    } else if (dto.csvText && dto.csvText.trim()) {
+      rows = parseStudentsCsv(dto.csvText);
+    }
+
+    if (rows.length === 0) {
+      throw new BadRequestException('No student rows provided. Upload a CSV file or provide student rows.');
+    }
+
+    if (rows.length > 500) {
+      throw new BadRequestException('Maximum 500 students can be imported in a single batch.');
+    }
+
+    const classroomRepo = this.dataSource.getRepository(Classroom);
+    const csRepo = this.dataSource.getRepository(ClassroomStudent);
+    const orgClassrooms = await classroomRepo.find({
+      where: { organizationId, isActive: true },
+    });
+
+    const classroomById = new Map<string, Classroom>();
+    const classroomByLowerName = new Map<string, Classroom>();
+    for (const c of orgClassrooms) {
+      classroomById.set(c.id, c);
+      classroomByLowerName.set(c.name.trim().toLowerCase(), c);
+    }
+
+    const defaultClassroom = dto.classroomId ? classroomById.get(dto.classroomId) ?? null : null;
+
+    const credentials: BulkImportStudentCredentialDto[] = [];
+    const errors: BulkImportStudentErrorDto[] = [];
+    let createdCount = 0;
+    let skippedCount = 0;
+
+    const ensureUniqueUsername = async (rawName: string): Promise<string> => {
+      const base = rawName
+        .trim()
+        .replace(/\s+/g, '_')
+        .replace(/[^a-zA-Z0-9._-]/g, '')
+        .slice(0, 40) || `student_${randomBytes(2).toString('hex')}`;
+
+      let candidate = base;
+      let existing = await this.userService!.findByUsername(candidate);
+      if (!existing) return candidate;
+
+      for (let suffix = 2; suffix <= 9; suffix++) {
+        candidate = `${base}_${suffix}`;
+        existing = await this.userService!.findByUsername(candidate);
+        if (!existing) return candidate;
+      }
+
+      return `${base}_${randomBytes(3).toString('hex')}`;
+    };
+
+    const enrollInClassroom = async (classroom: Classroom | null, studentId: string) => {
+      if (!classroom) return;
+      const existingEnrollment = await csRepo.findOne({
+        where: { classroomId: classroom.id, studentId },
+      });
+      if (!existingEnrollment) {
+        await csRepo.save(
+          csRepo.create({
+            classroomId: classroom.id,
+            studentId,
+            isActive: true,
+          }),
+        );
+      } else if (!existingEnrollment.isActive) {
+        existingEnrollment.isActive = true;
+        await csRepo.save(existingEnrollment);
+      }
+    };
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    for (const row of rows) {
+      try {
+        const displayName = row.name?.trim() || '';
+        if (!displayName) {
+          errors.push({
+            rowNumber: row.rowNumber,
+            email: row.email,
+            phone: row.phone,
+            reason: 'Missing student name / username',
+          });
+          continue;
+        }
+
+        const phone = sanitizePhone(row.phone);
+        const parentPhone = sanitizePhone(row.parentPhone);
+        const rollNumber = row.rollNumber?.trim() || null;
+
+        let email = row.email?.trim().toLowerCase() || '';
+        if (email && !emailRegex.test(email)) {
+          errors.push({
+            rowNumber: row.rowNumber,
+            name: displayName,
+            email: row.email,
+            phone: row.phone,
+            reason: `Invalid email address "${row.email}"`,
+          });
+          continue;
+        }
+
+        if (!email) {
+          if (!phone) {
+            errors.push({
+              rowNumber: row.rowNumber,
+              name: displayName,
+              reason: 'Either a valid email or mobile phone number is required',
+            });
+            continue;
+          }
+          const digits = phone.replace(/\D/g, '');
+          email = `${digits}@${org.slug || 'org'}.inquizia.local`;
+        }
+
+        const targetClassroom = row.classroomName
+          ? classroomByLowerName.get(row.classroomName.trim().toLowerCase()) ?? defaultClassroom
+          : defaultClassroom;
+
+        const existingUser = await this.userService.findByEmail(email);
+        if (existingUser) {
+          const existingMember = await this.memberRepository.findOne({
+            where: { organizationId, userId: existingUser.id },
+          });
+
+          if (existingMember) {
+            // Update missing phone/roll metadata if newly supplied in CSV
+            let userDirty = false;
+            if (phone && !existingUser.phone) {
+              existingUser.phone = phone;
+              userDirty = true;
+            }
+            if (parentPhone && !existingUser.parentPhone) {
+              existingUser.parentPhone = parentPhone;
+              userDirty = true;
+            }
+            if (userDirty) {
+              await this.userService.save(existingUser);
+            }
+            if (rollNumber && !existingMember.rollNumber) {
+              existingMember.rollNumber = rollNumber;
+              await this.memberRepository.save(existingMember);
+            }
+
+            await enrollInClassroom(targetClassroom, existingUser.id);
+            skippedCount++;
+            credentials.push({
+              rowNumber: row.rowNumber,
+              userId: existingUser.id,
+              username: existingUser.username,
+              email: existingUser.email,
+              phone: existingUser.phone ?? null,
+              parentPhone: existingUser.parentPhone ?? null,
+              rollNumber: existingMember.rollNumber ?? null,
+              classroomName: targetClassroom?.name ?? null,
+              tempPassword: '(unchanged)',
+              status: 'skipped',
+              note: targetClassroom
+                ? `Already registered; ensured enrollment in ${targetClassroom.name}`
+                : 'Already registered in this organization',
+            });
+            continue;
+          }
+
+          errors.push({
+            rowNumber: row.rowNumber,
+            name: displayName,
+            email,
+            phone: row.phone,
+            reason: 'Email is already registered to another account outside this organization',
+          });
+          continue;
+        }
+
+        const username = await ensureUniqueUsername(displayName);
+        await this.billingService?.assertSeatQuota(organizationId, 'student', 1);
+
+        const tempPassword =
+          (row.password && row.password.length >= 6 ? row.password : null) ||
+          (dto.defaultPassword && dto.defaultPassword.length >= 6 ? dto.defaultPassword : null) ||
+          generateTemporaryPassword(8);
+
+        const passwordHash = await argon2.hash(tempPassword, { type: argon2.argon2id });
+
+        const newUser = await this.userService.create({
+          email,
+          username,
+          phone,
+          parentPhone,
+          passwordHash,
+          role: UserRole.USER,
+          mustChangePassword: true,
+          isActive: true,
+        });
+
+        const member = await this.addMember(
+          organizationId,
+          newUser.id,
+          OrganizationRole.STUDENT,
+          rollNumber,
+        );
+
+        await enrollInClassroom(targetClassroom, newUser.id);
+
+        createdCount++;
+        credentials.push({
+          rowNumber: row.rowNumber,
+          userId: newUser.id,
+          username: newUser.username,
+          email: newUser.email,
+          phone: newUser.phone ?? null,
+          parentPhone: newUser.parentPhone ?? null,
+          rollNumber: member.rollNumber ?? null,
+          classroomName: targetClassroom?.name ?? null,
+          tempPassword,
+          status: 'created',
+        });
+      } catch (err) {
+        errors.push({
+          rowNumber: row.rowNumber,
+          name: row.name,
+          email: row.email,
+          phone: row.phone,
+          reason: err instanceof Error ? err.message : 'Failed to import student row',
+        });
+      }
+    }
+
+    return {
+      totalProcessed: rows.length,
+      createdCount,
+      skippedCount,
+      failedCount: errors.length,
+      credentials,
+      errors,
     };
   }
 
@@ -474,6 +837,8 @@ export class OrganizationService {
 
     const existingUser = await this.userService.findByEmail(email);
     if (existingUser) throw new ConflictException('User email already exists');
+
+    await this.billingService?.assertSeatQuota(organizationId, 'teacher', 1);
 
     const passwordHash = await argon2.hash(dto.tempPassword.trim(), { type: argon2.argon2id });
 
@@ -551,6 +916,18 @@ export class OrganizationService {
       });
     }
 
+    if (dto.phone !== undefined) {
+      targetUser.phone = sanitizePhone(dto.phone);
+    }
+
+    if (dto.parentPhone !== undefined) {
+      targetUser.parentPhone = sanitizePhone(dto.parentPhone);
+    }
+
+    if (dto.rollNumber !== undefined) {
+      member.rollNumber = dto.rollNumber.trim() || null;
+    }
+
     if (dto.role !== undefined) {
       const targetRole =
         dto.role === 'admin'
@@ -583,6 +960,9 @@ export class OrganizationService {
       userId: targetUser.id,
       username: targetUser.username,
       email: targetUser.email,
+      phone: targetUser.phone ?? null,
+      parentPhone: targetUser.parentPhone ?? null,
+      rollNumber: member.rollNumber ?? null,
       role: member.role,
       isActive: targetUser.isActive,
       updatedAt: new Date().toISOString(),

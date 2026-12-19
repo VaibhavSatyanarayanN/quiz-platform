@@ -31,6 +31,12 @@ export class Classroom {
   @Column({ type: 'text', nullable: true })
   description: string | null;
 
+  @Column({ name: 'invite_code', type: 'varchar', length: 12, nullable: true })
+  inviteCode: string | null;
+
+  @Column({ name: 'invite_enabled', default: true })
+  inviteEnabled: boolean;
+
   @Column({ name: 'created_by', type: 'uuid' })
   createdBy: string;
 

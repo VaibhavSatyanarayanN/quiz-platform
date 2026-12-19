@@ -3,6 +3,7 @@ import { OrganizationService } from './organization.service.js';
 import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import type { AuthenticatedUser } from '../auth/types/authenticated-user.type.js';
 import { CreateOrgStudentDto } from './dto/create-student.dto.js';
+import { BulkImportStudentsDto } from './dto/bulk-import-students.dto.js';
 import { CreateOrgTeacherDto } from './dto/create-teacher.dto.js';
 import { UpdateMemberDto } from './dto/update-member.dto.js';
 import { UpdateOrganizationDto } from './dto/update-organization.dto.js';
@@ -42,6 +43,15 @@ export class OrganizationController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.organizationService.createOrgStudent(organizationId, dto, user);
+  }
+
+  @Post(':organizationId/students/bulk-import')
+  bulkImportStudents(
+    @Param('organizationId') organizationId: string,
+    @Body() dto: BulkImportStudentsDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.organizationService.bulkImportStudents(organizationId, dto, user);
   }
 
   @Post(':organizationId/teachers')

@@ -2,6 +2,7 @@ import {
   Column,
   CreateDateColumn,
   Entity,
+  Index,
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
@@ -22,7 +23,14 @@ export class User {
   @Column({ name: 'password_hash' })
   passwordHash: string;
 
-  @Column({ type: 'enum', enum: UserRole, default: UserRole.USER, })
+  @Index('IDX_users_phone')
+  @Column({ type: 'varchar', length: 20, nullable: true })
+  phone: string | null;
+
+  @Column({ name: 'parent_phone', type: 'varchar', length: 20, nullable: true })
+  parentPhone: string | null;
+
+  @Column({ type: 'enum', enum: UserRole, default: UserRole.USER })
   role: UserRole;
 
   @Column({ name: 'platform_role', type: 'enum', enum: PlatformRole, default: PlatformRole.USER })

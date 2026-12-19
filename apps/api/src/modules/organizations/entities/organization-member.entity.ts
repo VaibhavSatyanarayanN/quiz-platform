@@ -42,6 +42,9 @@ export class OrganizationMember {
   @Column({ name: 'admin_type', type: 'enum', enum: OrganizationAdminType, nullable: true })
   adminType: OrganizationAdminType | null;
 
+  @Column({ name: 'roll_number', type: 'varchar', length: 50, nullable: true })
+  rollNumber: string | null;
+
   @Column({ name: 'is_active', default: true })
   isActive: boolean;
 

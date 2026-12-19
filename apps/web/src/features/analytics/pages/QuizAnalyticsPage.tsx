@@ -8,12 +8,20 @@ import { QuestionAnalyticsList } from '../components/QuestionAnalyticsList.js';
 import { LoadingSpinner } from '../../../components/feedback/LoadingSpinner.js';
 import { Alert } from '../../../components/feedback/Alert.js';
 import { Button } from '../../../components/ui/Button/Button.js';
+import {
+  buildWhatsAppBroadcastCsv,
+  buildWhatsAppShareUrl,
+  formatQuizResultWhatsAppMessage,
+  triggerCsvDownload,
+  type WhatsAppLanguage,
+} from '../../../lib/utils/whatsapp.js';
 import styles from './QuizAnalyticsPage.module.css';
 
 export const QuizAnalyticsPage: React.FC = () => {
   const { quizId } = useParams<{ quizId: string }>();
   const navigate = useNavigate();
   const [selectedVersionId, setSelectedVersionId] = useState<string | undefined>(undefined);
+  const [whatsappLang, setWhatsappLang] = useState<WhatsAppLanguage>('en');
 
   const { data: analytics, isLoading, isError, error, refetch, isFetching } = useQuizAnalytics(
     quizId ?? '',
@@ -342,23 +350,69 @@ export const QuizAnalyticsPage: React.FC = () => {
         <QuestionAnalyticsList questions={analytics.questionAnalytics} />
       </div>
 
-      {/* Exam Integrity & Anti-Cheat Telemetry */}
+      {/* Exam Integrity & WhatsApp Result Sharing */}
       {analytics.integritySummary && analytics.integritySummary.length > 0 && (
         <div className={styles.sectionSpacer}>
           <div className={styles.versionSection}>
             <div className={styles.sectionHeaderRow}>
               <div>
-                <h2 className={styles.sectionTitle}>Exam Integrity & Tab-Switch Telemetry</h2>
+                <h2 className={styles.sectionTitle}>Learner Attempts, Integrity & WhatsApp Reports</h2>
                 <p className={styles.sectionSubtitle}>
-                  Attempt-level focus monitoring, tab switches, and fullscreen exits
+                  Attempt-level focus telemetry and 1-click WhatsApp score sharing for parents & students
                 </p>
               </div>
-              <span
-                className={`${styles.statusPill} ${(analytics.summary.flaggedAttemptsCount ?? 0) > 0 ? styles.badgeDanger : styles.badgeSuccess}`}
-              >
-                {analytics.summary.flaggedAttemptsCount ?? 0} Flagged ·{' '}
-                {analytics.summary.totalTabSwitches ?? 0} Total Switches
-              </span>
+              <div className={styles.whatsappToolbar}>
+                <div className={styles.langToggle} role="group" aria-label="WhatsApp message language">
+                  <button
+                    type="button"
+                    className={`${styles.langBtn} ${whatsappLang === 'en' ? styles.langBtnActive : ''}`}
+                    onClick={() => setWhatsappLang('en')}
+                  >
+                    EN
+                  </button>
+                  <button
+                    type="button"
+                    className={`${styles.langBtn} ${whatsappLang === 'hi' ? styles.langBtnActive : ''}`}
+                    onClick={() => setWhatsappLang('hi')}
+                  >
+                    हिन्दी
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  className={styles.whatsappCsvBtn}
+                  onClick={() => {
+                    const csv = buildWhatsAppBroadcastCsv(
+                      (analytics.integritySummary || []).map((row) => ({
+                        studentName: row.username,
+                        phone: row.phone,
+                        parentPhone: row.parentPhone,
+                        score: row.score,
+                        totalMarks: row.totalMarks,
+                        percentage: row.percentage,
+                        correctCount: row.correctAnswers,
+                        wrongCount: row.wrongAnswers,
+                        unansweredCount: row.unanswered,
+                        quizTitle: analytics.quizTitle,
+                        resultUrl: `${window.location.origin}/attempts/${row.attemptId}/result`,
+                        language: whatsappLang,
+                      })),
+                    );
+                    const safeTitle = analytics.quizTitle.replace(/[^a-z0-9]+/gi, '_').toLowerCase();
+                    triggerCsvDownload(`${safeTitle}_whatsapp_broadcast.csv`, csv);
+                  }}
+                >
+                  Download WhatsApp Broadcast CSV
+                </button>
+
+                <span
+                  className={`${styles.statusPill} ${(analytics.summary.flaggedAttemptsCount ?? 0) > 0 ? styles.badgeDanger : styles.badgeSuccess}`}
+                >
+                  {analytics.summary.flaggedAttemptsCount ?? 0} Flagged ·{' '}
+                  {analytics.summary.totalTabSwitches ?? 0} Total Switches
+                </span>
+              </div>
             </div>
 
             <div className={styles.versionTableWrapper}>
@@ -371,40 +425,80 @@ export const QuizAnalyticsPage: React.FC = () => {
                     <th className={styles.thRight}>Tab Switches</th>
                     <th className={styles.thRight}>Fullscreen Exits</th>
                     <th className={styles.thCenter}>Integrity</th>
+                    <th className={styles.thCenter}>Share Report</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {analytics.integritySummary.map((row) => (
-                    <tr key={row.attemptId} className={styles.versionRow}>
-                      <td>
-                        <strong>{row.username}</strong>
-                        {row.email && (
-                          <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>
-                            {row.email}
-                          </div>
-                        )}
-                      </td>
-                      <td>
-                        <span className={`${styles.statusPill} ${styles.badgeNeutral}`}>
-                          {row.status}
-                        </span>
-                      </td>
-                      <td className={styles.tdRight}>
-                        {row.score !== null ? `${row.score} / ${row.totalMarks}` : '-'}
-                      </td>
-                      <td className={styles.tdRight}>
-                        <strong>{row.tabSwitchCount}</strong>
-                      </td>
-                      <td className={styles.tdRight}>{row.fullscreenExitCount}</td>
-                      <td className={styles.tdCenter}>
-                        <span
-                          className={`${styles.statusPill} ${row.integrityFlagged ? styles.badgeDanger : styles.badgeSuccess}`}
-                        >
-                          {row.integrityFlagged ? 'Flagged' : 'Clean'}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
+                  {analytics.integritySummary.map((row) => {
+                    const targetPhone = row.parentPhone || row.phone || null;
+                    const message = formatQuizResultWhatsAppMessage({
+                      studentName: row.username,
+                      quizTitle: analytics.quizTitle,
+                      score: row.score ?? 0,
+                      totalMarks: row.totalMarks,
+                      percentage: row.percentage,
+                      correctCount: row.correctAnswers,
+                      wrongCount: row.wrongAnswers,
+                      unansweredCount: row.unanswered,
+                      resultUrl: `${window.location.origin}/attempts/${row.attemptId}/result`,
+                      language: whatsappLang,
+                    });
+                    const waUrl = buildWhatsAppShareUrl(targetPhone, message);
+
+                    return (
+                      <tr key={row.attemptId} className={styles.versionRow}>
+                        <td>
+                          <strong>{row.username}</strong>
+                          {row.email && (
+                            <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>
+                              {row.email}
+                            </div>
+                          )}
+                          {(row.parentPhone || row.phone) && (
+                            <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)' }}>
+                              {row.parentPhone ? `Parent: ${row.parentPhone}` : `Phone: ${row.phone}`}
+                            </div>
+                          )}
+                        </td>
+                        <td>
+                          <span className={`${styles.statusPill} ${styles.badgeNeutral}`}>
+                            {row.status}
+                          </span>
+                        </td>
+                        <td className={styles.tdRight}>
+                          {row.score !== null ? `${row.score} / ${row.totalMarks}` : '-'}
+                        </td>
+                        <td className={styles.tdRight}>
+                          <strong>{row.tabSwitchCount}</strong>
+                        </td>
+                        <td className={styles.tdRight}>{row.fullscreenExitCount}</td>
+                        <td className={styles.tdCenter}>
+                          <span
+                            className={`${styles.statusPill} ${row.integrityFlagged ? styles.badgeDanger : styles.badgeSuccess}`}
+                          >
+                            {row.integrityFlagged ? 'Flagged' : 'Clean'}
+                          </span>
+                        </td>
+                        <td className={styles.tdCenter}>
+                          <a
+                            href={waUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={styles.whatsappActionLink}
+                            title={
+                              row.parentPhone
+                                ? `Send WhatsApp report to parent (${row.parentPhone})`
+                                : row.phone
+                                  ? `Send WhatsApp report to student (${row.phone})`
+                                  : 'Open WhatsApp to pick contact'
+                            }
+                          >
+                            WhatsApp{row.parentPhone ? ' (Parent)' : ''}
+                          </a>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

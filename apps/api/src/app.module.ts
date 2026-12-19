@@ -18,6 +18,8 @@ import { ClassroomModule } from './modules/classrooms/classroom.module.js';
 import { QuizAssignmentModule } from './modules/quiz-assignments/quiz-assignment.module.js';
 import { DashboardModule } from './modules/dashboards/dashboard.module.js';
 import { AiModule } from './ai/ai.module.js';
+import { NotificationsModule } from './modules/notifications/notifications.module.js';
+import { BillingModule } from './modules/billing/billing.module.js';
 import { validateEnv } from './config/env.validation.js';
 
 @Module({
@@ -38,6 +40,8 @@ import { validateEnv } from './config/env.validation.js';
     QuizAssignmentModule,
     DashboardModule,
     AiModule,
+    NotificationsModule,
+    BillingModule,
   ],
   controllers: [AppController, UsersController],
   providers: [AppService,

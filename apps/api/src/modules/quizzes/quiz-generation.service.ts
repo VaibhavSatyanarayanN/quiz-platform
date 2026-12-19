@@ -6,6 +6,7 @@ import {
   InternalServerErrorException,
   Logger,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, In, Repository } from 'typeorm';
@@ -36,6 +37,7 @@ import {
   UpdateGenerationReviewDto,
 } from './dto/generation-review.dto.js';
 import { OrganizationService } from '../organizations/organization.service.js';
+import { BillingService } from '../billing/billing.service.js';
 import { AiPdfStorageService } from './services/ai-pdf-storage.service.js';
 import { Question } from './entities/question.entity.js';
 import { Option } from './entities/option.entity.js';
@@ -97,6 +99,9 @@ export class QuizGenerationService {
 
     @InjectQueue('ai-question-generation')
     private readonly aiQueue: Queue<AiQuestionGenerationJobPayload>,
+
+    @Optional()
+    private readonly billingService?: BillingService,
   ) {}
 
   private async getCreatorOrganizationId(creatorId: string): Promise<string | null> {
@@ -318,6 +323,9 @@ export class QuizGenerationService {
       );
     }
 
+    // Enforce monthly AI generation quota before enqueuing job
+    await this.billingService?.assertAndConsumeAiGenerationQuota(quiz.organizationId);
+
     // Create generation record first
     const generation = this.generationRepository.create({
       organizationId: quiz.organizationId,
@@ -434,6 +442,9 @@ export class QuizGenerationService {
         'A question generation is already in progress for this quiz version.',
       );
     }
+
+    // Enforce monthly AI generation quota before storing PDF / enqueuing job
+    await this.billingService?.assertAndConsumeAiGenerationQuota(quiz.organizationId);
 
     // Create record first to get unique UUID
     const generation = this.generationRepository.create({

@@ -7,6 +7,7 @@ import { Alert } from '@/components/feedback/Alert';
 
 interface CreateStudentModalProps {
   organizationId: string;
+  classroomId?: string;
   isOpen: boolean;
   onClose: () => void;
   onStudentCreated?: (newStudent: { userId: string; username: string; email: string }) => void;
@@ -14,6 +15,7 @@ interface CreateStudentModalProps {
 
 export const CreateStudentModal: React.FC<CreateStudentModalProps> = ({
   organizationId,
+  classroomId,
   isOpen,
   onClose,
   onStudentCreated,
@@ -22,6 +24,9 @@ export const CreateStudentModal: React.FC<CreateStudentModalProps> = ({
 
   const [email, setEmail] = useState('');
   const [username, setUsername] = useState('');
+  const [phone, setPhone] = useState('');
+  const [parentPhone, setParentPhone] = useState('');
+  const [rollNumber, setRollNumber] = useState('');
   const [tempPassword, setTempPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
 
@@ -29,22 +34,34 @@ export const CreateStudentModal: React.FC<CreateStudentModalProps> = ({
     e.preventDefault();
     setError(null);
 
-    if (!email.trim() || !username.trim() || !tempPassword.trim()) {
-      setError('Email, username, and password are required.');
+    if (!username.trim() || !tempPassword.trim()) {
+      setError('Student username and password are required.');
+      return;
+    }
+
+    if (!email.trim() && !phone.trim()) {
+      setError('Please provide either a student email or a mobile phone number.');
       return;
     }
 
     createStudentMutation.mutate(
       {
         organizationId,
-        email: email.trim().toLowerCase(),
+        email: email.trim() ? email.trim().toLowerCase() : undefined,
         username: username.trim(),
         tempPassword: tempPassword.trim(),
+        phone: phone.trim() || undefined,
+        parentPhone: parentPhone.trim() || undefined,
+        rollNumber: rollNumber.trim() || undefined,
+        classroomId,
       },
       {
         onSuccess: (res) => {
           setEmail('');
           setUsername('');
+          setPhone('');
+          setParentPhone('');
+          setRollNumber('');
           setTempPassword('');
           onClose();
           if (onStudentCreated && res) {
@@ -70,28 +87,60 @@ export const CreateStudentModal: React.FC<CreateStudentModalProps> = ({
       description="Create a new student account under this organization."
       size="md"
     >
-      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
         {error && <Alert variant="danger">{error}</Alert>}
 
         <Input
-          label="Student Email *"
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="student@example.com"
+          label="Student Name / Username *"
+          type="text"
+          value={username}
+          onChange={(e) => setUsername(e.target.value)}
+          placeholder="e.g. aarav_sharma"
           required
           disabled={createStudentMutation.isPending}
         />
 
-        <Input
-          label="Student Username *"
-          type="text"
-          value={username}
-          onChange={(e) => setUsername(e.target.value)}
-          placeholder="e.g. alex_smith"
-          required
-          disabled={createStudentMutation.isPending}
-        />
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+          <Input
+            label="Student Mobile"
+            type="tel"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            placeholder="9876543210"
+            helperText="10-digit mobile or +91..."
+            disabled={createStudentMutation.isPending}
+          />
+
+          <Input
+            label="Parent WhatsApp"
+            type="tel"
+            value={parentPhone}
+            onChange={(e) => setParentPhone(e.target.value)}
+            placeholder="9811122233"
+            helperText="For 1-click result sharing"
+            disabled={createStudentMutation.isPending}
+          />
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+          <Input
+            label="Student Email"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="Optional if mobile entered"
+            disabled={createStudentMutation.isPending}
+          />
+
+          <Input
+            label="Roll Number"
+            type="text"
+            value={rollNumber}
+            onChange={(e) => setRollNumber(e.target.value)}
+            placeholder="e.g. R-101"
+            disabled={createStudentMutation.isPending}
+          />
+        </div>
 
         <Input
           label="Student Password *"
@@ -105,7 +154,7 @@ export const CreateStudentModal: React.FC<CreateStudentModalProps> = ({
           disabled={createStudentMutation.isPending}
         />
 
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '12px' }}>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '8px' }}>
           <Button type="button" variant="ghost" onClick={onClose} disabled={createStudentMutation.isPending}>
             Cancel
           </Button>

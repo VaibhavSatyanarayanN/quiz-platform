@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import { useParams, Link } from 'react-router';
 import { useAttemptResult, useAttemptHistory } from '../hooks/use-attempts';
+import { useAuth } from '@/features/auth/hooks/use-auth';
 import { LoadingSpinner } from '@/components/feedback/LoadingSpinner';
 import { AttemptStatus } from '../types/attempt.types';
 import { Card, CardHeader, CardTitle, CardDescription, CardBody } from '@/components/ui/Card/Card';
@@ -9,6 +11,11 @@ import { TableContainer, Table, Thead, Tbody, Tr, Th, Td } from '@/components/ui
 import { Alert } from '@/components/feedback/Alert';
 import { MathText } from '@/components/ui/MathText/MathText';
 import { formatDate } from '@/lib/utils/formatters';
+import {
+  buildWhatsAppShareUrl,
+  formatQuizResultWhatsAppMessage,
+  type WhatsAppLanguage,
+} from '@/lib/utils/whatsapp';
 
 function formatDuration(seconds: number | null | undefined): string {
   if (seconds === null || seconds === undefined || seconds < 0) return '-';
@@ -20,6 +27,8 @@ function formatDuration(seconds: number | null | undefined): string {
 
 export default function QuizResultPage() {
   const { attemptId } = useParams<{ attemptId: string }>();
+  const { user } = useAuth();
+  const [waLanguage, setWaLanguage] = useState<WhatsAppLanguage>('en');
 
   const { data: result, isLoading, error, refetch, isFetching } = useAttemptResult(attemptId ?? '');
   const { data: history } = useAttemptHistory(result?.quizId ?? '');
@@ -56,6 +65,20 @@ export default function QuizResultPage() {
       : '0%';
 
   const isPass = (result.percentage ?? (totalPossible > 0 ? (score / totalPossible) * 100 : 0)) >= 70;
+  const whatsappMessage = formatQuizResultWhatsAppMessage({
+    studentName: user?.username || 'Student',
+    quizTitle: result.quizTitle || 'Assessment',
+    score,
+    totalMarks: totalPossible,
+    percentage: result.percentage,
+    correctCount: result.correctCount ?? result.correctAnswers,
+    wrongCount: result.wrongCount ?? result.wrongAnswers,
+    unansweredCount: result.unansweredCount ?? result.unanswered,
+    negativeMarksDeducted: result.negativeMarksDeducted,
+    resultUrl: window.location.href,
+    language: waLanguage,
+  });
+  const whatsappShareUrl = buildWhatsAppShareUrl(null, whatsappMessage);
 
   return (
     <div style={{ maxWidth: '850px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '24px' }}>
@@ -114,10 +137,75 @@ export default function QuizResultPage() {
           </div>
 
           {/* Action Navigation */}
-          <div style={{ marginTop: '28px', display: 'flex', justifyContent: 'center', gap: '12px', flexWrap: 'wrap' }}>
+          <div style={{ marginTop: '28px', display: 'flex', justifyContent: 'center', gap: '12px', flexWrap: 'wrap', alignItems: 'center' }}>
             <Link to={`/quizzes/${result.quizId}/versions/${result.quizVersionId}`}>
               <Button variant="primary">Retake / Start New Attempt</Button>
             </Link>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+              <div
+                role="group"
+                aria-label="WhatsApp language"
+                style={{
+                  display: 'inline-flex',
+                  border: '1px solid var(--color-border)',
+                  borderRadius: '8px',
+                  overflow: 'hidden',
+                  background: 'var(--color-bg-subtle)',
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => setWaLanguage('en')}
+                  style={{
+                    border: 'none',
+                    padding: '8px 10px',
+                    fontSize: '0.75rem',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    background: waLanguage === 'en' ? 'var(--color-surface)' : 'transparent',
+                    color: waLanguage === 'en' ? 'var(--color-text-primary)' : 'var(--color-text-secondary)',
+                  }}
+                >
+                  EN
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setWaLanguage('hi')}
+                  style={{
+                    border: 'none',
+                    padding: '8px 10px',
+                    fontSize: '0.75rem',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    background: waLanguage === 'hi' ? 'var(--color-surface)' : 'transparent',
+                    color: waLanguage === 'hi' ? 'var(--color-text-primary)' : 'var(--color-text-secondary)',
+                  }}
+                >
+                  हिन्दी
+                </button>
+              </div>
+              <a
+                href={whatsappShareUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  padding: '9px 16px',
+                  borderRadius: '8px',
+                  border: '1px solid #15803d',
+                  background: '#16a34a',
+                  color: '#ffffff',
+                  fontSize: '0.875rem',
+                  fontWeight: 600,
+                  textDecoration: 'none',
+                  minHeight: '40px',
+                }}
+              >
+                Share on WhatsApp
+              </a>
+            </div>
             <Link to={`/quizzes/${result.quizId}/attempts`}>
               <Button variant="outline">Quiz Attempt History</Button>
             </Link>

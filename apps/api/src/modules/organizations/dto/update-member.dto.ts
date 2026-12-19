@@ -1,4 +1,12 @@
-import { IsBoolean, IsEmail, IsIn, IsOptional, IsString, MinLength } from 'class-validator';
+import {
+  IsBoolean,
+  IsEmail,
+  IsIn,
+  IsOptional,
+  IsString,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
 
 export class UpdateMemberDto {
   @IsEmail()
@@ -13,6 +21,21 @@ export class UpdateMemberDto {
   @IsOptional()
   @MinLength(6)
   password?: string;
+
+  @IsString()
+  @IsOptional()
+  @MaxLength(20)
+  phone?: string;
+
+  @IsString()
+  @IsOptional()
+  @MaxLength(20)
+  parentPhone?: string;
+
+  @IsString()
+  @IsOptional()
+  @MaxLength(50)
+  rollNumber?: string;
 
   @IsString()
   @IsOptional()

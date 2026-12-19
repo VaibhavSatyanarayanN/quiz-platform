@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { useAdminOrganizations, useDeleteOrganization } from '../hooks/use-admin';
 import { CreateOrganizationModal } from '../components/CreateOrganizationModal';
 import { EditOrganizationModal } from '../components/EditOrganizationModal';
+import { OverridePlanModal } from '../components/OverridePlanModal';
 import { DeleteConfirmModal } from '../components/DeleteConfirmModal';
 import type { AdminOrganizationListItem } from '../types/admin.types';
 import { LoadingSpinner } from '@/components/feedback/LoadingSpinner';
@@ -45,6 +46,7 @@ export default function AdminOrganizationsPage() {
   const deleteOrgMutation = useDeleteOrganization();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingOrg, setEditingOrg] = useState<AdminOrganizationListItem | null>(null);
+  const [planOrg, setPlanOrg] = useState<AdminOrganizationListItem | null>(null);
   const [deletingOrg, setDeletingOrg] = useState<AdminOrganizationListItem | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [banner, setBanner] = useState<string | null>(null);
@@ -369,6 +371,14 @@ export default function AdminOrganizationsPage() {
                             <Button
                               variant="outline"
                               size="sm"
+                              onClick={() => setPlanOrg(org)}
+                              aria-label={`Assign plan for ${org.name}`}
+                            >
+                              Plan
+                            </Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
                               onClick={() => setEditingOrg(org)}
                               aria-label={`Edit ${org.name}`}
                             >
@@ -404,6 +414,16 @@ export default function AdminOrganizationsPage() {
         isOpen={Boolean(editingOrg)}
         onClose={() => setEditingOrg(null)}
         organization={editingOrg}
+      />
+
+      <OverridePlanModal
+        isOpen={Boolean(planOrg)}
+        onClose={() => setPlanOrg(null)}
+        organization={planOrg ? { id: planOrg.id, name: planOrg.name } : null}
+        onSuccess={(msg) => {
+          setBanner(msg);
+          setTimeout(() => setBanner(null), 5000);
+        }}
       />
 
       <DeleteConfirmModal

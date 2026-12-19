@@ -6,10 +6,12 @@ import { ClassroomStudent } from './entities/classroom-student.entity.js';
 import { ClassroomService } from './classroom.service.js';
 import { ClassroomController } from './classroom.controller.js';
 import { OrganizationModule } from '../organizations/organization.module.js';
+import { UsersModule } from '../users/user.module.js';
 
 @Module({
   imports: [
     OrganizationModule,
+    UsersModule,
     TypeOrmModule.forFeature([Classroom, ClassroomTeacher, ClassroomStudent]),
   ],
   controllers: [ClassroomController],

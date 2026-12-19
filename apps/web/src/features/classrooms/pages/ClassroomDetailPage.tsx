@@ -4,12 +4,19 @@ import {
   useClassroomDetails,
   useAddClassroomStudent,
   useRemoveClassroomStudent,
+  useRegenerateInviteCode,
+  useUpdateInviteSettings,
 } from '../hooks/use-classrooms.js';
 import { Button } from '@/components/ui/Button/Button';
 import { Modal } from '@/components/ui/Modal/Modal';
 import { LoadingSpinner } from '@/components/feedback/LoadingSpinner';
 import { Alert } from '@/components/feedback/Alert';
 import { StudentSearchSelect } from '../components/StudentSearchSelect';
+import { BulkImportStudentsModal } from '@/features/organizations/components/BulkImportStudentsModal';
+import {
+  buildWhatsAppShareUrl,
+  formatClassroomInviteWhatsAppMessage,
+} from '@/lib/utils/whatsapp';
 import styles from './ClassroomDetailPage.module.css';
 
 // Stable palette tints for avatars (taste-skill v2 identity specification)
@@ -45,10 +52,14 @@ export const ClassroomDetailPage: React.FC = () => {
 
   const addStudentMutation = useAddClassroomStudent();
   const removeStudentMutation = useRemoveClassroomStudent();
+  const regenerateInviteMutation = useRegenerateInviteCode();
+  const updateInviteSettingsMutation = useUpdateInviteSettings();
 
   const [isStudentModalOpen, setIsStudentModalOpen] = useState(false);
+  const [isBulkImportOpen, setIsBulkImportOpen] = useState(false);
   const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null);
   const [modalError, setModalError] = useState<string | null>(null);
+  const [copiedTarget, setCopiedTarget] = useState<'code' | 'link' | null>(null);
 
   if (isLoading) {
     return <LoadingSpinner message="Loading classroom details..." />;
@@ -100,6 +111,31 @@ export const ClassroomDetailPage: React.FC = () => {
 
   const studentCount = classroom.students?.length ?? 0;
   const teacherCount = classroom.teachers?.length ?? 0;
+  const inviteCode = classroom.inviteCode || '';
+  const inviteEnabled = classroom.inviteEnabled !== false;
+  const joinUrl = inviteCode ? `${window.location.origin}/join/${inviteCode}` : '';
+  const inviteWhatsAppUrl = inviteCode
+    ? buildWhatsAppShareUrl(
+        null,
+        formatClassroomInviteWhatsAppMessage({
+          classroomName: classroom.name,
+          organizationName: classroom.organizationName,
+          inviteCode,
+          joinUrl,
+          language: 'en',
+        }),
+      )
+    : '';
+
+  const copyText = async (value: string, target: 'code' | 'link') => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedTarget(target);
+      setTimeout(() => setCopiedTarget(null), 2000);
+    } catch {
+      // Fallback ignored silently if clipboard API unavailable
+    }
+  };
 
   const handleAddStudent = (e: React.FormEvent) => {
     e.preventDefault();
@@ -169,6 +205,13 @@ export const ClassroomDetailPage: React.FC = () => {
 
         <div className={styles.headerActions}>
           <Button
+            variant="outline"
+            onClick={() => setIsBulkImportOpen(true)}
+            aria-label="Bulk Import Students CSV"
+          >
+            Bulk Import CSV
+          </Button>
+          <Button
             variant="primary"
             onClick={() => setIsStudentModalOpen(true)}
             aria-label="Enroll Student"
@@ -210,10 +253,10 @@ export const ClassroomDetailPage: React.FC = () => {
         </div>
 
         <div className={styles.kpiCard}>
-          <span className={styles.kpiLabel}>Enrollment Status</span>
-          <span className={styles.kpiValue}>{classroom.isActive ? 'Open' : 'Paused'}</span>
+          <span className={styles.kpiLabel}>Self-Join Link</span>
+          <span className={styles.kpiValue}>{inviteEnabled ? 'Open' : 'Paused'}</span>
           <span className={styles.kpiSubtext}>
-            {classroom.isActive ? 'Roster additions enabled' : 'Classroom archived'}
+            {inviteCode ? `Code: ${inviteCode}` : 'Not generated'}
           </span>
         </div>
 
@@ -278,11 +321,16 @@ export const ClassroomDetailPage: React.FC = () => {
                 </div>
                 <h3 className={styles.emptyStateTitle}>No Students Enrolled</h3>
                 <p className={styles.emptyStateText}>
-                  This classroom currently has no enrolled learners. Use the button above to enroll students from your organization.
+                  Share the classroom invite link on WhatsApp, bulk import a CSV sheet, or enroll existing students.
                 </p>
-                <Button variant="outline" size="sm" onClick={() => setIsStudentModalOpen(true)}>
-                  + Enroll First Student
-                </Button>
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', justifyContent: 'center' }}>
+                  <Button variant="primary" size="sm" onClick={() => setIsBulkImportOpen(true)}>
+                    Bulk Import CSV
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={() => setIsStudentModalOpen(true)}>
+                    Enroll Existing Student
+                  </Button>
+                </div>
               </div>
             ) : (
               <div className={styles.tableWrapper}>
@@ -290,7 +338,7 @@ export const ClassroomDetailPage: React.FC = () => {
                   <thead>
                     <tr>
                       <th>Student</th>
-                      <th>Email</th>
+                      <th>Contact</th>
                       <th>Joined Date</th>
                       <th className={styles.thRight}>Action</th>
                     </tr>
@@ -315,10 +363,22 @@ export const ClassroomDetailPage: React.FC = () => {
                               </div>
                               <div className={styles.userInfo}>
                                 <span className={styles.userName}>{student.username}</span>
+                                <span className={styles.userEmail}>{student.email}</span>
                               </div>
                             </div>
                           </td>
-                          <td className={styles.userEmail}>{student.email}</td>
+                          <td className={styles.dateCell}>
+                            {student.phone || student.parentPhone ? (
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                                {student.phone && <span>{student.phone}</span>}
+                                {student.parentPhone && (
+                                  <span className={styles.userEmail}>Parent: {student.parentPhone}</span>
+                                )}
+                              </div>
+                            ) : (
+                              '—'
+                            )}
+                          </td>
                           <td className={styles.dateCell}>
                             {student.joinedAt
                               ? new Date(student.joinedAt).toLocaleDateString(undefined, {
@@ -349,8 +409,94 @@ export const ClassroomDetailPage: React.FC = () => {
           </section>
         </main>
 
-        {/* Side Column: Assigned Faculty & Context Info */}
+        {/* Side Column: Invite Link, Faculty & Context Info */}
         <aside className={styles.sideColumn}>
+          {/* Shareable Student Invite Link Card */}
+          {inviteCode && (
+            <section className={styles.sectionCard} aria-labelledby="invite-link-title">
+              <header className={styles.sectionHeader}>
+                <div className={styles.sectionTitleRow}>
+                  <h2 id="invite-link-title" className={styles.sectionTitle}>Student Invite Link</h2>
+                </div>
+                <span className={inviteEnabled ? styles.statusPillActive : styles.statusPillInactive}>
+                  <span className={styles.statusDot} aria-hidden="true" />
+                  {inviteEnabled ? 'Open' : 'Paused'}
+                </span>
+              </header>
+
+              <div className={styles.inviteBody}>
+                <p className={styles.inviteHint}>
+                  Share this link in your batch WhatsApp group so students can register and join automatically from their phones.
+                </p>
+
+                <div className={styles.inviteCodeRow}>
+                  <span className={styles.inviteCodeText}>{inviteCode}</span>
+                  <button
+                    type="button"
+                    className={styles.textBtn}
+                    onClick={() => void copyText(inviteCode, 'code')}
+                  >
+                    {copiedTarget === 'code' ? 'Copied' : 'Copy Code'}
+                  </button>
+                </div>
+
+                <div className={styles.inviteUrlBox} title={joinUrl}>
+                  {joinUrl}
+                </div>
+
+                <div className={styles.inviteActions}>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void copyText(joinUrl, 'link')}
+                  >
+                    {copiedTarget === 'link' ? 'Link Copied' : 'Copy Link'}
+                  </Button>
+                  <a
+                    href={inviteWhatsAppUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={styles.whatsappBtn}
+                  >
+                    Share on WhatsApp
+                  </a>
+                </div>
+
+                <div className={styles.inviteSecondaryRow}>
+                  <button
+                    type="button"
+                    className={styles.textBtn}
+                    disabled={updateInviteSettingsMutation.isPending}
+                    onClick={() =>
+                      classroomId &&
+                      updateInviteSettingsMutation.mutate({
+                        classroomId,
+                        inviteEnabled: !inviteEnabled,
+                      })
+                    }
+                  >
+                    {inviteEnabled ? 'Pause Self-Join' : 'Enable Self-Join'}
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.textBtn}
+                    disabled={regenerateInviteMutation.isPending}
+                    onClick={() => {
+                      if (!classroomId) return;
+                      if (!window.confirm('Generate a new invite code? The previous link will stop working.')) {
+                        return;
+                      }
+                      regenerateInviteMutation.mutate(classroomId);
+                    }}
+                  >
+                    Regenerate Code
+                  </button>
+                </div>
+              </div>
+            </section>
+          )}
+
           {/* Assigned Teachers Card */}
           <section className={styles.sectionCard} aria-labelledby="faculty-title">
             <header className={styles.sectionHeader}>
@@ -391,22 +537,16 @@ export const ClassroomDetailPage: React.FC = () => {
             )}
           </section>
 
-          {/* Classroom Context Metadata Card */}
+          {/* Classroom Context Metadata Card (clean, no raw DB UUIDs) */}
           <section className={styles.sectionCard} aria-labelledby="context-title">
             <header className={styles.sectionHeader}>
               <h2 id="context-title" className={styles.sectionTitle}>Classroom Details</h2>
             </header>
             <div className={styles.metaList}>
               <div className={styles.metaRow}>
-                <span className={styles.metaLabel}>Organization ID</span>
-                <span className={styles.metaValue} title={classroom.organizationId}>
-                  {classroom.organizationId ? `${classroom.organizationId.slice(0, 12)}…` : '—'}
-                </span>
-              </div>
-              <div className={styles.metaRow}>
-                <span className={styles.metaLabel}>Classroom ID</span>
-                <span className={styles.metaValue} title={classroom.id}>
-                  {classroom.id ? `${classroom.id.slice(0, 12)}…` : '—'}
+                <span className={styles.metaLabel}>Organization</span>
+                <span className={styles.metaValue}>
+                  {classroom.organizationName || 'Workspace'}
                 </span>
               </div>
               <div className={styles.metaRow}>
@@ -433,7 +573,7 @@ export const ClassroomDetailPage: React.FC = () => {
         </aside>
       </div>
 
-      {/* 4. Modal to Enroll Student */}
+      {/* 4. Modal to Enroll Existing Student */}
       <Modal
         isOpen={isStudentModalOpen}
         onClose={() => {
@@ -472,6 +612,14 @@ export const ClassroomDetailPage: React.FC = () => {
           </div>
         </form>
       </Modal>
+
+      {/* 5. Bulk Import CSV Modal scoped to this Classroom */}
+      <BulkImportStudentsModal
+        organizationId={classroom.organizationId}
+        defaultClassroomId={classroom.id}
+        isOpen={isBulkImportOpen}
+        onClose={() => setIsBulkImportOpen(false)}
+      />
     </div>
   );
 };
