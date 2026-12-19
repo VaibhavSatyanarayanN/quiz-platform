@@ -91,6 +91,18 @@ export const Sidebar: React.FC = () => {
           <span>{isCreatorOrAdmin ? 'Submissions' : 'My Past Attempts'}</span>
         </Link>
 
+        <Link
+          to="/live"
+          className={`${styles.navItem} ${
+            location.pathname.startsWith('/live') ? styles.navItemActive : ''
+          }`}
+        >
+          <svg className={styles.navIcon} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <polygon points="5 3 19 12 5 21 5 3" />
+          </svg>
+          <span>Live Quiz</span>
+        </Link>
+
         {/* Organization Section */}
         {isCreatorOrAdmin && (
           <>

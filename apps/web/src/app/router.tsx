@@ -29,6 +29,9 @@ const StudentDashboardPage = lazy(() => import('@/features/dashboards/pages/Stud
 const TeacherDashboardPage = lazy(() => import('@/features/dashboards/pages/TeacherDashboardPage'));
 const OrganizationMembersPage = lazy(() => import('@/features/organizations/pages/OrganizationMembersPage'));
 const OrganizationBillingPage = lazy(() => import('@/features/billing/pages/OrganizationBillingPage'));
+const LiveJoinPage = lazy(() => import('@/features/live/pages/LiveJoinPage'));
+const LivePlayerPage = lazy(() => import('@/features/live/pages/LivePlayerPage'));
+const LiveHostConsolePage = lazy(() => import('@/features/live/pages/LiveHostConsolePage'));
 const NotFoundPage = lazy(() => import('@/components/feedback/NotFoundPage'));
 
 export function AppRouter() {
@@ -36,10 +39,12 @@ export function AppRouter() {
     <BrowserRouter>
       <Suspense fallback={<LoadingSpinner message="Loading view..." />}>
         <Routes>
-          {/* Public authentication & classroom invite routes */}
+          {/* Public authentication, invite & live classroom join routes */}
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/join/:inviteCode" element={<JoinClassroomPage />} />
+          <Route path="/live" element={<LiveJoinPage />} />
+          <Route path="/live/play/:sessionId" element={<LivePlayerPage />} />
 
           {/* Authenticated user routes */}
           <Route element={<ProtectedRoute />}>
@@ -75,6 +80,7 @@ export function AppRouter() {
             <Route path="/classrooms/:classroomId" element={<ClassroomDetailPage />} />
             <Route path="/organization/members" element={<OrganizationMembersPage />} />
             <Route path="/organization/billing" element={<OrganizationBillingPage />} />
+            <Route path="/live/host/:sessionId" element={<LiveHostConsolePage />} />
           </Route>
 
           {/* Platform Admin-only routes */}

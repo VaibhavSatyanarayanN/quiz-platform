@@ -14,6 +14,7 @@ import {
   useCancelAiGeneration,
 } from '../hooks/use-quizzes';
 import { QuestionEditor } from '../components/QuestionEditor';
+import { HostLiveModal } from '@/features/live/components/HostLiveModal';
 import { LoadingSpinner } from '@/components/feedback/LoadingSpinner';
 import { Button } from '@/components/ui/Button/Button';
 import { Input } from '@/components/ui/Input/Input';
@@ -65,6 +66,7 @@ export default function CreatorQuizDetailPage() {
   const [versionStrictProctoring, setVersionStrictProctoring] = useState(false);
   const [versionMaxTabSwitches, setVersionMaxTabSwitches] = useState('');
   const [copiedLink, setCopiedLink] = useState(false);
+  const [isHostLiveOpen, setIsHostLiveOpen] = useState(false);
 
   const [searchParams] = useSearchParams();
   const [showAiGenerator, setShowAiGenerator] = useState(
@@ -597,14 +599,23 @@ export default function CreatorQuizDetailPage() {
           </Link>
 
           {isPublished && (
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={handleCreateNewVersion}
-              isLoading={createNewVersionMutation.isPending}
-            >
-              Create New Version
-            </Button>
+            <>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => setIsHostLiveOpen(true)}
+              >
+                Host Live Session
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={handleCreateNewVersion}
+                isLoading={createNewVersionMutation.isPending}
+              >
+                Create New Version
+              </Button>
+            </>
           )}
 
           {isDraft && (
@@ -1397,6 +1408,14 @@ export default function CreatorQuizDetailPage() {
           )}
         </div>
       )}
+
+      <HostLiveModal
+        quizId={quiz.id}
+        quizTitle={quiz.title}
+        quizVersionId={selectedVersion?.id}
+        isOpen={isHostLiveOpen}
+        onClose={() => setIsHostLiveOpen(false)}
+      />
     </div>
   );
 }
