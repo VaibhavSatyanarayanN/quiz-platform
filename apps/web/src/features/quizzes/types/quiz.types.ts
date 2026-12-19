@@ -71,7 +71,17 @@ export interface CreateQuestionRequest {
   text: string;
   questionType: QuestionType;
   marks: number;
+  negativeMarks?: number;
   options: CreateOptionRequest[];
+}
+
+export interface UpdateQuizVersionRequest {
+  timeLimitSeconds?: number | null;
+  defaultNegativeMarks?: number;
+  shuffleQuestions?: boolean;
+  shuffleOptions?: boolean;
+  strictProctoringEnabled?: boolean;
+  maxTabSwitches?: number | null;
 }
 
 export interface BulkSaveQuestionsRequest {
@@ -113,6 +123,11 @@ export interface QuizVersionResponse {
   status: QuizVersionStatus;
   publishedAt: string | null;
   timeLimitSeconds: number | null;
+  defaultNegativeMarks?: number;
+  shuffleQuestions?: boolean;
+  shuffleOptions?: boolean;
+  strictProctoringEnabled?: boolean;
+  maxTabSwitches?: number | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -159,6 +174,7 @@ export interface CreatorQuestionResponse {
   questionType: QuestionType;
   order: number;
   marks: number;
+  negativeMarks?: number;
   options: CreatorOptionResponse[];
 }
 
@@ -167,6 +183,11 @@ export interface CreatorQuizVersionResponse {
   version: number;
   status: QuizVersionStatus;
   timeLimitSeconds: number | null;
+  defaultNegativeMarks?: number;
+  shuffleQuestions?: boolean;
+  shuffleOptions?: boolean;
+  strictProctoringEnabled?: boolean;
+  maxTabSwitches?: number | null;
   publishedAt: string | null;
   createdAt: string;
   updatedAt: string;
@@ -196,6 +217,7 @@ export interface TakerQuestionResponse {
   questionType: QuestionType;
   order: number;
   marks: number;
+  negativeMarks?: number;
   options: TakerOptionResponse[];
 }
 
@@ -211,6 +233,11 @@ export interface TakerQuizVersionResponse {
   status?: QuizVersionStatus;
   totalMarks?: number;
   timeLimitSeconds: number | null;
+  defaultNegativeMarks?: number;
+  shuffleQuestions?: boolean;
+  shuffleOptions?: boolean;
+  strictProctoringEnabled?: boolean;
+  maxTabSwitches?: number | null;
   questions: TakerQuestionResponse[];
 }
 
@@ -221,6 +248,7 @@ export interface GenerateAiQuestionsRequest {
   questionTypes: QuestionType[];
   difficulty: DifficultyLevel;
   customInstructions?: string;
+  language?: string;
 }
 
 export interface GenerateAiQuestionsFromPdfRequest {
@@ -229,6 +257,7 @@ export interface GenerateAiQuestionsFromPdfRequest {
   questionTypes?: QuestionType[];
   difficulty?: DifficultyLevel;
   customInstructions?: string;
+  language?: string;
 }
 
 export interface GenerateAiQuestionsResponse {

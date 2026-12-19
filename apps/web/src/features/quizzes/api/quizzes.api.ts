@@ -2,6 +2,7 @@ import { apiClient } from '@/lib/api/client';
 import type {
   CreateQuizRequest,
   UpdateQuizRequest,
+  UpdateQuizVersionRequest,
   BulkSaveQuestionsRequest,
   QuizResponse,
   CreatorQuizListResponse,
@@ -79,7 +80,7 @@ export const quizzesApi = {
   updateQuizVersion: async (
     quizId: string,
     versionId: string,
-    data: { timeLimitSeconds: number | null },
+    data: UpdateQuizVersionRequest,
   ): Promise<CreateNewVersionResponse> => {
     const response = await apiClient.patch<CreateNewVersionResponse>(
       `/quizzes/${quizId}/versions/${versionId}`,
@@ -178,6 +179,9 @@ export const quizzesApi = {
     if (data.difficulty) formData.append('difficulty', data.difficulty);
     if (data.customInstructions) {
       formData.append('customInstructions', data.customInstructions);
+    }
+    if (data.language) {
+      formData.append('language', data.language);
     }
     if (data.questionTypes && data.questionTypes.length > 0) {
       for (const qt of data.questionTypes) {

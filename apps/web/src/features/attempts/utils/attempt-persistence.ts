@@ -72,6 +72,9 @@ export function sanitizeLearnerQuestion(
     questionType: question.questionType,
     order: question.order,
     marks: question.marks,
+    ...(question.negativeMarks !== undefined
+      ? { negativeMarks: question.negativeMarks }
+      : {}),
     options: sortedOptions,
     selectedOptionIds,
     isAnswered: selectedOptionIds.length > 0,

@@ -7,6 +7,8 @@ import type {
   SaveAnswerRequest,
   SaveAnswerResponse,
   StartAttemptResponse,
+  RecordIntegrityEventRequest,
+  RecordIntegrityEventResponse,
 } from '../types/attempt.types';
 
 export const attemptsApi = {
@@ -55,6 +57,17 @@ export const attemptsApi = {
 
   submitAttempt: async (attemptId: string): Promise<void> => {
     await apiClient.post(`/quizzes/attempts/${attemptId}/submit`);
+  },
+
+  recordIntegrityEvent: async (
+    attemptId: string,
+    data: RecordIntegrityEventRequest,
+  ): Promise<RecordIntegrityEventResponse> => {
+    const response = await apiClient.post<RecordIntegrityEventResponse>(
+      `/quizzes/attempts/${attemptId}/integrity-events`,
+      data,
+    );
+    return response.data;
   },
 
   getAttempt: async (attemptId: string): Promise<AttemptResponse> => {

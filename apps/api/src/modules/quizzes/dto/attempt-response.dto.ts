@@ -29,6 +29,7 @@ export class AttemptQuestionResponseDto {
   questionType: QuestionType;
   order: number;
   marks: number;
+  negativeMarks?: number;
   options: AttemptOptionResponseDto[];
   selectedOptionIds: string[];
   isAnswered?: boolean;
@@ -55,7 +56,15 @@ export class AttemptResponseDto {
   unansweredQuestions?: number;
   totalMarks?: number;
 
+  defaultNegativeMarks?: number;
+  strictProctoringEnabled?: boolean;
+  maxTabSwitches?: number | null;
+  tabSwitchCount?: number;
+  fullscreenExitCount?: number;
+  integrityFlagged?: boolean;
+
   score: number | null;
+  negativeMarksDeducted?: number | null;
   correctAnswers: number | null;
   wrongAnswers: number | null;
   unanswered: number | null;

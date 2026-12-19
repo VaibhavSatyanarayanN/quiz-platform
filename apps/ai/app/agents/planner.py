@@ -63,7 +63,10 @@ Requirements:
 2. Divide the material into meaningful topic areas.
 3. Allocate the exact requested number of questions across those areas.
 4. Use only the requested difficulty distribution.
-5. Adapt the plan to the target audience and requested language.
+5. Adapt the plan to the target audience and requested language. If a regional
+   language (such as Hindi, Marathi, Tamil, Telugu, Bengali, Gujarati, Kannada,
+   or Hinglish) is requested, keep JSON keys and IDs in English while tailoring
+   learning objectives and concepts naturally to that language.
 6. Respect the requested question types.
 7. When source material is supplied, ground the plan in that material.
 8. Do not invent facts or claim that the source covers concepts it does not.

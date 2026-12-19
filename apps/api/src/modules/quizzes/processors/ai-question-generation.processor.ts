@@ -385,6 +385,33 @@ export class AiQuestionGenerationProcessor extends WorkerHost {
     );
   }
 
+  private normalizeAiLanguage(rawLanguage?: string | null): string {
+    if (!rawLanguage || !rawLanguage.trim()) {
+      return 'English';
+    }
+    const normalized = rawLanguage.trim().toLowerCase();
+    const map: Record<string, string> = {
+      en: 'English',
+      english: 'English',
+      hi: 'Hindi',
+      hindi: 'Hindi',
+      hinglish: 'Hinglish',
+      mr: 'Marathi',
+      marathi: 'Marathi',
+      ta: 'Tamil',
+      tamil: 'Tamil',
+      te: 'Telugu',
+      telugu: 'Telugu',
+      bn: 'Bengali',
+      bengali: 'Bengali',
+      gu: 'Gujarati',
+      gujarati: 'Gujarati',
+      kn: 'Kannada',
+      kannada: 'Kannada',
+    };
+    return map[normalized] ?? rawLanguage.trim();
+  }
+
   private async executePdfGeneration(
     generation: QuizQuestionGeneration,
     sourcePdfPath: string,
@@ -413,7 +440,7 @@ export class AiQuestionGenerationProcessor extends WorkerHost {
         generation.promptParams.difficulty,
         count,
       ),
-      language: generation.promptParams.language ?? 'English',
+      language: this.normalizeAiLanguage(generation.promptParams.language),
       target_audience: 'Learners',
       max_revision_attempts: 1,
     };
@@ -439,7 +466,7 @@ export class AiQuestionGenerationProcessor extends WorkerHost {
         generation.promptParams.difficulty,
         count,
       ),
-      language: generation.promptParams.language ?? 'English',
+      language: this.normalizeAiLanguage(generation.promptParams.language),
       target_audience: 'Learners',
       max_revision_attempts: 1,
     };

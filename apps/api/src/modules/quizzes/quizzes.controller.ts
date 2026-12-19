@@ -34,6 +34,7 @@ import { PublishedQuizQueryDto } from './dto/published-quiz-list.dto.js';
 import { UpdateQuizDto } from './dto/update-quiz.dto.js';
 import { UpdateQuizVersionDto } from './dto/update-quiz-version.dto.js';
 import { SubmitAttemptDto } from './dto/submit-attempt.dto.js';
+import { RecordIntegrityEventDto } from './dto/integrity-event.dto.js';
 import { UserRole } from '../users/enums/user-role.enum.js';
 import { Roles } from '../auth/decorators/roles.decorator.js';
 
@@ -184,6 +185,31 @@ export class QuizController {
     @Body() _dto?: SubmitAttemptDto,
   ) {
     return this.quizService.submitAttempt(
+      attemptId,
+      user,
+    );
+  }
+
+  @Post('attempts/:attemptId/integrity-events')
+  @HttpCode(HttpStatus.OK)
+  recordIntegrityEvent(
+    @Param('attemptId') attemptId: string,
+    @Body() dto: RecordIntegrityEventDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.quizService.recordIntegrityEvent(
+      attemptId,
+      dto,
+      user,
+    );
+  }
+
+  @Get('attempts/:attemptId/integrity-events')
+  getAttemptIntegrityEvents(
+    @Param('attemptId') attemptId: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.quizService.getAttemptIntegrityEvents(
       attemptId,
       user,
     );

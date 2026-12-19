@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router';
 import { useAttempt, useSubmitAttempt, useSaveAnswer } from '../hooks/use-attempts';
+import { useExamIntegrity } from '../hooks/use-exam-integrity';
 import { QuestionCard } from '../components/QuestionCard';
 import { QuestionPalette } from '../components/QuestionPalette';
 import { QuizTimer } from '../components/QuizTimer';
@@ -107,6 +108,29 @@ export default function QuizAttemptPage() {
 
   const isExpiredLocally = expirationState.isExpiredLocally;
   const isInteractive = isAttemptInteractive(attempt?.status, isExpiredLocally);
+
+  const handleIntegrityAutoSubmit = useCallback(() => {
+    const targetAttemptId = attempt?.attemptId || attempt?.id || attemptId;
+    if (targetAttemptId) {
+      navigate(`/attempts/${targetAttemptId}/result`, { replace: true });
+    }
+  }, [attempt, attemptId, navigate]);
+
+  const {
+    tabSwitchCount,
+    isFullscreen,
+    integrityWarning,
+    dismissWarning,
+    requestFullscreen,
+  } = useExamIntegrity({
+    attemptId: attempt?.attemptId || attempt?.id || attemptId || '',
+    enabled: Boolean(attempt && isInteractive),
+    strictProctoringEnabled: Boolean(attempt?.strictProctoringEnabled),
+    maxTabSwitches: attempt?.maxTabSwitches ?? null,
+    initialTabSwitchCount: attempt?.tabSwitchCount ?? 0,
+    initialFullscreenExitCount: attempt?.fullscreenExitCount ?? 0,
+    onAutoSubmitted: handleIntegrityAutoSubmit,
+  });
 
   // Warn before browser tab unload if unsaved or in-flight answers exist
   useEffect(() => {
@@ -546,6 +570,18 @@ export default function QuizAttemptPage() {
             >
               {isExpiredLocally ? AttemptStatus.EXPIRED : attempt.status}
             </Badge>
+            {attempt.strictProctoringEnabled && (
+              <Badge variant={tabSwitchCount > 0 ? 'danger' : 'neutral'} size="sm">
+                {attempt.maxTabSwitches
+                  ? `Proctored • ${tabSwitchCount}/${attempt.maxTabSwitches} switches`
+                  : `Proctored • ${tabSwitchCount} switch${tabSwitchCount === 1 ? '' : 'es'}`}
+              </Badge>
+            )}
+            {!attempt.strictProctoringEnabled && tabSwitchCount > 0 && (
+              <Badge variant="warning" size="sm">
+                {tabSwitchCount} tab switch{tabSwitchCount === 1 ? '' : 'es'}
+              </Badge>
+            )}
             <span
               className="quiz-progress-text"
               style={{ fontSize: '0.8125rem', color: 'var(--color-text-secondary)' }}
@@ -558,6 +594,16 @@ export default function QuizAttemptPage() {
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
+          {isInteractive && attempt.strictProctoringEnabled && !isFullscreen && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => void requestFullscreen()}
+            >
+              Enter Fullscreen
+            </Button>
+          )}
           {attempt.expiresAt && (
             <QuizTimer
               expiresAt={attempt.expiresAt}
@@ -610,6 +656,16 @@ export default function QuizAttemptPage() {
             style={{ width: `${progress.progressPercent}%` }}
           />
         </div>
+      )}
+
+      {isInteractive && integrityWarning && (
+        <Alert
+          variant={attempt.strictProctoringEnabled ? 'danger' : 'warning'}
+          title="Exam Integrity Notice"
+          onClose={dismissWarning}
+        >
+          {integrityWarning}
+        </Alert>
       )}
 
       {isInteractive && (timerUrgency === 'warning' || timerUrgency === 'urgent') && (

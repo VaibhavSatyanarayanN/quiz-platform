@@ -22,7 +22,10 @@ def extract_text_from_pdf(pdf_bytes: bytes) -> str:
         raise PDFExtractionError("The uploaded file is not a valid PDF.")
 
     try:
-        reader = PdfReader(BytesIO(pdf_bytes), strict=True)
+        try:
+            reader = PdfReader(BytesIO(pdf_bytes), strict=True)
+        except Exception:
+            reader = PdfReader(BytesIO(pdf_bytes), strict=False)
 
         if reader.is_encrypted:
             raise PDFExtractionError(

@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/Badge/Badge';
 import { Button } from '@/components/ui/Button/Button';
 import { TableContainer, Table, Thead, Tbody, Tr, Th, Td } from '@/components/ui/Table/Table';
 import { Alert } from '@/components/feedback/Alert';
+import { MathText } from '@/components/ui/MathText/MathText';
 import { formatDate } from '@/lib/utils/formatters';
 
 function formatDuration(seconds: number | null | undefined): string {
@@ -103,6 +104,13 @@ export default function QuizResultPage() {
             <span style={{ fontSize: '1.125rem', fontWeight: 600, color: 'var(--color-text-secondary)', marginTop: '8px' }}>
               {score} / {totalPossible} points
             </span>
+            {result.negativeMarksDeducted !== null &&
+              result.negativeMarksDeducted !== undefined &&
+              result.negativeMarksDeducted > 0 && (
+                <span style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--danger-text, #b91c1c)', marginTop: '4px' }}>
+                  Includes -{result.negativeMarksDeducted} negative marking penalty
+                </span>
+              )}
           </div>
 
           {/* Action Navigation */}
@@ -185,10 +193,19 @@ export default function QuizResultPage() {
             </span>
           </div>
 
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: '8px', borderBottom: '1px solid var(--color-border)' }}>
             <span style={{ color: 'var(--color-text-secondary)', fontSize: '0.875rem' }}>Submission Mode:</span>
             <Badge variant={isExpired ? 'warning' : 'success'} size="sm">
               {isExpired ? 'Automatic Timer Expiration' : 'Manual Submission'}
+            </Badge>
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ color: 'var(--color-text-secondary)', fontSize: '0.875rem' }}>Integrity Check:</span>
+            <Badge variant={result.integrityFlagged ? 'warning' : 'success'} size="sm">
+              {result.integrityFlagged
+                ? `${result.tabSwitchCount ?? 0} tab switch${(result.tabSwitchCount ?? 0) === 1 ? '' : 'es'}${(result.fullscreenExitCount ?? 0) > 0 ? ` • ${result.fullscreenExitCount} fullscreen exit` : ''}`
+                : 'Clean Session'}
             </Badge>
           </div>
         </CardBody>
@@ -228,12 +245,18 @@ export default function QuizResultPage() {
                         Question {idx + 1} • {q.questionType.replace('_', ' ').toUpperCase()}
                       </span>
                       <h4 style={{ margin: '4px 0 0 0', fontSize: '1rem', fontWeight: 600, color: 'var(--color-text-primary)' }}>
-                        {q.text}
+                        <MathText text={q.text} />
                       </h4>
                     </div>
-                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                      <span style={{ fontSize: '0.875rem', fontWeight: 700 }}>
-                        {q.marksAwarded} / {q.marks} pts
+                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexShrink: 0 }}>
+                      <span
+                        style={{
+                          fontSize: '0.875rem',
+                          fontWeight: 700,
+                          color: q.marksAwarded < 0 ? 'var(--danger-text, #b91c1c)' : undefined,
+                        }}
+                      >
+                        {q.marksAwarded > 0 ? `+${q.marksAwarded}` : q.marksAwarded} / {q.marks} pts
                       </span>
                       {isCorrect ? (
                         <Badge variant="success" size="sm">Correct</Badge>
@@ -279,7 +302,9 @@ export default function QuizResultPage() {
                             <span style={{ fontWeight: 600, color: 'var(--color-text-secondary)' }}>
                               {String.fromCharCode(65 + (opt.order - 1))}.
                             </span>
-                            <span style={{ color: 'var(--color-text-primary)' }}>{opt.text}</span>
+                            <span style={{ color: 'var(--color-text-primary)' }}>
+                              <MathText text={opt.text} />
+                            </span>
                           </div>
 
                           <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>

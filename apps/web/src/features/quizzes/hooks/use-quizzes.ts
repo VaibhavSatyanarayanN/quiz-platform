@@ -4,6 +4,7 @@ import { GenerationStatus } from '../types/quiz.types';
 import type {
   CreateQuizRequest,
   UpdateQuizRequest,
+  UpdateQuizVersionRequest,
   BulkSaveQuestionsRequest,
   GenerateAiQuestionsRequest,
   GenerateAiQuestionsFromPdfRequest,
@@ -156,7 +157,7 @@ export function useUpdateQuizVersion() {
     }: {
       quizId: string;
       versionId: string;
-      data: { timeLimitSeconds: number | null };
+      data: UpdateQuizVersionRequest;
     }) => quizzesApi.updateQuizVersion(quizId, versionId, data),
     onSuccess: (_, { quizId }) => {
       queryClient.invalidateQueries({ queryKey: quizKeys.detail(quizId) });

@@ -42,6 +42,8 @@ export class QuizAnalyticsSummaryDto {
   totalWrongAnswers: number;
   totalUnanswered: number;
   publishedVersionsCount: number;
+  flaggedAttemptsCount?: number;
+  totalTabSwitches?: number;
 }
 
 export class ScoreBucketDto {
@@ -67,6 +69,24 @@ export class TopScorerDto {
   percentage: number;
   durationSeconds: number;
   submittedAt: string;
+  tabSwitchCount?: number;
+  fullscreenExitCount?: number;
+  integrityFlagged?: boolean;
+}
+
+export class AttemptIntegritySummaryDto {
+  attemptId: string;
+  userId: string;
+  username: string;
+  email: string;
+  status: string;
+  score: number | null;
+  totalMarks: number;
+  percentage: number | null;
+  tabSwitchCount: number;
+  fullscreenExitCount: number;
+  integrityFlagged: boolean;
+  submittedAt: string | null;
 }
 
 export class OptionDistributionDto {
@@ -115,5 +135,6 @@ export class QuizAnalyticsResponseDto {
   questionTypeBreakdown: Record<string, QuestionTypePerformanceDto>;
   scoreDistribution: ScoreDistributionDto;
   topScorers: TopScorerDto[];
+  integritySummary?: AttemptIntegritySummaryDto[];
   questionAnalytics: QuestionAnalyticsDto[];
 }

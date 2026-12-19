@@ -341,6 +341,76 @@ export const QuizAnalyticsPage: React.FC = () => {
       <div className={styles.sectionSpacer}>
         <QuestionAnalyticsList questions={analytics.questionAnalytics} />
       </div>
+
+      {/* Exam Integrity & Anti-Cheat Telemetry */}
+      {analytics.integritySummary && analytics.integritySummary.length > 0 && (
+        <div className={styles.sectionSpacer}>
+          <div className={styles.versionSection}>
+            <div className={styles.sectionHeaderRow}>
+              <div>
+                <h2 className={styles.sectionTitle}>Exam Integrity & Tab-Switch Telemetry</h2>
+                <p className={styles.sectionSubtitle}>
+                  Attempt-level focus monitoring, tab switches, and fullscreen exits
+                </p>
+              </div>
+              <span
+                className={`${styles.statusPill} ${(analytics.summary.flaggedAttemptsCount ?? 0) > 0 ? styles.badgeDanger : styles.badgeSuccess}`}
+              >
+                {analytics.summary.flaggedAttemptsCount ?? 0} Flagged ·{' '}
+                {analytics.summary.totalTabSwitches ?? 0} Total Switches
+              </span>
+            </div>
+
+            <div className={styles.versionTableWrapper}>
+              <table className={styles.versionTable}>
+                <thead>
+                  <tr>
+                    <th>Learner</th>
+                    <th>Status</th>
+                    <th className={styles.thRight}>Score</th>
+                    <th className={styles.thRight}>Tab Switches</th>
+                    <th className={styles.thRight}>Fullscreen Exits</th>
+                    <th className={styles.thCenter}>Integrity</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {analytics.integritySummary.map((row) => (
+                    <tr key={row.attemptId} className={styles.versionRow}>
+                      <td>
+                        <strong>{row.username}</strong>
+                        {row.email && (
+                          <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>
+                            {row.email}
+                          </div>
+                        )}
+                      </td>
+                      <td>
+                        <span className={`${styles.statusPill} ${styles.badgeNeutral}`}>
+                          {row.status}
+                        </span>
+                      </td>
+                      <td className={styles.tdRight}>
+                        {row.score !== null ? `${row.score} / ${row.totalMarks}` : '-'}
+                      </td>
+                      <td className={styles.tdRight}>
+                        <strong>{row.tabSwitchCount}</strong>
+                      </td>
+                      <td className={styles.tdRight}>{row.fullscreenExitCount}</td>
+                      <td className={styles.tdCenter}>
+                        <span
+                          className={`${styles.statusPill} ${row.integrityFlagged ? styles.badgeDanger : styles.badgeSuccess}`}
+                        >
+                          {row.integrityFlagged ? 'Flagged' : 'Clean'}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

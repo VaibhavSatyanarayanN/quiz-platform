@@ -14,7 +14,14 @@ import { Option } from './entities/option.entity.js';
 import { QuestionType } from './enums/question-type.enum.js';
 import { BulkSaveQuestionsDto } from './dto/bulk-save-questions.dto.js';
 import { QuizAttempt } from './entities/quiz-attempt.entity.js';
+import { AttemptIntegrityEvent } from './entities/attempt-integrity-event.entity.js';
 import { AttemptStatus } from './enums/attempt-status.enum.js';
+import { IntegrityEventType } from './enums/integrity-event-type.enum.js';
+import {
+  IntegrityEventItemDto,
+  RecordIntegrityEventDto,
+  RecordIntegrityEventResponseDto,
+} from './dto/integrity-event.dto.js';
 import { SaveAnswerDto } from './entities/save-answer.dto.js';
 import { Answer } from './entities/answer.entity.js';
 import { AnswerOption } from './entities/answer-option.entity.js';
@@ -54,6 +61,7 @@ import type { AuthenticatedUser } from '../auth/types/authenticated-user.type.js
 import { UserRole } from '../users/enums/user-role.enum.js';
 import {
   AnalyticsVersionItemDto,
+  AttemptIntegritySummaryDto,
   OptionDistributionDto,
   QuestionAnalyticsDto,
   QuestionTypePerformanceDto,
@@ -91,6 +99,34 @@ export class QuizService {
     return membership?.organizationId ?? null;
   }
 
+  private roundTwo(value: number): number {
+    return Math.round((value + Number.EPSILON) * 100) / 100;
+  }
+
+  private shuffleDeterministically<T>(items: T[], seed: string): T[] {
+    if (items.length <= 1) return [...items];
+    // FNV-1a 32-bit hash to seed Mulberry32 PRNG
+    let h = 2166136261;
+    for (let i = 0; i < seed.length; i++) {
+      h ^= seed.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    let state = h >>> 0;
+    const nextRand = () => {
+      state = (state + 0x6d2b79f5) >>> 0;
+      let t = Math.imul(state ^ (state >>> 15), 1 | state);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+
+    const result = [...items];
+    for (let i = result.length - 1; i > 0; i--) {
+      const j = Math.floor(nextRand() * (i + 1));
+      [result[i], result[j]] = [result[j], result[i]];
+    }
+    return result;
+  }
+
   private validateTimeLimitSeconds(
     timeLimitSeconds: number | null | undefined,
   ): void {
@@ -101,6 +137,35 @@ export class QuizService {
     ) {
       throw new BadRequestException(
         'timeLimitSeconds must be a positive integer or null',
+      );
+    }
+  }
+
+  private validateNonNegativeNumber(
+    value: number | null | undefined,
+    fieldName: string,
+  ): void {
+    if (
+      value !== null &&
+      value !== undefined &&
+      (typeof value !== 'number' || Number.isNaN(value) || value < 0)
+    ) {
+      throw new BadRequestException(
+        `${fieldName} must be a non-negative number`,
+      );
+    }
+  }
+
+  private validateMaxTabSwitches(
+    maxTabSwitches: number | null | undefined,
+  ): void {
+    if (
+      maxTabSwitches !== null &&
+      maxTabSwitches !== undefined &&
+      (!Number.isInteger(maxTabSwitches) || maxTabSwitches < 1)
+    ) {
+      throw new BadRequestException(
+        'maxTabSwitches must be a positive integer or null',
       );
     }
   }
@@ -378,6 +443,10 @@ export class QuizService {
 
             question.marks =
               questionDto.marks;
+
+            if (questionDto.negativeMarks !== undefined) {
+              question.negativeMarks = questionDto.negativeMarks;
+            }
           } else {
             question =
               manager.create(
@@ -397,6 +466,11 @@ export class QuizService {
 
                   marks:
                     questionDto.marks,
+
+                  negativeMarks:
+                    questionDto.negativeMarks !== undefined
+                      ? questionDto.negativeMarks
+                      : Number(version.defaultNegativeMarks ?? 0),
                 },
               );
           }
@@ -642,8 +716,7 @@ export class QuizService {
       resolvedUser = (dtoOrCreatorId as string) || '';
     } else if (
       dtoOrCreatorId &&
-      typeof dtoOrCreatorId === 'object' &&
-      'timeLimitSeconds' in dtoOrCreatorId
+      typeof dtoOrCreatorId === 'object'
     ) {
       // New signature: (quizId, quizVersionId, user, dto)
       resolvedUser = userOrTimeLimit as AuthenticatedUser | string;
@@ -655,6 +728,12 @@ export class QuizService {
 
     if (dto.timeLimitSeconds !== undefined) {
       this.validateTimeLimitSeconds(dto.timeLimitSeconds);
+    }
+    if (dto.defaultNegativeMarks !== undefined) {
+      this.validateNonNegativeNumber(dto.defaultNegativeMarks, 'defaultNegativeMarks');
+    }
+    if (dto.maxTabSwitches !== undefined) {
+      this.validateMaxTabSwitches(dto.maxTabSwitches);
     }
 
     const principal = this.resolveUserPrincipal(resolvedUser);
@@ -697,9 +776,24 @@ export class QuizService {
         throw new BadRequestException('Settings can only be modified in a draft version');
       }
 
-      // 4. Validate and apply timeLimitSeconds
+      // 4. Validate and apply version settings
       if (dto.timeLimitSeconds !== undefined) {
         version.timeLimitSeconds = dto.timeLimitSeconds;
+      }
+      if (dto.defaultNegativeMarks !== undefined) {
+        version.defaultNegativeMarks = dto.defaultNegativeMarks;
+      }
+      if (dto.shuffleQuestions !== undefined) {
+        version.shuffleQuestions = dto.shuffleQuestions;
+      }
+      if (dto.shuffleOptions !== undefined) {
+        version.shuffleOptions = dto.shuffleOptions;
+      }
+      if (dto.strictProctoringEnabled !== undefined) {
+        version.strictProctoringEnabled = dto.strictProctoringEnabled;
+      }
+      if (dto.maxTabSwitches !== undefined) {
+        version.maxTabSwitches = dto.maxTabSwitches;
       }
 
       const savedVersion = await manager.save(QuizVersion, version);
@@ -710,6 +804,11 @@ export class QuizService {
         version: savedVersion.version,
         status: savedVersion.status,
         timeLimitSeconds: savedVersion.timeLimitSeconds,
+        defaultNegativeMarks: Number(savedVersion.defaultNegativeMarks ?? 0),
+        shuffleQuestions: Boolean(savedVersion.shuffleQuestions),
+        shuffleOptions: Boolean(savedVersion.shuffleOptions),
+        strictProctoringEnabled: Boolean(savedVersion.strictProctoringEnabled),
+        maxTabSwitches: savedVersion.maxTabSwitches ?? null,
         publishedAt: savedVersion.publishedAt,
         createdAt: savedVersion.createdAt,
         updatedAt: savedVersion.updatedAt,
@@ -733,8 +832,17 @@ export class QuizService {
       }
 
       // Validate marks
-      if (!question.marks || question.marks < 1) {
-        throw new BadRequestException(`Question ${qIndex} marks must be at least 1`);
+      if (typeof question.marks !== 'number' || Number.isNaN(question.marks) || question.marks < 0.25) {
+        throw new BadRequestException(`Question ${qIndex} marks must be at least 0.25`);
+      }
+
+      if (
+        question.negativeMarks !== undefined &&
+        (typeof question.negativeMarks !== 'number' ||
+          Number.isNaN(question.negativeMarks) ||
+          question.negativeMarks < 0)
+      ) {
+        throw new BadRequestException(`Question ${qIndex} negativeMarks cannot be negative`);
       }
 
       // Validate supported question types
@@ -1248,6 +1356,11 @@ export class QuizService {
           status: QuizVersionStatus.DRAFT,
           timeLimitSeconds:
             latestVersion.timeLimitSeconds,
+          defaultNegativeMarks: Number(latestVersion.defaultNegativeMarks ?? 0),
+          shuffleQuestions: Boolean(latestVersion.shuffleQuestions),
+          shuffleOptions: Boolean(latestVersion.shuffleOptions),
+          strictProctoringEnabled: Boolean(latestVersion.strictProctoringEnabled),
+          maxTabSwitches: latestVersion.maxTabSwitches ?? null,
           publishedAt: null,
         },
       );
@@ -1279,6 +1392,7 @@ export class QuizService {
               question.questionType,
             order: question.order,
             marks: question.marks,
+            negativeMarks: Number(question.negativeMarks ?? 0),
           });
 
         const savedQuestion =
@@ -1390,6 +1504,7 @@ export class QuizService {
       ? new Date(targetAttempt.expiresAt)
       : new Date();
     targetAttempt.score = result.score;
+    targetAttempt.negativeMarksDeducted = result.negativeMarksDeducted;
     targetAttempt.correctAnswers = result.correctAnswers;
     targetAttempt.wrongAnswers = result.wrongAnswers;
     targetAttempt.unanswered = result.unanswered;
@@ -2082,6 +2197,9 @@ export class QuizService {
         attempt.score =
           result.score;
 
+        attempt.negativeMarksDeducted =
+          result.negativeMarksDeducted;
+
         attempt.correctAnswers =
           result.correctAnswers;
 
@@ -2110,6 +2228,9 @@ export class QuizService {
 
           score:
             submittedAttempt.score,
+
+          negativeMarksDeducted:
+            submittedAttempt.negativeMarksDeducted ?? 0,
 
           totalMarks:
             result.totalMarks,
@@ -2273,14 +2394,21 @@ export class QuizService {
         }
 
         // 10. Build frontend-safe question response
+        const orderedQuestions = version?.shuffleQuestions
+          ? this.shuffleDeterministically(questions, attempt.id)
+          : questions;
+
         const result: AttemptQuestionResponseDto[] =
           [];
 
         for (
-          const question of questions
+          let qIdx = 0;
+          qIdx < orderedQuestions.length;
+          qIdx++
         ) {
+          const question = orderedQuestions[qIdx];
           // Load options for this question
-          const options: Option[] =
+          const rawOptions: Option[] =
             Array.isArray(question.options) && question.options.length > 0
               ? [...question.options].sort((a, b) => a.order - b.order)
               : await manager.find(
@@ -2296,16 +2424,21 @@ export class QuizService {
                 },
               );
 
+          const options = version?.shuffleOptions
+            ? this.shuffleDeterministically(rawOptions, `${attempt.id}:${question.id}`)
+            : rawOptions;
+
           // IMPORTANT:
           // Never expose isCorrect or grading metadata
           const optionResponse: AttemptOptionResponseDto[] =
             options.map(
               (
                 option: Option,
+                optIdx: number,
               ): AttemptOptionResponseDto => ({
                 id: option.id,
                 text: option.text,
-                order: option.order,
+                order: version?.shuffleOptions ? optIdx + 1 : option.order,
               }),
             );
 
@@ -2319,8 +2452,9 @@ export class QuizService {
             text: question.text,
             questionType:
               question.questionType,
-            order: question.order,
-            marks: question.marks,
+            order: version?.shuffleQuestions ? qIdx + 1 : question.order,
+            marks: Number(question.marks ?? 0),
+            negativeMarks: Number(question.negativeMarks ?? 0),
             options: optionResponse,
             selectedOptionIds,
             isAnswered: selectedOptionIds.length > 0,
@@ -2335,9 +2469,8 @@ export class QuizService {
           0,
           totalQuestions - answeredQuestions,
         );
-        const totalMarks = result.reduce(
-          (sum, q) => sum + (q.marks || 0),
-          0,
+        const totalMarks = this.roundTwo(
+          result.reduce((sum, q) => sum + (Number(q.marks) || 0), 0),
         );
 
         const isInProgress =
@@ -2378,7 +2511,19 @@ export class QuizService {
           unansweredQuestions,
           totalMarks,
 
-          score: isInProgress ? null : attempt.score,
+          defaultNegativeMarks: Number(version?.defaultNegativeMarks ?? 0),
+          strictProctoringEnabled: Boolean(version?.strictProctoringEnabled),
+          maxTabSwitches: version?.maxTabSwitches ?? null,
+          tabSwitchCount: Number(attempt.tabSwitchCount ?? 0),
+          fullscreenExitCount: Number(attempt.fullscreenExitCount ?? 0),
+          integrityFlagged: Boolean(attempt.integrityFlagged),
+
+          score: isInProgress ? null : (attempt.score !== null && attempt.score !== undefined ? Number(attempt.score) : null),
+          negativeMarksDeducted: isInProgress
+            ? null
+            : (attempt.negativeMarksDeducted !== null && attempt.negativeMarksDeducted !== undefined
+                ? Number(attempt.negativeMarksDeducted)
+                : 0),
           correctAnswers: isInProgress
             ? null
             : attempt.correctAnswers,
@@ -2543,15 +2688,16 @@ export class QuizService {
           );
 
         // 4. Calculate total marks
-        const totalMarks: number =
+        const totalMarks: number = this.roundTwo(
           questions.reduce(
             (
               total: number,
               question: Question,
             ): number =>
-              total + (question.marks || 0),
+              total + (Number(question.marks) || 0),
             0,
-          );
+          ),
+        );
 
         // 5. Load answers and selected options for post-finalization review
         const answers = await manager.find(Answer, {
@@ -2619,8 +2765,15 @@ export class QuizService {
               isCorrect = sameLength && allSelectedAreCorrect;
             }
 
-            const marks = question.marks || 0;
-            const marksAwarded = isCorrect ? marks : 0;
+            const marks = Number(question.marks ?? 0);
+            const negativeMarks = Math.max(0, Number(question.negativeMarks ?? 0));
+            const marksAwarded = isUnanswered
+              ? 0
+              : isCorrect
+                ? marks
+                : negativeMarks > 0
+                  ? -negativeMarks
+                  : 0;
 
             const reviewOptions: AttemptReviewOptionDto[] = qOpts.map((opt) => ({
               id: opt.id,
@@ -2635,6 +2788,7 @@ export class QuizService {
               questionType: question.questionType,
               order: question.order,
               marks,
+              negativeMarks,
               marksAwarded,
               isCorrect,
               isUnanswered,
@@ -2650,6 +2804,13 @@ export class QuizService {
           version,
         );
 
+        const computedNegativeDeducted = this.roundTwo(
+          questionReviews.reduce(
+            (sum, q) => sum + (q.marksAwarded < 0 ? Math.abs(q.marksAwarded) : 0),
+            0,
+          ),
+        );
+
         // 6. Return the finalized result with authorized question review
         return {
           attemptId: attempt.id,
@@ -2659,7 +2820,11 @@ export class QuizService {
           quizTitle: quiz?.title,
           quizVersion: version?.version,
           status: attempt.status,
-          score: attempt.score,
+          score: attempt.score !== null && attempt.score !== undefined ? Number(attempt.score) : null,
+          negativeMarksDeducted:
+            attempt.negativeMarksDeducted !== null && attempt.negativeMarksDeducted !== undefined
+              ? Number(attempt.negativeMarksDeducted)
+              : computedNegativeDeducted,
           totalMarks,
           totalScore: totalMarks,
           correctAnswers:
@@ -2672,6 +2837,9 @@ export class QuizService {
             attempt.percentage !== null && attempt.percentage !== undefined
               ? Number(attempt.percentage)
               : null,
+          tabSwitchCount: Number(attempt.tabSwitchCount ?? 0),
+          fullscreenExitCount: Number(attempt.fullscreenExitCount ?? 0),
+          integrityFlagged: Boolean(attempt.integrityFlagged),
           startedAt:
             attempt.startedAt,
           submittedAt:
@@ -3009,7 +3177,8 @@ export class QuizService {
           questionType:
             question.questionType,
           order: question.order,
-          marks: question.marks,
+          marks: Number(question.marks ?? 0),
+          negativeMarks: Number(question.negativeMarks ?? 0),
           options: optionResponses,
         });
       }
@@ -3019,6 +3188,11 @@ export class QuizService {
         version: version.version,
         status: version.status,
         timeLimitSeconds: version.timeLimitSeconds,
+        defaultNegativeMarks: Number(version.defaultNegativeMarks ?? 0),
+        shuffleQuestions: Boolean(version.shuffleQuestions),
+        shuffleOptions: Boolean(version.shuffleOptions),
+        strictProctoringEnabled: Boolean(version.strictProctoringEnabled),
+        maxTabSwitches: version.maxTabSwitches ?? null,
         publishedAt: version.publishedAt,
         createdAt: version.createdAt,
         updatedAt: version.updatedAt,
@@ -3377,14 +3551,14 @@ export class QuizService {
         questionType:
           question.questionType,
         order: question.order,
-        marks: question.marks,
+        marks: Number(question.marks ?? 0),
+        negativeMarks: Number(question.negativeMarks ?? 0),
         options: optionResponses,
       });
     }
 
-    const totalMarks = questionResponses.reduce(
-      (sum, q) => sum + (q.marks || 0),
-      0,
+    const totalMarks = this.roundTwo(
+      questionResponses.reduce((sum, q) => sum + (Number(q.marks) || 0), 0),
     );
 
     return {
@@ -3403,6 +3577,11 @@ export class QuizService {
 
       timeLimitSeconds:
         version.timeLimitSeconds,
+      defaultNegativeMarks: Number(version.defaultNegativeMarks ?? 0),
+      shuffleQuestions: Boolean(version.shuffleQuestions),
+      shuffleOptions: Boolean(version.shuffleOptions),
+      strictProctoringEnabled: Boolean(version.strictProctoringEnabled),
+      maxTabSwitches: version.maxTabSwitches ?? null,
 
       questions:
         questionResponses,
@@ -3694,6 +3873,7 @@ export class QuizService {
     attempt: QuizAttempt,
   ): Promise<{
     score: number;
+    negativeMarksDeducted: number;
     totalMarks: number;
     correctAnswers: number;
     wrongAnswers: number;
@@ -3821,23 +4001,25 @@ export class QuizService {
     }
 
     // 8. Calculate total marks
-    const totalMarks =
+    const totalMarks = this.roundTwo(
       questions.reduce(
         (total, question) =>
-          total + (question.marks || 0),
+          total + (Number(question.marks) || 0),
         0,
-      );
+      ),
+    );
 
     let score = 0;
+    let negativeMarksDeducted = 0;
     let correctAnswers = 0;
     let wrongAnswers = 0;
     let unanswered = 0;
 
     // 9. Evaluate every question in memory
     // Established scoring policy:
-    // - Unanswered: no Answer record OR empty selected options set (selectedSet.size === 0).
-    // - Correct: exact set equality between selected options and correct options (all-or-nothing, no partial credit).
-    // - Wrong: non-empty selection that does not match the correct options set exactly.
+    // - Unanswered: no Answer record OR empty selected options set (selectedSet.size === 0) -> 0 marks.
+    // - Correct: exact set equality between selected options and correct options (all-or-nothing) -> +marks.
+    // - Wrong: non-empty selection that does not match exact correct set -> -negativeMarks (defaults to 0).
     for (const question of questions) {
       const answer = answerMap.get(
         question.id,
@@ -3876,16 +4058,26 @@ export class QuizService {
             correctSet.has(optionId),
         );
 
+      const qMarks = Number(question.marks ?? 0);
+      const qNegMarks = Math.max(0, Number(question.negativeMarks ?? 0));
+
       if (
         sameLength &&
         sameOptions
       ) {
         correctAnswers++;
-        score += (question.marks || 0);
+        score += qMarks;
       } else {
         wrongAnswers++;
+        if (qNegMarks > 0) {
+          score -= qNegMarks;
+          negativeMarksDeducted += qNegMarks;
+        }
       }
     }
+
+    score = this.roundTwo(score);
+    negativeMarksDeducted = this.roundTwo(negativeMarksDeducted);
 
     // Percentage calculation: (score / totalMarks) * 100 rounded to 2 decimal places.
     // When totalMarks === 0 (zero possible marks), percentage safely evaluates to 0.
@@ -3901,6 +4093,7 @@ export class QuizService {
 
     return {
       score,
+      negativeMarksDeducted,
       totalMarks,
       correctAnswers,
       wrongAnswers,
@@ -4202,8 +4395,40 @@ export class QuizService {
         percentage: Number(a.percentage ?? 0),
         durationSeconds: dur,
         submittedAt: a.submittedAt ? a.submittedAt.toISOString() : new Date().toISOString(),
+        tabSwitchCount: Number(a.tabSwitchCount ?? 0),
+        fullscreenExitCount: Number(a.fullscreenExitCount ?? 0),
+        integrityFlagged: Boolean(a.integrityFlagged),
       };
     });
+
+    const flaggedAttemptsCount = targetAttempts.filter((a) => Boolean(a.integrityFlagged)).length;
+    const totalTabSwitches = targetAttempts.reduce(
+      (sum, a) => sum + Number(a.tabSwitchCount ?? 0),
+      0,
+    );
+
+    const integritySummary: AttemptIntegritySummaryDto[] = [...targetAttempts]
+      .sort((a, b) => {
+        if (Boolean(b.integrityFlagged) !== Boolean(a.integrityFlagged)) {
+          return Number(Boolean(b.integrityFlagged)) - Number(Boolean(a.integrityFlagged));
+        }
+        return Number(b.tabSwitchCount ?? 0) - Number(a.tabSwitchCount ?? 0);
+      })
+      .slice(0, 50)
+      .map((a) => ({
+        attemptId: a.id,
+        userId: a.userId,
+        username: a.user?.username ?? (a.user?.email ? a.user.email.split('@')[0] : 'Learner'),
+        email: a.user?.email ? maskEmail(a.user.email) : '',
+        status: a.status,
+        score: a.score !== null && a.score !== undefined ? Number(a.score) : null,
+        totalMarks,
+        percentage: a.percentage !== null && a.percentage !== undefined ? Number(a.percentage) : null,
+        tabSwitchCount: Number(a.tabSwitchCount ?? 0),
+        fullscreenExitCount: Number(a.fullscreenExitCount ?? 0),
+        integrityFlagged: Boolean(a.integrityFlagged),
+        submittedAt: a.submittedAt ? a.submittedAt.toISOString() : null,
+      }));
 
     // Question analytics & option selection breakdown
     const completedAttemptIds = completedAttemptsList.map((a) => a.id);
@@ -4406,11 +4631,167 @@ export class QuizService {
         totalWrongAnswers,
         totalUnanswered,
         publishedVersionsCount,
+        flaggedAttemptsCount,
+        totalTabSwitches,
       },
       questionTypeBreakdown,
       scoreDistribution,
       topScorers,
+      integritySummary,
       questionAnalytics,
     };
+  }
+
+  async recordIntegrityEvent(
+    attemptId: string,
+    dto: RecordIntegrityEventDto,
+    userOrUserId: AuthenticatedUser | string,
+  ): Promise<RecordIntegrityEventResponseDto> {
+    const { userId } = this.resolveUserPrincipal(userOrUserId);
+
+    return this.dataSource.transaction(async (manager) => {
+      let attempt = await manager.findOne(QuizAttempt, {
+        where: { id: attemptId },
+        lock: { mode: 'pessimistic_write' },
+      });
+
+      if (!attempt) {
+        throw new NotFoundException('Attempt not found');
+      }
+
+      if (!userId || attempt.userId !== userId) {
+        throw new ForbiddenException(
+          'You do not have permission to log integrity events for this attempt',
+        );
+      }
+
+      const version = await manager.findOne(QuizVersion, {
+        where: { id: attempt.quizVersionId, quizId: attempt.quizId },
+      });
+
+      if (attempt.status !== AttemptStatus.IN_PROGRESS) {
+        return {
+          attemptId: attempt.id,
+          status: attempt.status,
+          tabSwitchCount: Number(attempt.tabSwitchCount ?? 0),
+          fullscreenExitCount: Number(attempt.fullscreenExitCount ?? 0),
+          integrityFlagged: Boolean(attempt.integrityFlagged),
+          maxTabSwitches: version?.maxTabSwitches ?? null,
+          autoSubmitted: false,
+        };
+      }
+
+      if (this.isAttemptDeadlineReached(attempt)) {
+        attempt = await this.expireAttemptInTransaction(manager, attempt, true);
+        return {
+          attemptId: attempt.id,
+          status: attempt.status,
+          tabSwitchCount: Number(attempt.tabSwitchCount ?? 0),
+          fullscreenExitCount: Number(attempt.fullscreenExitCount ?? 0),
+          integrityFlagged: Boolean(attempt.integrityFlagged),
+          maxTabSwitches: version?.maxTabSwitches ?? null,
+          autoSubmitted: false,
+        };
+      }
+
+      const eventRepo = manager.getRepository(AttemptIntegrityEvent);
+      const event = eventRepo.create({
+        attemptId: attempt.id,
+        eventType: dto.eventType,
+        metadata: dto.metadata ?? null,
+        occurredAt: dto.occurredAt ? new Date(dto.occurredAt) : new Date(),
+      });
+      await eventRepo.save(event);
+
+      if (
+        dto.eventType === IntegrityEventType.TAB_HIDDEN ||
+        dto.eventType === IntegrityEventType.WINDOW_BLUR
+      ) {
+        attempt.tabSwitchCount = Number(attempt.tabSwitchCount ?? 0) + 1;
+        attempt.integrityFlagged = true;
+      } else if (dto.eventType === IntegrityEventType.FULLSCREEN_EXIT) {
+        attempt.fullscreenExitCount = Number(attempt.fullscreenExitCount ?? 0) + 1;
+        attempt.integrityFlagged = true;
+      } else if (
+        dto.eventType === IntegrityEventType.COPY_ATTEMPT ||
+        dto.eventType === IntegrityEventType.PASTE_ATTEMPT
+      ) {
+        attempt.integrityFlagged = true;
+      }
+
+      let autoSubmitted = false;
+      const maxSwitches = version?.maxTabSwitches ?? null;
+
+      if (
+        version?.strictProctoringEnabled &&
+        maxSwitches !== null &&
+        maxSwitches > 0 &&
+        attempt.tabSwitchCount >= maxSwitches
+      ) {
+        const result = await this.calculateAttemptScore(manager, attempt);
+        attempt.status = AttemptStatus.SUBMITTED;
+        attempt.submittedAt = new Date();
+        attempt.score = result.score;
+        attempt.negativeMarksDeducted = result.negativeMarksDeducted;
+        attempt.correctAnswers = result.correctAnswers;
+        attempt.wrongAnswers = result.wrongAnswers;
+        attempt.unanswered = result.unanswered;
+        attempt.percentage = result.percentage;
+        autoSubmitted = true;
+      }
+
+      const savedAttempt = await manager.save(QuizAttempt, attempt);
+
+      return {
+        attemptId: savedAttempt.id,
+        status: savedAttempt.status,
+        tabSwitchCount: Number(savedAttempt.tabSwitchCount ?? 0),
+        fullscreenExitCount: Number(savedAttempt.fullscreenExitCount ?? 0),
+        integrityFlagged: Boolean(savedAttempt.integrityFlagged),
+        maxTabSwitches: maxSwitches,
+        autoSubmitted,
+      };
+    });
+  }
+
+  async getAttemptIntegrityEvents(
+    attemptId: string,
+    userOrUserId: AuthenticatedUser | string,
+  ): Promise<IntegrityEventItemDto[]> {
+    const { userId, role } = this.resolveUserPrincipal(userOrUserId);
+
+    const attempt = await this.quizAttemptRepository.findOne({
+      where: { id: attemptId },
+    });
+
+    if (!attempt) {
+      throw new NotFoundException('Attempt not found');
+    }
+
+    const quiz = await this.quizRepository.findOne({
+      where: { id: attempt.quizId },
+    });
+
+    const isOwner = Boolean(userId && attempt.userId === userId);
+    const isAdmin = role === UserRole.ADMIN;
+    const isCreator = Boolean(quiz && userId && quiz.creatorId === userId);
+
+    if (!isOwner && !isAdmin && !isCreator) {
+      throw new ForbiddenException(
+        'You do not have permission to view integrity events for this attempt',
+      );
+    }
+
+    const events = await this.dataSource.getRepository(AttemptIntegrityEvent).find({
+      where: { attemptId: attempt.id },
+      order: { occurredAt: 'ASC' },
+    });
+
+    return events.map((ev) => ({
+      id: ev.id,
+      eventType: ev.eventType,
+      metadata: ev.metadata ?? null,
+      occurredAt: ev.occurredAt,
+    }));
   }
 }

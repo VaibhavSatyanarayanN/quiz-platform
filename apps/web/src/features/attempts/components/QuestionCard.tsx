@@ -5,6 +5,7 @@ import type {
 } from '../types/attempt.types.ts';
 import { QuestionType } from '../../quizzes/types/quiz.types.ts';
 import { sanitizeLearnerQuestion } from '../utils/attempt-persistence.ts';
+import { MathText } from '../../../components/ui/MathText/MathText.tsx';
 
 export interface QuestionCardProps {
   question: AttemptQuestionResponse;
@@ -100,8 +101,13 @@ export function QuestionCard({
             {getTypeLabel(safeQuestion.questionType)}
           </span>
           <span className="badge badge-primary badge-sm">
-            {safeQuestion.marks} mark{safeQuestion.marks > 1 ? 's' : ''}
+            +{safeQuestion.marks} mark{safeQuestion.marks !== 1 ? 's' : ''}
           </span>
+          {safeQuestion.negativeMarks !== undefined && safeQuestion.negativeMarks > 0 && (
+            <span className="badge badge-danger badge-sm">
+              -{safeQuestion.negativeMarks} wrong
+            </span>
+          )}
         </div>
 
         <div
@@ -150,7 +156,7 @@ export function QuestionCard({
           id={`question-${safeQuestion.id}-title`}
           style={{ fontSize: 'inherit', fontWeight: 'inherit', margin: 0 }}
         >
-          {safeQuestion.text}
+          <MathText text={safeQuestion.text} />
         </h2>
       </div>
 
@@ -265,7 +271,9 @@ export function QuestionCard({
               </div>
 
               <div className="option-content">
-                <span className="option-text">{option.text}</span>
+                <span className="option-text">
+                  <MathText text={option.text} />
+                </span>
               </div>
 
               <div className="option-key-hint" aria-hidden="true">

@@ -6,6 +6,8 @@ import type {
 import { QuestionType } from '../types/quiz.types';
 import { Badge } from '@/components/ui/Badge/Badge';
 import { Button } from '@/components/ui/Button/Button';
+import { MathText } from '@/components/ui/MathText/MathText';
+import { MathSnippetBar } from '@/components/ui/MathText/MathSnippetBar';
 import styles from './QuestionEditor.module.css';
 
 interface QuestionEditorProps {
@@ -14,6 +16,7 @@ interface QuestionEditorProps {
   onSave?: () => void;
   isSaving?: boolean;
   disabled?: boolean;
+  defaultNegativeMarks?: number;
 }
 
 export function QuestionEditor({
@@ -22,6 +25,7 @@ export function QuestionEditor({
   onSave,
   isSaving = false,
   disabled = false,
+  defaultNegativeMarks = 0,
 }: QuestionEditorProps) {
   const [collapsedMap, setCollapsedMap] = useState<Record<number, boolean>>({});
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
@@ -89,6 +93,7 @@ export function QuestionEditor({
       text: '',
       questionType: type,
       marks: 1,
+      negativeMarks: defaultNegativeMarks,
       options: defaultOptions,
     };
     onChange([...questions, newQuestion]);
@@ -100,6 +105,7 @@ export function QuestionEditor({
       text: q.text ? `${q.text} (Copy)` : '',
       questionType: q.questionType,
       marks: q.marks,
+      negativeMarks: q.negativeMarks ?? defaultNegativeMarks,
       options: q.options.map((opt) => ({
         text: opt.text,
         isCorrect: opt.isCorrect,
@@ -537,11 +543,46 @@ export function QuestionEditor({
                         onChange={(e) =>
                           handleQuestionChange(qIdx, 'text', e.target.value)
                         }
-                        placeholder="Type your question prompt here..."
+                        placeholder="Type your question prompt here... Wrap math in $...$ (e.g., $\\frac{a}{b}$)"
                         required
                         disabled={disabled}
                         className={styles.promptTextarea}
                       />
+                      <MathSnippetBar
+                        disabled={disabled}
+                        onInsert={(snippet) =>
+                          handleQuestionChange(
+                            qIdx,
+                            'text',
+                            question.text ? `${question.text} ${snippet}` : snippet,
+                          )
+                        }
+                      />
+                      {question.text.includes('$') && (
+                        <div
+                          style={{
+                            marginTop: '8px',
+                            padding: '10px 12px',
+                            borderRadius: '6px',
+                            border: '1px solid var(--color-border)',
+                            background: 'var(--color-bg-subtle)',
+                            fontSize: '0.875rem',
+                          }}
+                        >
+                          <div
+                            style={{
+                              fontSize: '0.7rem',
+                              fontWeight: 700,
+                              color: 'var(--color-text-muted)',
+                              textTransform: 'uppercase',
+                              marginBottom: '4px',
+                            }}
+                          >
+                            Live Math Preview
+                          </div>
+                          <MathText text={question.text} />
+                        </div>
+                      )}
                     </div>
 
                     {/* Metadata Controls Grid */}
@@ -567,19 +608,43 @@ export function QuestionEditor({
 
                       <div className={styles.fieldGroup}>
                         <label htmlFor={`marks-${qIdx}`} className={styles.fieldLabel}>
-                          Marks (1–100)
+                          Marks (+ Correct)
                         </label>
                         <input
                           id={`marks-${qIdx}`}
                           type="number"
-                          min={1}
+                          min={0.25}
                           max={100}
+                          step={0.25}
                           value={question.marks}
                           onChange={(e) =>
                             handleQuestionChange(
                               qIdx,
                               'marks',
-                              Math.max(1, Number(e.target.value) || 1),
+                              Math.max(0.25, Number(e.target.value) || 1),
+                            )
+                          }
+                          disabled={disabled}
+                          className={styles.numberInput}
+                        />
+                      </div>
+
+                      <div className={styles.fieldGroup}>
+                        <label htmlFor={`neg-marks-${qIdx}`} className={styles.fieldLabel}>
+                          Negative Marks (- Wrong)
+                        </label>
+                        <input
+                          id={`neg-marks-${qIdx}`}
+                          type="number"
+                          min={0}
+                          max={100}
+                          step={0.25}
+                          value={question.negativeMarks ?? 0}
+                          onChange={(e) =>
+                            handleQuestionChange(
+                              qIdx,
+                              'negativeMarks',
+                              Math.max(0, Number(e.target.value) || 0),
                             )
                           }
                           disabled={disabled}

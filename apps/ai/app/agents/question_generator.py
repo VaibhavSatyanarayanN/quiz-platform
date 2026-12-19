@@ -85,6 +85,25 @@ EXPLANATIONS
 Every question must include an explanation that clarifies why its answer
 is correct. Do not include contradictory answers or misleading distractors.
 
+MATHEMATICS, PHYSICS & CHEMISTRY FORMATTING
+When a question, option, or explanation contains mathematical equations,
+chemical formulas, fractions, roots, exponents, or Greek symbols, wrap
+inline expressions in single dollar signs ($...$) and standalone display
+equations in double dollar signs ($$...$$) using standard KaTeX-compatible
+LaTeX (for example, $x^2 + 2x + 1 = 0$, $\frac{a}{b}$, $\text{H}_2\text{O}$).
+
+LANGUAGE & REGIONAL SCRIPT RULES
+Write all question_text, option texts, and explanations strictly in the
+requested language:
+- For Hindi or Marathi: use natural, grammatically accurate Devanagari script.
+- For Tamil, Telugu, Bengali, Gujarati, or Kannada: use natural native script.
+- For Hinglish: write natural conversational Hindi in Roman script with
+  standard English technical/scientific terminology.
+- ALWAYS keep JSON field names, option_id values ("A", "B", "C", "D"),
+  question_type, difficulty, cognitive_level, and true_false correct_answer
+  ("true" / "false") in English as required by the schema. Keep LaTeX math
+  expressions standard inside $...$.
+
 SOURCE REFERENCES
 For document and reference_url modes, each question MUST include source_evidence:
 a list containing an exact, verbatim excerpt (5 to 30 contiguous words) copied

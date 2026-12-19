@@ -50,6 +50,8 @@ export interface QuizAnalyticsSummary {
   totalWrongAnswers: number;
   totalUnanswered: number;
   publishedVersionsCount: number;
+  flaggedAttemptsCount?: number;
+  totalTabSwitches?: number;
 }
 
 export interface ScoreBucket {
@@ -75,6 +77,24 @@ export interface TopScorer {
   percentage: number;
   durationSeconds: number;
   submittedAt: string;
+  tabSwitchCount?: number;
+  fullscreenExitCount?: number;
+  integrityFlagged?: boolean;
+}
+
+export interface AttemptIntegritySummary {
+  attemptId: string;
+  userId: string;
+  username: string;
+  email: string;
+  status: string;
+  score: number | null;
+  totalMarks: number;
+  percentage: number | null;
+  tabSwitchCount: number;
+  fullscreenExitCount: number;
+  integrityFlagged: boolean;
+  submittedAt: string | null;
 }
 
 export interface OptionDistribution {
@@ -115,6 +135,7 @@ export interface QuizAnalyticsResponse {
   questionTypeBreakdown?: Record<string, QuestionTypePerformance>;
   scoreDistribution: ScoreDistribution;
   topScorers: TopScorer[];
+  integritySummary?: AttemptIntegritySummary[];
   questionAnalytics: QuestionAnalytics[];
 }
 

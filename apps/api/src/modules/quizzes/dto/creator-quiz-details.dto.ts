@@ -3,42 +3,48 @@ import { QuizVersionStatus } from '../enums/quiz-version-status.enum.js';
 import { QuestionType } from '../enums/question-type.enum.js';
 
 export class CreatorOptionResponseDto {
-    id: string;
-    text: string;
-    isCorrect: boolean;
-    order: number;
+  id: string;
+  text: string;
+  isCorrect: boolean;
+  order: number;
 }
 
 export class CreatorQuestionResponseDto {
-    id: string;
-    text: string;
-    questionType: QuestionType;
-    order: number;
-    marks: number;
-    options: CreatorOptionResponseDto[];
+  id: string;
+  text: string;
+  questionType: QuestionType;
+  order: number;
+  marks: number;
+  negativeMarks?: number;
+  options: CreatorOptionResponseDto[];
 }
 
 export class CreatorQuizVersionResponseDto {
-    id: string;
-    version: number;
-    status: QuizVersionStatus;
-    timeLimitSeconds: number | null;
-    publishedAt: Date | null;
-    createdAt: Date;
-    updatedAt: Date;
+  id: string;
+  version: number;
+  status: QuizVersionStatus;
+  timeLimitSeconds: number | null;
+  defaultNegativeMarks?: number;
+  shuffleQuestions?: boolean;
+  shuffleOptions?: boolean;
+  strictProctoringEnabled?: boolean;
+  maxTabSwitches?: number | null;
+  publishedAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
 
-    questions: CreatorQuestionResponseDto[];
+  questions: CreatorQuestionResponseDto[];
 }
 
 export class CreatorQuizDetailsResponseDto {
-    id: string;
-    title: string;
-    description: string | null;
-    status: QuizStatus;
-    creatorId: string;
+  id: string;
+  title: string;
+  description: string | null;
+  status: QuizStatus;
+  creatorId: string;
 
-    createdAt: Date;
-    updatedAt: Date;
+  createdAt: Date;
+  updatedAt: Date;
 
-    versions: CreatorQuizVersionResponseDto[];
+  versions: CreatorQuizVersionResponseDto[];
 }

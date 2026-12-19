@@ -13,6 +13,7 @@ export class TakerQuestionResponseDto {
   questionType: QuestionType;
   order: number;
   marks: number;
+  negativeMarks?: number;
   options: TakerOptionResponseDto[];
 }
 
@@ -31,6 +32,11 @@ export class TakerQuizVersionResponseDto {
   totalMarks: number;
 
   timeLimitSeconds: number | null;
+  defaultNegativeMarks?: number;
+  shuffleQuestions?: boolean;
+  shuffleOptions?: boolean;
+  strictProctoringEnabled?: boolean;
+  maxTabSwitches?: number | null;
 
   questions: TakerQuestionResponseDto[];
 }

@@ -14,6 +14,7 @@ export class AttemptQuestionReviewDto {
   questionType: QuestionType;
   order: number;
   marks: number;
+  negativeMarks?: number;
   marksAwarded: number;
   isCorrect: boolean;
   isUnanswered: boolean;
@@ -32,6 +33,7 @@ export class AttemptResultResponseDto {
   status: AttemptStatus;
 
   score: number | null;
+  negativeMarksDeducted?: number | null;
   totalMarks: number;
   totalScore?: number;
 
@@ -40,6 +42,10 @@ export class AttemptResultResponseDto {
   unanswered: number | null;
 
   percentage: number | null;
+
+  tabSwitchCount?: number;
+  fullscreenExitCount?: number;
+  integrityFlagged?: boolean;
 
   startedAt: Date;
   submittedAt: Date | null;

@@ -26,6 +26,7 @@ import { Card, CardBody } from '@/components/ui/Card/Card';
 import { Badge } from '@/components/ui/Badge/Badge';
 import { Button } from '@/components/ui/Button/Button';
 import { Alert } from '@/components/feedback/Alert';
+import { MathText } from '@/components/ui/MathText/MathText';
 
 export default function AiGenerationReviewPage() {
   const { quizId, generationId } = useParams<{ quizId: string; generationId: string }>();
@@ -848,6 +849,30 @@ export default function AiGenerationReviewPage() {
                         fontFamily: 'inherit',
                       }}
                     />
+                    {question.text.includes('$') && (
+                      <div
+                        style={{
+                          padding: '10px 12px',
+                          borderRadius: '6px',
+                          border: '1px solid var(--color-border, #e2e8f0)',
+                          background: 'var(--color-bg-subtle, #f8fafc)',
+                          fontSize: '0.9rem',
+                        }}
+                      >
+                        <div
+                          style={{
+                            fontSize: '0.7rem',
+                            fontWeight: 700,
+                            color: 'var(--color-text-muted)',
+                            textTransform: 'uppercase',
+                            marginBottom: '4px',
+                          }}
+                        >
+                          Rendered Math Preview
+                        </div>
+                        <MathText text={question.text} />
+                      </div>
+                    )}
                   </div>
 
                   {/* Question Metadata Controls: Type, Marks, Difficulty */}

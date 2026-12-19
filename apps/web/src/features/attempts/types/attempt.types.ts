@@ -8,6 +8,34 @@ export const AttemptStatus = {
 
 export type AttemptStatus = (typeof AttemptStatus)[keyof typeof AttemptStatus];
 
+export const IntegrityEventType = {
+  TAB_HIDDEN: 'tab_hidden',
+  WINDOW_BLUR: 'window_blur',
+  FULLSCREEN_EXIT: 'fullscreen_exit',
+  COPY_ATTEMPT: 'copy_attempt',
+  PASTE_ATTEMPT: 'paste_attempt',
+  CONTEXT_MENU: 'context_menu',
+} as const;
+
+export type IntegrityEventType =
+  (typeof IntegrityEventType)[keyof typeof IntegrityEventType];
+
+export interface RecordIntegrityEventRequest {
+  eventType: IntegrityEventType;
+  metadata?: Record<string, unknown>;
+  occurredAt?: string;
+}
+
+export interface RecordIntegrityEventResponse {
+  attemptId: string;
+  status: AttemptStatus;
+  tabSwitchCount: number;
+  fullscreenExitCount: number;
+  integrityFlagged: boolean;
+  maxTabSwitches: number | null;
+  autoSubmitted: boolean;
+}
+
 export type QuestionSaveStatus = 'idle' | 'saving' | 'saved' | 'error';
 
 export interface QuestionPersistenceState {
@@ -44,6 +72,7 @@ export interface AttemptQuestionResponse {
   questionType: QuestionType;
   order: number;
   marks: number;
+  negativeMarks?: number;
   options: AttemptOptionResponse[];
   selectedOptionIds: string[];
   isAnswered?: boolean;
@@ -81,7 +110,14 @@ export interface AttemptResponse {
   answeredQuestions?: number;
   unansweredQuestions?: number;
   totalMarks?: number;
+  defaultNegativeMarks?: number;
+  strictProctoringEnabled?: boolean;
+  maxTabSwitches?: number | null;
+  tabSwitchCount?: number;
+  fullscreenExitCount?: number;
+  integrityFlagged?: boolean;
   score: number | null;
+  negativeMarksDeducted?: number | null;
   correctAnswers: number | null;
   wrongAnswers: number | null;
   unanswered: number | null;
@@ -102,6 +138,7 @@ export interface AttemptQuestionReview {
   questionType: QuestionType;
   order: number;
   marks: number;
+  negativeMarks?: number;
   marksAwarded: number;
   isCorrect: boolean;
   isUnanswered: boolean;
@@ -118,6 +155,7 @@ export interface AttemptResultResponse {
   quizVersion?: number;
   status: AttemptStatus;
   score: number | null;
+  negativeMarksDeducted?: number | null;
   totalMarks: number;
   totalScore?: number;
   correctAnswers: number | null;
@@ -127,6 +165,9 @@ export interface AttemptResultResponse {
   unanswered: number | null;
   unansweredCount?: number;
   percentage: number | null;
+  tabSwitchCount?: number;
+  fullscreenExitCount?: number;
+  integrityFlagged?: boolean;
   startedAt: string;
   expiresAt?: string | null;
   submittedAt: string | null;

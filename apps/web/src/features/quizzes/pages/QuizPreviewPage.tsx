@@ -302,6 +302,18 @@ export default function QuizPreviewPage() {
               </svg>
               {formatDurationSeconds(quizVersion.timeLimitSeconds)}
             </span>
+            {quizVersion.defaultNegativeMarks !== undefined && quizVersion.defaultNegativeMarks > 0 && (
+              <span className={styles.versionChip}>
+                -{quizVersion.defaultNegativeMarks} Negative Marking
+              </span>
+            )}
+            {quizVersion.strictProctoringEnabled && (
+              <span className={styles.versionChip}>
+                {quizVersion.maxTabSwitches
+                  ? `Proctored (Max ${quizVersion.maxTabSwitches} Tab Switches)`
+                  : 'Proctored Session'}
+              </span>
+            )}
           </div>
 
           <h1 className={styles.assessmentTitle}>{displayTitle}</h1>

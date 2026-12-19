@@ -18,6 +18,7 @@ import { LoadingSpinner } from '@/components/feedback/LoadingSpinner';
 import { Button } from '@/components/ui/Button/Button';
 import { Input } from '@/components/ui/Input/Input';
 import { Alert } from '@/components/feedback/Alert';
+import { MathText } from '@/components/ui/MathText/MathText';
 import {
   QuizVersionStatus,
   QuestionType,
@@ -58,6 +59,11 @@ export default function CreatorQuizDetailPage() {
 
   const [isEditingVersionSettings, setIsEditingVersionSettings] = useState(false);
   const [versionTimeLimitMinutes, setVersionTimeLimitMinutes] = useState('');
+  const [versionDefaultNegativeMarks, setVersionDefaultNegativeMarks] = useState('0');
+  const [versionShuffleQuestions, setVersionShuffleQuestions] = useState(false);
+  const [versionShuffleOptions, setVersionShuffleOptions] = useState(false);
+  const [versionStrictProctoring, setVersionStrictProctoring] = useState(false);
+  const [versionMaxTabSwitches, setVersionMaxTabSwitches] = useState('');
   const [copiedLink, setCopiedLink] = useState(false);
 
   const [searchParams] = useSearchParams();
@@ -68,6 +74,7 @@ export default function CreatorQuizDetailPage() {
   const [aiTopic, setAiTopic] = useState('');
   const [aiCount, setAiCount] = useState(5);
   const [aiDifficulty, setAiDifficulty] = useState<DifficultyLevel>(DifficultyLevel.MEDIUM);
+  const [aiLanguage, setAiLanguage] = useState('en');
   const [aiPdfFile, setAiPdfFile] = useState<File | null>(null);
 
   const [actionError, setActionError] = useState<string | null>(null);
@@ -106,6 +113,7 @@ export default function CreatorQuizDetailPage() {
       text: q.text,
       questionType: q.questionType,
       marks: q.marks,
+      negativeMarks: q.negativeMarks ?? 0,
       options: q.options.map((opt) => ({
         id: opt.id,
         text: opt.text,
@@ -130,8 +138,8 @@ export default function CreatorQuizDetailPage() {
       if (!q.text.trim()) {
         issues.push(`Question ${num} prompt is empty.`);
       }
-      if (q.marks < 1) {
-        issues.push(`Question ${num} marks must be at least 1.`);
+      if (q.marks < 0.25) {
+        issues.push(`Question ${num} marks must be at least 0.25.`);
       }
       if (q.questionType === QuestionType.TRUE_FALSE) {
         if (q.options.length !== 2) {
@@ -209,6 +217,17 @@ export default function CreatorQuizDetailPage() {
         ? String(Math.round(selectedVersion.timeLimitSeconds / 60))
         : '',
     );
+    setVersionDefaultNegativeMarks(
+      String(selectedVersion?.defaultNegativeMarks ?? 0),
+    );
+    setVersionShuffleQuestions(Boolean(selectedVersion?.shuffleQuestions));
+    setVersionShuffleOptions(Boolean(selectedVersion?.shuffleOptions));
+    setVersionStrictProctoring(Boolean(selectedVersion?.strictProctoringEnabled));
+    setVersionMaxTabSwitches(
+      selectedVersion?.maxTabSwitches !== null && selectedVersion?.maxTabSwitches !== undefined
+        ? String(selectedVersion.maxTabSwitches)
+        : '',
+    );
     setIsEditingVersionSettings(true);
   };
 
@@ -226,16 +245,40 @@ export default function CreatorQuizDetailPage() {
       timeLimitSeconds = Math.round(mins * 60);
     }
 
+    const parsedNeg = Number(versionDefaultNegativeMarks);
+    if (isNaN(parsedNeg) || parsedNeg < 0) {
+      setActionError('Default negative marks must be 0 or greater.');
+      return;
+    }
+
+    const trimmedMaxSwitches = versionMaxTabSwitches.trim();
+    let maxTabSwitches: number | null = null;
+    if (versionStrictProctoring && trimmedMaxSwitches) {
+      const parsedSwitches = Number(trimmedMaxSwitches);
+      if (!Number.isInteger(parsedSwitches) || parsedSwitches < 1) {
+        setActionError('Max tab switches must be a positive whole number (or leave empty for flag-only).');
+        return;
+      }
+      maxTabSwitches = parsedSwitches;
+    }
+
     updateQuizVersionMutation.mutate(
       {
         quizId,
         versionId: selectedVersionId,
-        data: { timeLimitSeconds },
+        data: {
+          timeLimitSeconds,
+          defaultNegativeMarks: parsedNeg,
+          shuffleQuestions: versionShuffleQuestions,
+          shuffleOptions: versionShuffleOptions,
+          strictProctoringEnabled: versionStrictProctoring,
+          maxTabSwitches,
+        },
       },
       {
         onSuccess: () => {
           setIsEditingVersionSettings(false);
-          setSuccessBanner('Version time limit updated successfully.');
+          setSuccessBanner('Version exam settings updated successfully.');
           setTimeout(() => setSuccessBanner(null), 3500);
         },
         onError: (err) => {
@@ -313,6 +356,7 @@ export default function CreatorQuizDetailPage() {
       text: q.text,
       questionType: q.questionType,
       marks: q.marks,
+      negativeMarks: q.negativeMarks ?? 0,
       options: q.options.map((o) => ({
         ...(isUuid(o.id) ? { id: o.id } : {}),
         text: o.text,
@@ -422,6 +466,7 @@ export default function CreatorQuizDetailPage() {
             topic: aiTopic.trim() || undefined,
             targetQuestionCount: aiCount,
             difficulty: aiDifficulty,
+            language: aiLanguage,
             questionTypes: [QuestionType.SINGLE_CHOICE, QuestionType.TRUE_FALSE],
           },
         },
@@ -454,6 +499,7 @@ export default function CreatorQuizDetailPage() {
           topic: aiTopic.trim(),
           targetQuestionCount: aiCount,
           difficulty: aiDifficulty,
+          language: aiLanguage,
           questionTypes: [QuestionType.SINGLE_CHOICE, QuestionType.TRUE_FALSE],
         },
       },
@@ -730,11 +776,28 @@ export default function CreatorQuizDetailPage() {
                 </svg>
               </div>
               <div className={styles.timingDetails}>
-                <span className={styles.timingLabel}>Attempt Time Limit</span>
+                <span className={styles.timingLabel}>Exam Rules & Integrity</span>
                 <span className={styles.timingValue}>
                   {selectedVersion.timeLimitSeconds
-                    ? `${Math.round(selectedVersion.timeLimitSeconds / 60)} minutes (${selectedVersion.timeLimitSeconds}s)`
-                    : 'Untimed (No deadline)'}
+                    ? `${Math.round(selectedVersion.timeLimitSeconds / 60)} min`
+                    : 'Untimed'}
+                  {' · '}
+                  {selectedVersion.defaultNegativeMarks && selectedVersion.defaultNegativeMarks > 0
+                    ? `-${selectedVersion.defaultNegativeMarks} negative mark`
+                    : 'No negative marking'}
+                  {selectedVersion.shuffleQuestions || selectedVersion.shuffleOptions
+                    ? ` · Shuffle ${[
+                        selectedVersion.shuffleQuestions ? 'Q' : '',
+                        selectedVersion.shuffleOptions ? 'Options' : '',
+                      ]
+                        .filter(Boolean)
+                        .join(' & ')}`
+                    : ''}
+                  {selectedVersion.strictProctoringEnabled
+                    ? selectedVersion.maxTabSwitches
+                      ? ` · Proctored (max ${selectedVersion.maxTabSwitches} tab switches)`
+                      : ' · Proctored'
+                    : ''}
                 </span>
               </div>
             </div>
@@ -756,25 +819,128 @@ export default function CreatorQuizDetailPage() {
                   <circle cx="12" cy="12" r="3" />
                   <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
                 </svg>
-                Adjust Time Limit
+                Exam Settings
               </Button>
             )}
           </div>
 
-          {/* Time Limit Edit Form */}
+          {/* Exam Settings Edit Form */}
           {isDraft && isEditingVersionSettings && (
             <div className={styles.timingEditForm}>
               <div className={styles.timingEditTitle}>
-                Configure Version {selectedVersion.version} Timing
+                Configure Version {selectedVersion.version} Exam Rules & Integrity
               </div>
-              <Input
-                label="Time Limit in Minutes (leave empty for untimed quiz)"
-                type="number"
-                min="1"
-                placeholder="e.g. 15, or leave empty"
-                value={versionTimeLimitMinutes}
-                onChange={(e) => setVersionTimeLimitMinutes(e.target.value)}
-              />
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+                <Input
+                  label="Time Limit in Minutes (empty = untimed)"
+                  type="number"
+                  min="1"
+                  placeholder="e.g. 30, or leave empty"
+                  value={versionTimeLimitMinutes}
+                  onChange={(e) => setVersionTimeLimitMinutes(e.target.value)}
+                />
+
+                <div>
+                  <Input
+                    label="Default Negative Marks per Wrong Answer"
+                    type="number"
+                    min="0"
+                    step="0.25"
+                    placeholder="0, 0.25, 0.33, 1"
+                    value={versionDefaultNegativeMarks}
+                    onChange={(e) => setVersionDefaultNegativeMarks(e.target.value)}
+                  />
+                  <div style={{ display: 'flex', gap: '6px', marginTop: '6px', flexWrap: 'wrap' }}>
+                    {[
+                      { label: 'None (0)', val: '0' },
+                      { label: '-0.25', val: '0.25' },
+                      { label: '-0.33', val: '0.33' },
+                      { label: '-1 (JEE/NEET)', val: '1' },
+                    ].map((preset) => (
+                      <button
+                        key={preset.val}
+                        type="button"
+                        onClick={() => setVersionDefaultNegativeMarks(preset.val)}
+                        style={{
+                          padding: '2px 8px',
+                          fontSize: '0.72rem',
+                          fontWeight: 600,
+                          borderRadius: '4px',
+                          border:
+                            versionDefaultNegativeMarks === preset.val
+                              ? '1px solid var(--brand-600)'
+                              : '1px solid var(--color-border)',
+                          background:
+                            versionDefaultNegativeMarks === preset.val
+                              ? 'var(--brand-50)'
+                              : 'var(--color-surface)',
+                          color:
+                            versionDefaultNegativeMarks === preset.val
+                              ? 'var(--brand-700)'
+                              : 'var(--color-text-secondary)',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {preset.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div
+                style={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  gap: '16px',
+                  marginTop: '12px',
+                  paddingTop: '12px',
+                  borderTop: '1px solid var(--color-border)',
+                }}
+              >
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontSize: '0.85rem', cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={versionShuffleQuestions}
+                    onChange={(e) => setVersionShuffleQuestions(e.target.checked)}
+                  />
+                  <span>Shuffle Question Order per Student</span>
+                </label>
+
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontSize: '0.85rem', cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={versionShuffleOptions}
+                    onChange={(e) => setVersionShuffleOptions(e.target.checked)}
+                  />
+                  <span>Shuffle Answer Options</span>
+                </label>
+
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontSize: '0.85rem', cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={versionStrictProctoring}
+                    onChange={(e) => setVersionStrictProctoring(e.target.checked)}
+                  />
+                  <span>Strict Anti-Cheat Mode (Block Copy/Paste + Fullscreen Prompt)</span>
+                </label>
+              </div>
+
+              {versionStrictProctoring && (
+                <div style={{ maxWidth: '320px', marginTop: '10px' }}>
+                  <Input
+                    label="Auto-Submit After Tab Switches (empty = flag only)"
+                    type="number"
+                    min="1"
+                    max="20"
+                    placeholder="e.g. 3"
+                    value={versionMaxTabSwitches}
+                    onChange={(e) => setVersionMaxTabSwitches(e.target.value)}
+                  />
+                </div>
+              )}
+
               <div className={styles.timingEditActions}>
                 <Button
                   variant="ghost"
@@ -789,7 +955,7 @@ export default function CreatorQuizDetailPage() {
                   onClick={handleSaveVersionSettings}
                   isLoading={updateQuizVersionMutation.isPending}
                 >
-                  Save Time Limit
+                  Save Exam Settings
                 </Button>
               </div>
             </div>
@@ -966,6 +1132,25 @@ export default function CreatorQuizDetailPage() {
                           <option value={DifficultyLevel.HARD}>Hard</option>
                         </select>
                       </div>
+
+                      <div className={styles.formField}>
+                        <label className={styles.fieldLabel}>Question Language</label>
+                        <select
+                          value={aiLanguage}
+                          onChange={(e) => setAiLanguage(e.target.value)}
+                          className={styles.fieldSelect}
+                        >
+                          <option value="en">English</option>
+                          <option value="hi">Hindi (हिन्दी)</option>
+                          <option value="hinglish">Hinglish (Roman Hindi)</option>
+                          <option value="mr">Marathi (मराठी)</option>
+                          <option value="ta">Tamil (தமிழ்)</option>
+                          <option value="te">Telugu (తెలుగు)</option>
+                          <option value="bn">Bengali (বাংলা)</option>
+                          <option value="gu">Gujarati (ગુજરાતી)</option>
+                          <option value="kn">Kannada (ಕನ್ನಡ)</option>
+                        </select>
+                      </div>
                     </div>
 
                     <div className={styles.aiDrawerActions}>
@@ -1078,6 +1263,7 @@ export default function CreatorQuizDetailPage() {
                 onChange={setDraftQuestions}
                 onSave={handleSaveQuestions}
                 isSaving={bulkSaveQuestionsMutation.isPending}
+                defaultNegativeMarks={selectedVersion.defaultNegativeMarks ?? 0}
               />
             </div>
           ) : (
@@ -1165,15 +1351,22 @@ export default function CreatorQuizDetailPage() {
                           Question {idx + 1}
                         </span>
                         <span className={`${styles.statusPill} ${styles.badgeNeutral}`}>
-                          {q.marks} {q.marks === 1 ? 'Mark' : 'Marks'}
+                          +{q.marks} {q.marks === 1 ? 'Mark' : 'Marks'}
                         </span>
+                        {q.negativeMarks !== undefined && q.negativeMarks > 0 && (
+                          <span className={`${styles.statusPill} ${styles.badgeDanger}`}>
+                            -{q.negativeMarks} Wrong
+                          </span>
+                        )}
                       </div>
                       <span className={styles.publishedQuestionType}>
                         {q.questionType.replace('_', ' ')}
                       </span>
                     </div>
 
-                    <div className={styles.publishedQuestionPrompt}>{q.text}</div>
+                    <div className={styles.publishedQuestionPrompt}>
+                      <MathText text={q.text} />
+                    </div>
 
                     <div className={styles.publishedOptionsList}>
                       {q.options.map((opt, optIdx) => {
@@ -1190,7 +1383,9 @@ export default function CreatorQuizDetailPage() {
                             >
                               {opt.isCorrect ? '✓ Correct' : letter}
                             </span>
-                            <span className={styles.optionTextSpan}>{opt.text}</span>
+                            <span className={styles.optionTextSpan}>
+                              <MathText text={opt.text} />
+                            </span>
                           </div>
                         );
                       })}
