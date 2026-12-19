@@ -1,11 +1,17 @@
 import { useState } from 'react';
-import { useParams, Link } from 'react-router';
+import { useParams, Link, useNavigate } from 'react-router';
 import {
   useAdminOrganizationDetails,
   useAdminOrganizationCreators,
   useUpdateCreatorStatus,
+  useDeleteOrganization,
+  useDeleteCreator,
 } from '../hooks/use-admin';
 import { CreateCreatorModal } from '../components/CreateCreatorModal';
+import { EditOrganizationModal } from '../components/EditOrganizationModal';
+import { EditCreatorModal } from '../components/EditCreatorModal';
+import { DeleteConfirmModal } from '../components/DeleteConfirmModal';
+import type { AdminCreatorItem } from '../types/admin.types';
 import { LoadingSpinner } from '@/components/feedback/LoadingSpinner';
 import { Card, CardBody, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card/Card';
 import { Badge } from '@/components/ui/Badge/Badge';
@@ -16,6 +22,7 @@ import { formatDate } from '@/lib/utils/formatters';
 
 export default function AdminOrganizationDetailPage() {
   const { organizationId } = useParams<{ organizationId: string }>();
+  const navigate = useNavigate();
 
   const {
     data: org,
@@ -29,8 +36,16 @@ export default function AdminOrganizationDetailPage() {
   } = useAdminOrganizationCreators(organizationId ?? '');
 
   const updateStatusMutation = useUpdateCreatorStatus();
+  const deleteOrgMutation = useDeleteOrganization();
+  const deleteCreatorMutation = useDeleteCreator();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isEditOrgModalOpen, setIsEditOrgModalOpen] = useState(false);
+  const [isDeleteOrgModalOpen, setIsDeleteOrgModalOpen] = useState(false);
+  const [deleteOrgError, setDeleteOrgError] = useState<string | null>(null);
+  const [editingCreator, setEditingCreator] = useState<AdminCreatorItem | null>(null);
+  const [deletingCreator, setDeletingCreator] = useState<AdminCreatorItem | null>(null);
+  const [deleteCreatorError, setDeleteCreatorError] = useState<string | null>(null);
   const [banner, setBanner] = useState<string | null>(null);
 
   if (isOrgLoading || isCreatorsLoading) {
@@ -88,13 +103,27 @@ export default function AdminOrganizationDetailPage() {
             </Badge>
           </div>
           <p style={{ color: 'var(--color-text-secondary)', fontSize: '0.875rem', margin: '4px 0 0 0' }}>
-            Slug: <code>{org.slug}</code> | Tenant ID: <code>{org.id}</code>
+            Tenant organization workspace and staff management
           </p>
         </div>
 
-        <Button variant="primary" onClick={() => setIsModalOpen(true)}>
-          + Add Creator
-        </Button>
+        <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+          <Button variant="outline" onClick={() => setIsEditOrgModalOpen(true)}>
+            Edit Organization
+          </Button>
+          <Button
+            variant="danger"
+            onClick={() => {
+              setDeleteOrgError(null);
+              setIsDeleteOrgModalOpen(true);
+            }}
+          >
+            Delete Organization
+          </Button>
+          <Button variant="primary" onClick={() => setIsModalOpen(true)}>
+            + Add Creator
+          </Button>
+        </div>
       </div>
 
       {banner && <Alert variant="success">{banner}</Alert>}
@@ -148,14 +177,35 @@ export default function AdminOrganizationDetailPage() {
                         {formatDate(c.createdAt)}
                       </Td>
                       <Td style={{ textAlign: 'right' }}>
-                        <Button
-                          variant={c.isActive ? 'danger' : 'outline'}
-                          size="sm"
-                          onClick={() => handleToggleStatus(c.userId, c.isActive)}
-                          isLoading={updateStatusMutation.isPending}
-                        >
-                          {c.isActive ? 'Deactivate' : 'Activate'}
-                        </Button>
+                        <div style={{ display: 'inline-flex', gap: '6px', alignItems: 'center' }}>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setEditingCreator(c)}
+                            aria-label={`Edit ${c.username}`}
+                          >
+                            Edit
+                          </Button>
+                          <Button
+                            variant={c.isActive ? 'outline' : 'outline'}
+                            size="sm"
+                            onClick={() => handleToggleStatus(c.userId, c.isActive)}
+                            isLoading={updateStatusMutation.isPending}
+                          >
+                            {c.isActive ? 'Deactivate' : 'Activate'}
+                          </Button>
+                          <Button
+                            variant="danger"
+                            size="sm"
+                            onClick={() => {
+                              setDeleteCreatorError(null);
+                              setDeletingCreator(c);
+                            }}
+                            aria-label={`Remove ${c.username}`}
+                          >
+                            Remove
+                          </Button>
+                        </div>
                       </Td>
                     </Tr>
                   ))}
@@ -167,12 +217,86 @@ export default function AdminOrganizationDetailPage() {
       </Card>
 
       {organizationId && (
-        <CreateCreatorModal
-          organizationId={organizationId}
-          organizationName={org.name}
-          isOpen={isModalOpen}
-          onClose={() => setIsModalOpen(false)}
-        />
+        <>
+          <CreateCreatorModal
+            organizationId={organizationId}
+            organizationName={org.name}
+            isOpen={isModalOpen}
+            onClose={() => setIsModalOpen(false)}
+          />
+
+          <EditOrganizationModal
+            isOpen={isEditOrgModalOpen}
+            onClose={() => setIsEditOrgModalOpen(false)}
+            organization={org}
+          />
+
+          <DeleteConfirmModal
+            isOpen={isDeleteOrgModalOpen}
+            onClose={() => {
+              setIsDeleteOrgModalOpen(false);
+              setDeleteOrgError(null);
+            }}
+            onConfirm={() => {
+              deleteOrgMutation.mutate(org.id, {
+                onSuccess: () => {
+                  setIsDeleteOrgModalOpen(false);
+                  setDeleteOrgError(null);
+                  navigate('/admin/organizations');
+                },
+                onError: (err) => {
+                  setDeleteOrgError(err instanceof Error ? err.message : 'Failed to delete organization');
+                },
+              });
+            }}
+            title="Delete Organization"
+            description={`Are you sure you want to delete "${org.name}"? This action will permanently remove all classrooms, members, and quiz assignments associated with this organization.`}
+            confirmText="Delete Organization"
+            isLoading={deleteOrgMutation.isPending}
+            error={deleteOrgError}
+          />
+
+          <EditCreatorModal
+            organizationId={organizationId}
+            creator={editingCreator}
+            isOpen={Boolean(editingCreator)}
+            onClose={() => setEditingCreator(null)}
+          />
+
+          <DeleteConfirmModal
+            isOpen={Boolean(deletingCreator)}
+            onClose={() => {
+              setDeletingCreator(null);
+              setDeleteCreatorError(null);
+            }}
+            onConfirm={() => {
+              if (deletingCreator) {
+                deleteCreatorMutation.mutate(
+                  {
+                    organizationId,
+                    userId: deletingCreator.userId,
+                  },
+                  {
+                    onSuccess: () => {
+                      setDeletingCreator(null);
+                      setDeleteCreatorError(null);
+                      setBanner(`Creator "${deletingCreator.username}" was removed from the organization.`);
+                      setTimeout(() => setBanner(null), 3500);
+                    },
+                    onError: (err) => {
+                      setDeleteCreatorError(err instanceof Error ? err.message : 'Failed to remove creator');
+                    },
+                  },
+                );
+              }
+            }}
+            title="Remove Creator"
+            description={`Are you sure you want to remove creator "${deletingCreator?.username}" from ${org.name}? They will lose access to quizzes and classrooms in this organization.`}
+            confirmText="Remove Creator"
+            isLoading={deleteCreatorMutation.isPending}
+            error={deleteCreatorError}
+          />
+        </>
       )}
     </div>
   );

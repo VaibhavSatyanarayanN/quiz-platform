@@ -60,7 +60,7 @@ export const QuizAnalyticsPage: React.FC = () => {
           <div className={styles.breadcrumbBar}>
             <button
               type="button"
-              onClick={() => navigate(`/creator/quizzes/${analytics.quizId}`)}
+              onClick={() => navigate(`/quizzes/${analytics.quizId}`)}
               className={styles.backLink}
             >
               <svg
@@ -198,15 +198,14 @@ export const QuizAnalyticsPage: React.FC = () => {
                       vs.avgPercentage >= 75
                         ? styles.badgeSuccess
                         : vs.avgPercentage >= 50
-                        ? styles.badgeWarning
-                        : styles.badgeDanger;
+                          ? styles.badgeWarning
+                          : styles.badgeDanger;
 
                     return (
                       <tr
                         key={vs.versionId}
-                        className={`${styles.versionRow} ${
-                          isSelected ? styles.versionRowActive : ''
-                        }`}
+                        className={`${styles.versionRow} ${isSelected ? styles.versionRowActive : ''
+                          }`}
                         onClick={() => setSelectedVersionId(vs.versionId)}
                       >
                         <td className={styles.tdVersionName}>
@@ -219,9 +218,8 @@ export const QuizAnalyticsPage: React.FC = () => {
                         </td>
                         <td>
                           <span
-                            className={`${styles.statusPill} ${
-                              vs.status === 'published' ? styles.badgeSuccess : styles.badgeNeutral
-                            }`}
+                            className={`${styles.statusPill} ${vs.status === 'published' ? styles.badgeSuccess : styles.badgeNeutral
+                              }`}
                           >
                             {vs.status}
                           </span>
@@ -293,8 +291,8 @@ export const QuizAnalyticsPage: React.FC = () => {
                     acc >= 75
                       ? styles.badgeSuccess
                       : acc >= 50
-                      ? styles.badgeWarning
-                      : styles.badgeDanger;
+                        ? styles.badgeWarning
+                        : styles.badgeDanger;
 
                   return (
                     <div key={typeKey} className={styles.formatCard}>

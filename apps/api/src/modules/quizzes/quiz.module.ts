@@ -9,6 +9,7 @@ import { QuizController } from './quizzes.controller.js';
 import { Question } from './entities/question.entity.js';
 import { Option } from './entities/option.entity.js';
 import { QuizAttempt } from './entities/quiz-attempt.entity.js';
+import { AttemptIntegrityEvent } from './entities/attempt-integrity-event.entity.js';
 import { Answer } from './entities/answer.entity.js';
 import { AnswerOption } from './entities/answer-option.entity.js';
 import { QuizQuestionGeneration } from './entities/quiz-question-generation.entity.js';
@@ -29,6 +30,7 @@ import { AiModule } from '../../ai/ai.module.js';
       Question,
       Option,
       QuizAttempt,
+      AttemptIntegrityEvent,
       Answer,
       AnswerOption,
       QuizQuestionGeneration,

@@ -12,6 +12,7 @@ import {
 
 import { Quiz } from './quiz.entity.js';
 import { QuizVersionStatus } from '../enums/quiz-version-status.enum.js';
+import { numericColumnTransformer } from '../../../infrastructure/database/transformers/numeric-column.transformer.js';
 
 @Index(
   'UQ_one_draft_version_per_quiz',
@@ -66,6 +67,44 @@ export class QuizVersion {
     nullable: true,
   })
   timeLimitSeconds: number | null;
+
+  @Column({
+    name: 'default_negative_marks',
+    type: 'numeric',
+    precision: 5,
+    scale: 2,
+    default: 0,
+    transformer: numericColumnTransformer,
+  })
+  defaultNegativeMarks: number;
+
+  @Column({
+    name: 'shuffle_questions',
+    type: 'boolean',
+    default: false,
+  })
+  shuffleQuestions: boolean;
+
+  @Column({
+    name: 'shuffle_options',
+    type: 'boolean',
+    default: false,
+  })
+  shuffleOptions: boolean;
+
+  @Column({
+    name: 'strict_proctoring_enabled',
+    type: 'boolean',
+    default: false,
+  })
+  strictProctoringEnabled: boolean;
+
+  @Column({
+    name: 'max_tab_switches',
+    type: 'integer',
+    nullable: true,
+  })
+  maxTabSwitches: number | null;
 
   @CreateDateColumn({
     name: 'created_at',

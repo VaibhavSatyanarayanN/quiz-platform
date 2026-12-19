@@ -1,5 +1,4 @@
 import 'reflect-metadata';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { Reflector } from '@nestjs/core';
 import type { HealthCheckService, TypeOrmHealthIndicator } from '@nestjs/terminus';
 

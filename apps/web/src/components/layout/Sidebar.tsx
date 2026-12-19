@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router';
 import { useAuth } from '@/features/auth/hooks/use-auth';
+import { InquiziaLogo } from '@/components/brand';
 import styles from './Layout.module.css';
 
 export const Sidebar: React.FC = () => {
@@ -13,18 +14,14 @@ export const Sidebar: React.FC = () => {
     <aside className={styles.sidebar}>
       {/* Brand & Studio Scope Header */}
       <div className={styles.sidebarBrand}>
-        <Link to="/dashboard" className={styles.brandLink}>
-          <div className={styles.brandMonogram} aria-hidden="true">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <polygon points="12 2 19 21 12 17 5 21 12 2" />
-            </svg>
-          </div>
-          <div className={styles.brandMeta}>
-            <span className={styles.brandTitle}>QuizPlatform</span>
-            <span className={styles.brandScope}>
-              {currentOrganization?.organizationName || 'Assessment Studio'}
-            </span>
-          </div>
+        <Link to="/dashboard" className={styles.brandLink} aria-label="Inquizia AI Dashboard">
+          <InquiziaLogo
+            size={26}
+            variant="mark"
+            showWordmark
+            showBadge
+            subtitle={currentOrganization?.organizationName || 'Assessment Studio'}
+          />
         </Link>
       </div>
 
@@ -147,6 +144,20 @@ export const Sidebar: React.FC = () => {
                 <path d="M12 14h.01" />
               </svg>
               <span>Organizations</span>
+            </Link>
+            <Link
+              to="/admin/users"
+              className={`${styles.navItem} ${
+                location.pathname.startsWith('/admin/users') ? styles.navItemActive : ''
+              }`}
+            >
+              <svg className={styles.navIcon} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+              </svg>
+              <span>Platform Users</span>
             </Link>
           </>
         )}

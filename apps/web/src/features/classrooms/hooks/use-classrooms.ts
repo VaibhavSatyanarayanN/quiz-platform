@@ -93,6 +93,51 @@ export function useCreateOrgTeacher() {
     }) => classroomsApi.createOrgTeacher(organizationId, { email, username, tempPassword }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['classrooms'] });
+      queryClient.invalidateQueries({ queryKey: ['creators'] });
+    },
+  });
+}
+
+export function useUpdateOrgMember() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      organizationId,
+      userId,
+      data,
+    }: {
+      organizationId: string;
+      userId: string;
+      data: {
+        username?: string;
+        email?: string;
+        role?: 'admin' | 'teacher' | 'student';
+        isActive?: boolean;
+        password?: string;
+      };
+    }) => classroomsApi.updateMember(organizationId, userId, data),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['organization-students', variables.organizationId] });
+      queryClient.invalidateQueries({ queryKey: ['creators', variables.organizationId] });
+      queryClient.invalidateQueries({ queryKey: ['classrooms'] });
+    },
+  });
+}
+
+export function useDeleteOrgMember() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      organizationId,
+      userId,
+    }: {
+      organizationId: string;
+      userId: string;
+    }) => classroomsApi.deleteMember(organizationId, userId),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['organization-students', variables.organizationId] });
+      queryClient.invalidateQueries({ queryKey: ['creators', variables.organizationId] });
+      queryClient.invalidateQueries({ queryKey: ['classrooms'] });
     },
   });
 }

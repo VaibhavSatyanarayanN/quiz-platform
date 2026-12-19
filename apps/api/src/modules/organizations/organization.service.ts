@@ -12,6 +12,12 @@ import { AttemptStatus } from '../quizzes/enums/attempt-status.enum.js';
 import { OrganizationAnalyticsResponseDto, TopQuizAnalyticsDto } from './dto/organization-analytics.dto.js';
 import type { AuthenticatedUser } from '../auth/types/authenticated-user.type.js';
 import { UserRole } from '../users/enums/user-role.enum.js';
+import { UserService } from '../users/user.service.js';
+import * as argon2 from 'argon2';
+import { CreateOrgStudentDto } from './dto/create-student.dto.js';
+import { CreateOrgTeacherDto } from './dto/create-teacher.dto.js';
+import { UpdateOrganizationDto } from './dto/update-organization.dto.js';
+import { UpdateMemberDto } from './dto/update-member.dto.js';
 
 function slugify(text: string): string {
   const base = text
@@ -23,11 +29,6 @@ function slugify(text: string): string {
   return base || 'org';
 }
 
-import { UserService } from '../users/user.service.js';
-import * as argon2 from 'argon2';
-import { CreateOrgStudentDto } from './dto/create-student.dto.js';
-import { CreateOrgTeacherDto } from './dto/create-teacher.dto.js';
-
 @Injectable()
 export class OrganizationService {
   constructor(
@@ -38,7 +39,7 @@ export class OrganizationService {
     private readonly memberRepository: Repository<OrganizationMember>,
 
     private readonly dataSource: DataSource,
-    private readonly userService: UserService,
+    private readonly userService?: UserService,
   ) {}
 
   async createOrganization(name: string): Promise<Organization> {
@@ -60,6 +61,85 @@ export class OrganizationService {
     });
 
     return this.organizationRepository.save(organization);
+  }
+
+  async updateOrganization(id: string, dto: UpdateOrganizationDto): Promise<Organization> {
+    const org = await this.findById(id);
+    if (!org) {
+      throw new NotFoundException('Organization not found');
+    }
+
+    if (dto.name !== undefined && dto.name.trim()) {
+      org.name = dto.name.trim();
+    }
+
+    if (dto.slug !== undefined && dto.slug.trim()) {
+      const newSlug = slugify(dto.slug.trim());
+      const existingWithSlug = await this.organizationRepository.findOne({
+        where: { slug: newSlug },
+      });
+      if (existingWithSlug && existingWithSlug.id !== id) {
+        throw new ConflictException('An organization with this slug already exists');
+      }
+      org.slug = newSlug;
+    }
+
+    if (dto.isActive !== undefined) {
+      org.isActive = dto.isActive;
+    }
+
+    return this.organizationRepository.save(org);
+  }
+
+  async deleteOrganization(id: string): Promise<{ success: boolean; message: string }> {
+    const org = await this.findById(id);
+    if (!org) {
+      throw new NotFoundException('Organization not found');
+    }
+
+    await this.dataSource.transaction(async (manager) => {
+      // 1. Remove quiz assignment recipients, then quiz assignments in or related to this organization
+      await manager.query(`
+        DELETE FROM "quiz_assignment_recipients"
+        WHERE "assignment_id" IN (
+          SELECT "id" FROM "quiz_assignments"
+          WHERE "organization_id" = $1
+             OR "classroom_id" IN (SELECT "id" FROM "classrooms" WHERE "organization_id" = $1)
+        )
+      `, [id]);
+
+      await manager.query(`
+        DELETE FROM "quiz_assignments"
+        WHERE "organization_id" = $1
+           OR "classroom_id" IN (SELECT "id" FROM "classrooms" WHERE "organization_id" = $1)
+      `, [id]);
+
+      // 2. Remove classroom students & teachers, then classrooms
+      await manager.query(`
+        DELETE FROM "classroom_students"
+        WHERE "classroom_id" IN (SELECT "id" FROM "classrooms" WHERE "organization_id" = $1)
+      `, [id]);
+
+      await manager.query(`
+        DELETE FROM "classroom_teachers"
+        WHERE "classroom_id" IN (SELECT "id" FROM "classrooms" WHERE "organization_id" = $1)
+      `, [id]);
+
+      await manager.query(`DELETE FROM "classrooms" WHERE "organization_id" = $1`, [id]);
+
+      // 3. Unlink quizzes and generations from this organization (set organization_id = null so quizzes & attempts remain intact)
+      await manager.query(`UPDATE "quizzes" SET "organization_id" = NULL WHERE "organization_id" = $1`, [id]);
+
+      await manager.query(`UPDATE "quiz_question_generations" SET "organization_id" = NULL WHERE "organization_id" = $1`, [id]);
+
+      // 4. Delete organization member records
+      await manager.query(`DELETE FROM "organization_members" WHERE "organization_id" = $1`, [id]);
+
+      // 5. Delete organization
+      await manager.query(`DELETE FROM "organizations" WHERE "id" = $1`, [id]);
+    });
+
+    return { success: true, message: `Organization ${org.name} successfully deleted.` };
   }
 
   async findById(id: string): Promise<Organization | null> {
@@ -202,18 +282,18 @@ export class OrganizationService {
         });
       }
 
-      topQuizzes.sort((a, b) => b.attemptCount - a.attemptCount || b.avgPercentage - a.avgPercentage);
+      topQuizzes.sort((a, b) => b.attemptCount - a.attemptCount);
     }
 
     return {
       organizationId: org.id,
       organizationName: org.name,
+      totalMembers,
       totalQuizzes,
       publishedQuizzes,
       totalAttempts,
       completedAttempts,
       avgPercentage,
-      totalMembers,
       topQuizzes: topQuizzes.slice(0, 5),
     };
   }
@@ -246,7 +326,6 @@ export class OrganizationService {
     return members
       .filter(
         (m) =>
-          m.isActive &&
           m.user &&
           m.user.isActive &&
           (m.role === OrganizationRole.STUDENT || m.user.role === UserRole.USER),
@@ -334,6 +413,10 @@ export class OrganizationService {
       throw new ConflictException('Password is required');
     }
 
+    if (!this.userService) {
+      throw new ConflictException('User service is unavailable');
+    }
+
     const existingUser = await this.userService.findByEmail(email);
     if (existingUser) throw new ConflictException('User email already exists');
 
@@ -385,6 +468,10 @@ export class OrganizationService {
       throw new ConflictException('Password is required');
     }
 
+    if (!this.userService) {
+      throw new ConflictException('User service is unavailable');
+    }
+
     const existingUser = await this.userService.findByEmail(email);
     if (existingUser) throw new ConflictException('User email already exists');
 
@@ -409,5 +496,156 @@ export class OrganizationService {
       role: OrganizationRole.TEACHER,
       mustChangePassword: true,
     };
+  }
+
+  async updateMember(
+    organizationId: string,
+    userId: string,
+    dto: UpdateMemberDto,
+    user: AuthenticatedUser,
+  ) {
+    const org = await this.findById(organizationId);
+    if (!org) throw new NotFoundException('Organization not found');
+
+    const isPlatformAdmin = user.platformRole === 'platform_admin' || user.role === UserRole.ADMIN;
+    if (!isPlatformAdmin) {
+      const requestingMember = await this.memberRepository.findOne({
+        where: { organizationId, userId: user.userId },
+      });
+      if (!requestingMember || requestingMember.role !== OrganizationRole.ADMIN) {
+        throw new ForbiddenException('Only organization admins can update member details');
+      }
+    }
+
+    const member = await this.memberRepository.findOne({
+      where: { organizationId, userId },
+      relations: { user: true },
+    });
+    if (!member || !member.user) {
+      throw new NotFoundException('Member not found in this organization');
+    }
+
+    const targetUser = member.user;
+
+    if (dto.username !== undefined && dto.username.trim() && this.userService) {
+      const newUsername = dto.username.trim();
+      const existing = await this.userService.findByUsername(newUsername);
+      if (existing && existing.id !== userId) {
+        throw new ConflictException('Username already taken by another user');
+      }
+      targetUser.username = newUsername;
+    }
+
+    if (dto.email !== undefined && dto.email.trim() && this.userService) {
+      const newEmail = dto.email.trim().toLowerCase();
+      const existing = await this.userService.findByEmail(newEmail);
+      if (existing && existing.id !== userId) {
+        throw new ConflictException('Email already in use by another user');
+      }
+      targetUser.email = newEmail;
+    }
+
+    if (dto.password !== undefined && dto.password.trim()) {
+      targetUser.passwordHash = await argon2.hash(dto.password.trim(), {
+        type: argon2.argon2id,
+      });
+    }
+
+    if (dto.role !== undefined) {
+      const targetRole =
+        dto.role === 'admin'
+          ? OrganizationRole.ADMIN
+          : dto.role === 'teacher'
+          ? OrganizationRole.TEACHER
+          : OrganizationRole.STUDENT;
+
+      member.role = targetRole;
+
+      if (targetRole === OrganizationRole.STUDENT) {
+        targetUser.role = UserRole.USER;
+      } else {
+        targetUser.role = UserRole.CREATOR;
+      }
+    }
+
+    if (dto.isActive !== undefined) {
+      member.isActive = dto.isActive;
+      targetUser.isActive = dto.isActive;
+    }
+
+    if (this.userService) {
+      await this.userService.save(targetUser);
+    }
+    await this.memberRepository.save(member);
+
+    return {
+      id: member.id,
+      userId: targetUser.id,
+      username: targetUser.username,
+      email: targetUser.email,
+      role: member.role,
+      isActive: targetUser.isActive,
+      updatedAt: new Date().toISOString(),
+    };
+  }
+
+  async deleteMember(
+    organizationId: string,
+    userId: string,
+    user: AuthenticatedUser,
+  ) {
+    const org = await this.findById(organizationId);
+    if (!org) throw new NotFoundException('Organization not found');
+
+    const isPlatformAdmin = user.platformRole === 'platform_admin' || user.role === UserRole.ADMIN;
+    if (!isPlatformAdmin) {
+      const requestingMember = await this.memberRepository.findOne({
+        where: { organizationId, userId: user.userId },
+      });
+      if (!requestingMember || requestingMember.role !== OrganizationRole.ADMIN) {
+        throw new ForbiddenException('Only organization admins can remove members');
+      }
+    }
+
+    if (user.userId === userId) {
+      throw new ConflictException('You cannot remove yourself from the organization');
+    }
+
+    const member = await this.memberRepository.findOne({
+      where: { organizationId, userId },
+      relations: { user: true },
+    });
+    if (!member) {
+      throw new NotFoundException('Member not found in this organization');
+    }
+
+    await this.dataSource.transaction(async (manager) => {
+      // 1. Remove classroom student enrollments
+      await manager.query(`
+        DELETE FROM "classroom_students"
+        WHERE "student_id" = $1 AND "classroom_id" IN (
+          SELECT "id" FROM "classrooms" WHERE "organization_id" = $2
+        )
+      `, [userId, organizationId]).catch(() => {});
+
+      // 2. Remove classroom teacher assignments
+      await manager.query(`
+        DELETE FROM "classroom_teachers"
+        WHERE "teacher_id" = $1 AND "classroom_id" IN (
+          SELECT "id" FROM "classrooms" WHERE "organization_id" = $2
+        )
+      `, [userId, organizationId]).catch(() => {});
+
+      // 3. Remove quiz assignments
+      await manager.query(`
+        DELETE FROM "quiz_assignments"
+        WHERE "user_id" = $1 AND "organization_id" = $2
+      `, [userId, organizationId]).catch(() => {});
+
+      // 4. Delete the organization member entry
+      await manager.delete(OrganizationMember, { id: member.id });
+    });
+
+    return { success: true, message: 'Member successfully removed from organization' };
   }
 }

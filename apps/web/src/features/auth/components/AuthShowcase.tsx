@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router';
+import { InquiziaLogo } from '@/components/brand';
 import styles from '../styles/Auth.module.css';
 
 interface AuthShowcaseProps {
@@ -16,13 +17,8 @@ export const AuthShowcase: React.FC<AuthShowcaseProps> = ({
       <div className={styles.showcaseInner}>
         {/* Brand Header */}
         <div className={styles.brandHeader}>
-          <Link to="/" className={styles.brandLogo}>
-            <div className={styles.logoIcon} aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <polygon points="12 2 19 21 12 17 5 21 12 2" />
-              </svg>
-            </div>
-            <span className={styles.brandTitle}>QuizPlatform</span>
+          <Link to="/" className={styles.brandLogo} aria-label="Inquizia AI Home">
+            <InquiziaLogo size={32} variant="mark" showWordmark showBadge />
           </Link>
           <span className={styles.brandBadge}>Assessment Workbench</span>
         </div>
@@ -106,7 +102,7 @@ export const AuthShowcase: React.FC<AuthShowcaseProps> = ({
 
         {/* Footer Meta */}
         <div className={styles.showcaseFooter}>
-          <span>QuizPlatform Enterprise · Controlled Beta</span>
+          <span>Inquizia AI Enterprise · Controlled Beta</span>
         </div>
       </div>
     </div>

@@ -75,7 +75,7 @@ export function CreateCreatorModal({
           label="Organization"
           id="org-display"
           type="text"
-          value={organizationName || organizationId}
+          value={organizationName || 'Current Organization'}
           disabled
         />
 

@@ -1,5 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { NotFoundException, ForbiddenException } from '@nestjs/common';
+import { NotFoundException, ForbiddenException, ConflictException } from '@nestjs/common';
 import { OrganizationService } from './organization.service.js';
 import { OrganizationRole } from './enums/organization-role.enum.js';
 import { UserRole } from '../users/enums/user-role.enum.js';
@@ -14,6 +13,7 @@ describe('OrganizationService Analytics & Verification', () => {
   let mockDataSource: any;
   let mockQuizRepo: any;
   let mockAttemptRepo: any;
+  let mockUserService: any;
 
   const adminUser: AuthenticatedUser = {
     userId: 'admin-1',
@@ -37,16 +37,21 @@ describe('OrganizationService Analytics & Verification', () => {
   const testOrg = {
     id: 'org-1',
     name: 'Acme Academy',
+    slug: 'acme-academy',
+    isActive: true,
   };
 
   beforeEach(() => {
     mockOrgRepo = {
       findOne: vi.fn(),
+      save: vi.fn((entity) => Promise.resolve(entity)),
     };
 
     mockMemberRepo = {
       findOne: vi.fn(),
       count: vi.fn().mockResolvedValue(10),
+      save: vi.fn((entity) => Promise.resolve(entity)),
+      delete: vi.fn().mockResolvedValue({ affected: 1 }),
     };
 
     mockQuizRepo = {
@@ -63,9 +68,21 @@ describe('OrganizationService Analytics & Verification', () => {
         if (entity.name === 'QuizAttempt') return mockAttemptRepo;
         return { find: vi.fn().mockResolvedValue([]) };
       }),
+      transaction: vi.fn(async (cb) => {
+        return cb({
+          query: vi.fn().mockResolvedValue([]),
+          delete: vi.fn().mockResolvedValue({ affected: 1 }),
+        });
+      }),
     };
 
-    service = new OrganizationService(mockOrgRepo, mockMemberRepo, mockDataSource);
+    mockUserService = {
+      findByUsername: vi.fn().mockResolvedValue(null),
+      findByEmail: vi.fn().mockResolvedValue(null),
+      save: vi.fn((user) => Promise.resolve(user)),
+    };
+
+    service = new OrganizationService(mockOrgRepo, mockMemberRepo, mockDataSource, mockUserService);
   });
 
   describe('getOrganizationAnalytics', () => {
@@ -119,6 +136,90 @@ describe('OrganizationService Analytics & Verification', () => {
       expect(analytics.topQuizzes).toHaveLength(2);
       expect(analytics.topQuizzes[0].quizId).toBe('q-1');
       expect(analytics.topQuizzes[0].attemptCount).toBe(2);
+    });
+  });
+
+  describe('updateOrganization & deleteOrganization', () => {
+    it('updates organization name and status successfully', async () => {
+      mockOrgRepo.findOne.mockResolvedValue({ ...testOrg });
+
+      const updated = await service.updateOrganization('org-1', {
+        name: 'New Acme Name',
+        isActive: false,
+      });
+
+      expect(updated.name).toBe('New Acme Name');
+      expect(updated.isActive).toBe(false);
+      expect(mockOrgRepo.save).toHaveBeenCalled();
+    });
+
+    it('throws ConflictException when updating slug to an existing one', async () => {
+      mockOrgRepo.findOne
+        .mockResolvedValueOnce({ ...testOrg }) // for findById
+        .mockResolvedValueOnce({ id: 'org-2', slug: 'taken-slug' }); // for findOne where slug
+
+      await expect(
+        service.updateOrganization('org-1', { slug: 'taken-slug' }),
+      ).rejects.toThrow(ConflictException);
+    });
+
+    it('deletes organization transactionally', async () => {
+      mockOrgRepo.findOne.mockResolvedValue({ ...testOrg });
+
+      const res = await service.deleteOrganization('org-1');
+      expect(res.success).toBe(true);
+      expect(mockDataSource.transaction).toHaveBeenCalled();
+    });
+  });
+
+  describe('updateMember & deleteMember', () => {
+    const testMember = {
+      id: 'mem-1',
+      organizationId: 'org-1',
+      userId: 'user-1',
+      role: OrganizationRole.TEACHER,
+      isActive: true,
+      user: {
+        id: 'user-1',
+        username: 'teach1',
+        email: 'teach1@test.com',
+        role: UserRole.CREATOR,
+        isActive: true,
+      },
+    };
+
+    it('updates member username, email, and role successfully', async () => {
+      mockOrgRepo.findOne.mockResolvedValue(testOrg);
+      mockMemberRepo.findOne.mockResolvedValue({ ...testMember });
+
+      const result = await service.updateMember(
+        'org-1',
+        'user-1',
+        { username: 'newname', role: 'admin' },
+        adminUser,
+      );
+
+      expect(result.username).toBe('newname');
+      expect(result.role).toBe(OrganizationRole.ADMIN);
+      expect(mockUserService.save).toHaveBeenCalled();
+      expect(mockMemberRepo.save).toHaveBeenCalled();
+    });
+
+    it('prevents self-deletion from organization', async () => {
+      mockOrgRepo.findOne.mockResolvedValue(testOrg);
+
+      await expect(
+        service.deleteMember('org-1', 'admin-1', adminUser),
+      ).rejects.toThrow(ConflictException);
+    });
+
+    it('deletes member transactionally', async () => {
+      mockOrgRepo.findOne.mockResolvedValue(testOrg);
+      mockMemberRepo.findOne.mockResolvedValue(testMember);
+
+      const res = await service.deleteMember('org-1', 'user-1', adminUser);
+      expect(res.success).toBe(true);
+      expect(mockDataSource.transaction).toHaveBeenCalled();
     });
   });
 });

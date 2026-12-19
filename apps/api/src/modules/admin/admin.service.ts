@@ -4,13 +4,14 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import * as argon2 from 'argon2';
-// removed unused randomBytes
 import { OrganizationService } from '../organizations/organization.service.js';
 import { UserService } from '../users/user.service.js';
 import { UserRole } from '../users/enums/user-role.enum.js';
 import { OrganizationRole } from '../organizations/enums/organization-role.enum.js';
 import { CreateOrganizationCreatorDto } from './dto/create-creator.dto.js';
 import { CreateOrganizationDto } from '../organizations/dto/create-organization.dto.js';
+import { UpdateOrganizationDto } from '../organizations/dto/update-organization.dto.js';
+import { UpdateCreatorDto } from './dto/update-creator.dto.js';
 import { InjectRepository } from '@nestjs/typeorm';
 import { User } from '../users/entities/user.entity.js';
 import { Repository } from 'typeorm';
@@ -79,6 +80,14 @@ export class AdminService {
 
   async createOrganization(dto: CreateOrganizationDto) {
     return this.organizationService.createOrganization(dto.name);
+  }
+
+  async updateOrganization(organizationId: string, dto: UpdateOrganizationDto) {
+    return this.organizationService.updateOrganization(organizationId, dto);
+  }
+
+  async deleteOrganization(organizationId: string) {
+    return this.organizationService.deleteOrganization(organizationId);
   }
 
   async getOrganizationCreators(organizationId: string) {
@@ -189,5 +198,38 @@ export class AdminService {
       email: user.email,
       isActive: user.isActive,
     };
+  }
+
+  async updateOrganizationCreator(
+    organizationId: string,
+    userId: string,
+    dto: UpdateCreatorDto,
+  ) {
+    return this.organizationService.updateMember(
+      organizationId,
+      userId,
+      dto,
+      {
+        userId: 'admin',
+        role: UserRole.ADMIN,
+        platformRole: 'platform_admin',
+      },
+    );
+  }
+
+  async deleteOrganizationCreator(
+    organizationId: string,
+    userId: string,
+    requestingUserId: string,
+  ) {
+    return this.organizationService.deleteMember(
+      organizationId,
+      userId,
+      {
+        userId: requestingUserId,
+        role: UserRole.ADMIN,
+        platformRole: 'platform_admin',
+      },
+    );
   }
 }

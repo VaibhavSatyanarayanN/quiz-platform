@@ -70,4 +70,32 @@ export const classroomsApi = {
     );
     return response.data;
   },
+
+  updateMember: async (
+    organizationId: string,
+    userId: string,
+    data: {
+      username?: string;
+      email?: string;
+      role?: 'admin' | 'teacher' | 'student';
+      isActive?: boolean;
+      password?: string;
+    },
+  ): Promise<OrganizationStudent> => {
+    const response = await apiClient.patch<OrganizationStudent>(
+      `/organizations/${organizationId}/members/${userId}`,
+      data,
+    );
+    return response.data;
+  },
+
+  deleteMember: async (
+    organizationId: string,
+    userId: string,
+  ): Promise<{ success: boolean; message: string }> => {
+    const response = await apiClient.delete<{ success: boolean; message: string }>(
+      `/organizations/${organizationId}/members/${userId}`,
+    );
+    return response.data;
+  },
 };

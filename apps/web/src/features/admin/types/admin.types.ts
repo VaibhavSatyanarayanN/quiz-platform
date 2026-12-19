@@ -36,9 +36,46 @@ export interface CreateOrganizationRequest {
   name: string;
 }
 
+export interface UpdateOrganizationRequest {
+  name?: string;
+  slug?: string;
+  isActive?: boolean;
+}
+
 export interface CreateCreatorRequest {
   email: string;
   username: string;
   password?: string;
   role?: 'admin' | 'teacher';
+}
+
+export interface UpdateCreatorRequest {
+  email?: string;
+  username?: string;
+  password?: string;
+  role?: 'admin' | 'teacher';
+  isActive?: boolean;
+}
+
+export interface AdminUserItem {
+  id: string;
+  email: string;
+  username: string;
+  role: 'USER' | 'CREATOR' | 'ADMIN';
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminUserListResponse {
+  items: AdminUserItem[];
+  total: number;
+}
+
+export interface UpdateUserRequest {
+  email?: string;
+  username?: string;
+  role?: 'USER' | 'CREATOR' | 'ADMIN';
+  isActive?: boolean;
+  password?: string;
 }

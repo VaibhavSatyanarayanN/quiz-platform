@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { useAuth } from '@/features/auth/hooks/use-auth';
-import { useOrganizationStudents } from '@/features/classrooms/hooks/use-classrooms';
+import { useOrganizationStudents, useDeleteOrgMember } from '@/features/classrooms/hooks/use-classrooms';
 import { useAdminOrganizationCreators } from '@/features/admin/hooks/use-admin';
 import { Card, CardBody, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card/Card';
 import { Badge } from '@/components/ui/Badge/Badge';
@@ -11,6 +11,8 @@ import { LoadingSpinner } from '@/components/feedback/LoadingSpinner';
 import { TableContainer, Table, Thead, Tbody, Tr, Th, Td } from '@/components/ui/Table/Table';
 import { CreateStudentModal } from '@/features/classrooms/components/CreateStudentModal';
 import { CreateTeacherModal } from '../components/CreateTeacherModal';
+import { EditMemberModal } from '../components/EditMemberModal';
+import { DeleteConfirmModal } from '@/features/admin/components/DeleteConfirmModal';
 
 export const OrganizationMembersPage: React.FC = () => {
   const { user, isPlatformAdmin, currentOrganization } = useAuth();
@@ -35,10 +37,24 @@ export const OrganizationMembersPage: React.FC = () => {
     refetch: refetchCreators,
   } = useAdminOrganizationCreators(isOrgAdmin ? organizationId : '');
 
+  const deleteMemberMutation = useDeleteOrgMember();
+
   const [activeTab, setActiveTab] = useState<'all' | 'teachers' | 'students'>('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [isStudentModalOpen, setIsStudentModalOpen] = useState(false);
   const [isTeacherModalOpen, setIsTeacherModalOpen] = useState(false);
+  const [editingMember, setEditingMember] = useState<{
+    userId: string;
+    username: string;
+    email: string;
+    role: 'admin' | 'teacher' | 'student';
+    isActive?: boolean;
+  } | null>(null);
+  const [deletingMember, setDeletingMember] = useState<{
+    userId: string;
+    username: string;
+    role: string;
+  } | null>(null);
   const [bannerMessage, setBannerMessage] = useState<string | null>(null);
 
   const creators = useMemo(() => creatorsData?.items ?? [], [creatorsData?.items]);
@@ -243,6 +259,7 @@ export const OrganizationMembersPage: React.FC = () => {
                     <Th>Email Address</Th>
                     <Th>Organization Role</Th>
                     <Th>Joined Date</Th>
+                    {(isOrgAdmin || isTeacher) && <Th style={{ textAlign: 'right' }}>Actions</Th>}
                   </Tr>
                 </Thead>
                 <Tbody>
@@ -265,6 +282,30 @@ export const OrganizationMembersPage: React.FC = () => {
                       <Td style={{ fontSize: '0.8125rem', color: 'var(--color-text-secondary)' }}>
                         {m.joinedAt ? new Date(m.joinedAt).toLocaleDateString() : 'N/A'}
                       </Td>
+                      {(isOrgAdmin || (isTeacher && m.role === 'student')) && (
+                        <Td style={{ textAlign: 'right' }}>
+                          <div style={{ display: 'inline-flex', gap: '6px', alignItems: 'center' }}>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setEditingMember(m)}
+                              aria-label={`Edit ${m.username}`}
+                            >
+                              Edit
+                            </Button>
+                            {m.userId !== user?.userId && (
+                              <Button
+                                variant="danger"
+                                size="sm"
+                                onClick={() => setDeletingMember(m)}
+                                aria-label={`Remove ${m.username}`}
+                              >
+                                Remove
+                              </Button>
+                            )}
+                          </div>
+                        </Td>
+                      )}
                     </Tr>
                   ))}
                 </Tbody>
@@ -295,6 +336,52 @@ export const OrganizationMembersPage: React.FC = () => {
           refetchCreators();
           setTimeout(() => setBannerMessage(null), 4000);
         }}
+      />
+
+      {/* Edit Member Modal */}
+      <EditMemberModal
+        organizationId={organizationId}
+        member={editingMember}
+        isOpen={Boolean(editingMember)}
+        onClose={() => setEditingMember(null)}
+        onSuccess={() => {
+          setBannerMessage('Member details updated successfully!');
+          refetchStudents();
+          if (isOrgAdmin) refetchCreators();
+          setTimeout(() => setBannerMessage(null), 4000);
+        }}
+      />
+
+      {/* Delete Member Confirmation Modal */}
+      <DeleteConfirmModal
+        isOpen={Boolean(deletingMember)}
+        onClose={() => setDeletingMember(null)}
+        onConfirm={() => {
+          if (deletingMember) {
+            deleteMemberMutation.mutate(
+              {
+                organizationId,
+                userId: deletingMember.userId,
+              },
+              {
+                onSuccess: () => {
+                  setBannerMessage(`Member "${deletingMember.username}" was removed from the organization.`);
+                  setDeletingMember(null);
+                  refetchStudents();
+                  if (isOrgAdmin) refetchCreators();
+                  setTimeout(() => setBannerMessage(null), 4000);
+                },
+                onError: (err) => {
+                  setBannerMessage(err instanceof Error ? err.message : 'Failed to remove member');
+                },
+              },
+            );
+          }
+        }}
+        title="Remove Member"
+        description={`Are you sure you want to remove "${deletingMember?.username}" from ${organizationName}? They will be removed from all enrolled classrooms and organization quizzes.`}
+        confirmText="Remove Member"
+        isLoading={deleteMemberMutation.isPending}
       />
     </div>
   );

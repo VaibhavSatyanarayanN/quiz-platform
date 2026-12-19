@@ -13,6 +13,7 @@ import {
 import { QuizVersion } from './quiz-version.entity.js';
 import { QuestionType } from '../enums/question-type.enum.js';
 import type { Option } from './option.entity.js';
+import { numericColumnTransformer } from '../../../infrastructure/database/transformers/numeric-column.transformer.js';
 
 @Entity('questions')
 @Unique('UQ_question_order', ['quizVersionId', 'order'])
@@ -52,10 +53,23 @@ export class Question {
   order: number;
 
   @Column({
-    type: 'integer',
+    type: 'numeric',
+    precision: 6,
+    scale: 2,
     default: 1,
+    transformer: numericColumnTransformer,
   })
   marks: number;
+
+  @Column({
+    name: 'negative_marks',
+    type: 'numeric',
+    precision: 5,
+    scale: 2,
+    default: 0,
+    transformer: numericColumnTransformer,
+  })
+  negativeMarks: number;
 
   @OneToMany('Option', (option: Option) => option.question)
   options: Option[];

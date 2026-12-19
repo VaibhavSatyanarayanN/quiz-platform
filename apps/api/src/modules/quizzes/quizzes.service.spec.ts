@@ -16,6 +16,7 @@ import { Answer } from './entities/answer.entity.js';
 import { AnswerOption } from './entities/answer-option.entity.js';
 import { QuizAssignment } from '../quiz-assignments/entities/quiz-assignment.entity.js';
 import { QuizAssignmentRecipient } from '../quiz-assignments/entities/quiz-assignment-recipient.entity.js';
+import { OrganizationMember } from '../organizations/entities/organization-member.entity.js';
 import { OrganizationService } from '../organizations/organization.service.js';
 import { QuizStatus } from './enums/quiz-status.enum.js';
 import { QuizVersionStatus } from './enums/quiz-version-status.enum.js';
@@ -145,7 +146,7 @@ describe('QuizService — Phase 6.1 Quiz Attempt Lifecycle & Secure Learner APIs
         { provide: getRepositoryToken(Question), useValue: mockQuestionRepo },
         { provide: getRepositoryToken(Option), useValue: mockOptionRepo },
         { provide: getRepositoryToken(QuizAttempt), useValue: mockQuizAttemptRepo },
-        { provide: OrganizationService, useValue: { getPrimaryMembership: vi.fn() } },
+        { provide: OrganizationService, useValue: { getPrimaryMembership: vi.fn(), getUserMemberships: vi.fn().mockResolvedValue([]) } },
         { provide: DataSource, useValue: mockDataSource },
       ],
     }).compile();
@@ -3997,6 +3998,128 @@ describe('QuizService — Phase 6.1 Quiz Attempt Lifecycle & Secure Learner APIs
       await expect(
         service.startAttempt('quiz-org-1', 'ver-org-1', learnerA),
       ).rejects.toThrow(new ForbiddenException('You are not assigned to take this quiz'));
+    });
+
+    it('7.4-5. getPublishedQuizzes scopes to organization quizzes and excludes superadmin quizzes for organization learners', async () => {
+      const qbMock = {
+        where: vi.fn().mockReturnThis(),
+        andWhere: vi.fn().mockReturnThis(),
+        orderBy: vi.fn().mockReturnThis(),
+        skip: vi.fn().mockReturnThis(),
+        take: vi.fn().mockReturnThis(),
+        getManyAndCount: vi.fn().mockResolvedValue([
+          [
+            { id: 'quiz-org-1', title: 'Teacher Org Quiz', description: 'In org', status: QuizStatus.PUBLISHED, organizationId: 'org-1', createdAt: new Date(), updatedAt: new Date() },
+          ],
+          1,
+        ]),
+      };
+      mockQuizRepo.createQueryBuilder = vi.fn().mockReturnValue(qbMock as any);
+      mockQuizVersionRepo.find.mockResolvedValue([
+        { id: 'v-org-1', quizId: 'quiz-org-1', version: 1, status: QuizVersionStatus.PUBLISHED, timeLimitSeconds: 600, publishedAt: new Date() },
+      ]);
+      mockQuestionRepo.find.mockResolvedValue([
+        { id: 'q-org-1', quizVersionId: 'v-org-1', marks: 5 },
+      ]);
+
+      const orgLearner: AuthenticatedUser = {
+        userId: 'student-in-org-1',
+        email: 'student@school.org',
+        role: UserRole.TAKER,
+      };
+
+      ((service as any).organizationService.getUserMemberships as any).mockResolvedValueOnce([
+        { organizationId: 'org-1', userId: orgLearner.userId, isActive: true },
+      ]);
+
+      const orgMemberRepo = {
+        find: vi.fn().mockResolvedValue([{ organizationId: 'org-1', userId: orgLearner.userId, isActive: true }]),
+      };
+      const recipientRepo = {
+        find: vi.fn().mockResolvedValue([]),
+      };
+      mockDataSource.getRepository = vi.fn().mockImplementation((entity) => {
+        if (entity === OrganizationMember) return orgMemberRepo;
+        if (entity === QuizAssignmentRecipient) return recipientRepo;
+        return {};
+      });
+
+      const catalog = await service.getPublishedQuizzes(undefined, orgLearner);
+      expect(catalog.items).toHaveLength(1);
+      expect(catalog.items[0].id).toBe('quiz-org-1');
+
+      // Verify that the query scoped to org-1 and did NOT include quiz.organizationId IS NULL
+      expect(qbMock.andWhere).toHaveBeenCalledWith(
+        '(quiz.creatorId = :currentUserId OR quiz.organizationId IN (:...userOrgIds))',
+        expect.objectContaining({
+          currentUserId: orgLearner.userId,
+          userOrgIds: ['org-1'],
+        }),
+      );
+    });
+
+    it('7.4-6. getPublishedQuizVersion allows active organization member when no specific assignments exist', async () => {
+      mockQuizRepo.findOne.mockResolvedValue(orgQuiz);
+      mockQuizVersionRepo.findOne.mockResolvedValue(orgVersion);
+      mockQuestionRepo.find.mockResolvedValue([
+        { id: 'q-org-1', quizVersionId: 'ver-org-1', marks: 5, questionType: QuestionType.SINGLE_CHOICE, order: 1 },
+      ]);
+      mockOptionRepo.find.mockResolvedValue([
+        { id: 'opt-1', questionId: 'q-org-1', text: 'Option A', isCorrect: true, order: 1 },
+      ]);
+
+      const orgLearner: AuthenticatedUser = {
+        userId: 'student-in-org-1',
+        email: 'student@school.org',
+        role: UserRole.TAKER,
+      };
+
+      const mockAssignmentRepo = {
+        find: vi.fn().mockResolvedValue([]), // No specific assignments
+      };
+      const mockOrgMemberRepo = {
+        findOne: vi.fn().mockResolvedValue({ organizationId: 'org-1', userId: orgLearner.userId, isActive: true }),
+      };
+
+      mockDataSource.getRepository = vi.fn().mockImplementation((entity) => {
+        if (entity === QuizAssignment) return mockAssignmentRepo;
+        if (entity === OrganizationMember) return mockOrgMemberRepo;
+        return {};
+      });
+
+      const result = await service.getPublishedQuizVersion('quiz-org-1', 'ver-org-1', orgLearner);
+      expect(result.quizId).toBe('quiz-org-1');
+      expect(result.organizationId).toBe('org-1');
+    });
+
+    it('7.4-7. startAttempt allows active organization member when no specific assignments exist', async () => {
+      const orgLearner: AuthenticatedUser = {
+        userId: 'student-in-org-1',
+        email: 'student@school.org',
+        role: UserRole.TAKER,
+      };
+
+      const txManager = {
+        findOne: vi.fn().mockImplementation((entity) => {
+          if (entity === Quiz) return Promise.resolve(orgQuiz);
+          if (entity === QuizVersion) return Promise.resolve(orgVersion);
+          if (entity === OrganizationMember) return Promise.resolve({ organizationId: 'org-1', userId: orgLearner.userId, isActive: true });
+          if (entity === QuizAttempt) return Promise.resolve(null);
+          return Promise.resolve(null);
+        }),
+        find: vi.fn().mockImplementation((entity) => {
+          if (entity === Question) return Promise.resolve([{ id: 'q-1', marks: 1, order: 1 }]);
+          if (entity === QuizAssignment) return Promise.resolve([]); // zero assignments
+          return Promise.resolve([]);
+        }),
+        create: vi.fn().mockImplementation((entity, data) => ({ id: 'new-attempt-id', ...data })),
+        save: vi.fn().mockImplementation((entity, data) => Promise.resolve({ id: 'new-attempt-id', ...data, createdAt: new Date() })),
+      };
+      mockDataSource.transaction.mockImplementationOnce(async (cb: (m: any) => unknown) => cb(txManager));
+
+      const attemptResult = await service.startAttempt('quiz-org-1', 'ver-org-1', orgLearner);
+      expect(attemptResult.attemptId).toBe('new-attempt-id');
+      expect(attemptResult.quizId).toBe('quiz-org-1');
     });
   });
 

@@ -20,6 +20,7 @@ import { Answer } from './entities/answer.entity.js';
 import { AnswerOption } from './entities/answer-option.entity.js';
 import { QuizAssignment } from '../quiz-assignments/entities/quiz-assignment.entity.js';
 import { QuizAssignmentRecipient } from '../quiz-assignments/entities/quiz-assignment-recipient.entity.js';
+import { OrganizationMember } from '../organizations/entities/organization-member.entity.js';
 import { QuizQuestionGeneration } from './entities/quiz-question-generation.entity.js';
 import { GenerationStatus } from './enums/generation-status.enum.js';
 import { UpdateQuizVersionDto } from './dto/update-quiz-version.dto.js';
@@ -1585,37 +1586,47 @@ export class QuizService {
               );
 
               if (assignments.length === 0) {
-                throw new ForbiddenException('You are not assigned to take this quiz');
-              }
-
-              const recipientRecords = await manager.find(
-                QuizAssignmentRecipient,
-                {
+                const member = await manager.findOne(OrganizationMember, {
                   where: {
-                    studentId: userId,
+                    organizationId: quiz.organizationId,
+                    userId,
+                    isActive: true,
                   },
-                },
-              );
+                });
 
-              const hasRecipientAccess = assignments.some((a) =>
-                recipientRecords.some((r) => r.assignmentId === a.id),
-              );
+                if (!member) {
+                  throw new ForbiddenException('You are not assigned to take this quiz');
+                }
+              } else {
+                const recipientRecords = await manager.find(
+                  QuizAssignmentRecipient,
+                  {
+                    where: {
+                      studentId: userId,
+                    },
+                  },
+                );
 
-              if (!hasRecipientAccess) {
-                throw new ForbiddenException('You are not assigned to take this quiz');
-              }
+                const hasRecipientAccess = assignments.some((a) =>
+                  recipientRecords.some((r) => r.assignmentId === a.id),
+                );
 
-              const now = new Date();
-              const validAssignment = assignments.find((a) => {
-                const isRecipient = recipientRecords.some((r) => r.assignmentId === a.id);
-                if (!isRecipient) return false;
-                if (a.startsAt && new Date(a.startsAt) > now) return false;
-                if (a.dueAt && new Date(a.dueAt) < now) return false;
-                return true;
-              });
+                if (!hasRecipientAccess) {
+                  throw new ForbiddenException('You are not assigned to take this quiz');
+                }
 
-              if (!validAssignment) {
-                throw new BadRequestException('This quiz assignment is currently unavailable or has expired');
+                const now = new Date();
+                const validAssignment = assignments.find((a) => {
+                  const isRecipient = recipientRecords.some((r) => r.assignmentId === a.id);
+                  if (!isRecipient) return false;
+                  if (a.startsAt && new Date(a.startsAt) > now) return false;
+                  if (a.dueAt && new Date(a.dueAt) < now) return false;
+                  return true;
+                });
+
+                if (!validAssignment) {
+                  throw new BadRequestException('This quiz assignment is currently unavailable or has expired');
+                }
               }
             }
           }
@@ -3238,7 +3249,27 @@ export class QuizService {
     });
 
     if (assignments.length === 0) {
-      throw new ForbiddenException('You are not assigned to take this quiz');
+      let isOrgMember = false;
+      try {
+        const memberRepo = manager
+          ? manager.getRepository(OrganizationMember)
+          : this.dataSource.getRepository(OrganizationMember);
+        const member = await memberRepo.findOne({
+          where: {
+            organizationId: quiz.organizationId,
+            userId,
+            isActive: true,
+          },
+        });
+        isOrgMember = Boolean(member);
+      } catch {
+        isOrgMember = false;
+      }
+
+      if (!isOrgMember) {
+        throw new ForbiddenException('You are not assigned to take this quiz');
+      }
+      return;
     }
 
     const recipientRecords = await recipientRepo.find({
@@ -3429,6 +3460,8 @@ export class QuizService {
 
       if (!isAdmin) {
         let assignedQuizIds: string[] = [];
+        let userOrgIds: string[] = [];
+
         if (principal.userId) {
           try {
             const recipientRepo = this.dataSource.getRepository(QuizAssignmentRecipient);
@@ -3442,19 +3475,41 @@ export class QuizService {
           } catch {
             assignedQuizIds = [];
           }
+
+          try {
+            if (this.organizationService?.getUserMemberships) {
+              const memberships = await this.organizationService.getUserMemberships(principal.userId);
+              userOrgIds = (memberships || [])
+                .filter((m) => m && m.isActive !== false && (m.organization ? m.organization.isActive !== false : true))
+                .map((m) => m.organizationId);
+            } else {
+              const memberRepo = this.dataSource.getRepository(OrganizationMember);
+              const memberships = await memberRepo.find({
+                where: { userId: principal.userId, isActive: true },
+              });
+              userOrgIds = (memberships || []).map((m) => m.organizationId);
+            }
+          } catch {
+            userOrgIds = [];
+          }
+        }
+
+        const conditions: string[] = ['quiz.creatorId = :currentUserId'];
+        const parameters: Record<string, any> = { currentUserId: principal.userId };
+
+        if (userOrgIds.length > 0) {
+          conditions.push('quiz.organizationId IN (:...userOrgIds)');
+          parameters.userOrgIds = userOrgIds;
+        } else {
+          conditions.push('quiz.organizationId IS NULL');
         }
 
         if (assignedQuizIds.length > 0) {
-          qb.andWhere(
-            '(quiz.organizationId IS NULL OR quiz.creatorId = :currentUserId OR quiz.id IN (:...assignedQuizIds))',
-            { currentUserId: principal.userId, assignedQuizIds },
-          );
-        } else {
-          qb.andWhere(
-            '(quiz.organizationId IS NULL OR quiz.creatorId = :currentUserId)',
-            { currentUserId: principal.userId },
-          );
+          conditions.push('quiz.id IN (:...assignedQuizIds)');
+          parameters.assignedQuizIds = assignedQuizIds;
         }
+
+        qb.andWhere(`(${conditions.join(' OR ')})`, parameters);
       }
     } else {
       qb.andWhere('quiz.organizationId IS NULL');

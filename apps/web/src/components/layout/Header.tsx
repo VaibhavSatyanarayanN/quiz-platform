@@ -4,6 +4,7 @@ import { useAuth } from '@/features/auth/hooks/use-auth';
 import { ThemeToggle } from '../ui/ThemeToggle/ThemeToggle';
 import { Badge } from '../ui/Badge/Badge';
 import { Avatar } from '../ui/Avatar/Avatar';
+import { InquiziaLogo } from '@/components/brand';
 import styles from './Layout.module.css';
 
 interface HeaderProps {
@@ -66,13 +67,8 @@ export const Header: React.FC<HeaderProps> = ({
         </button>
 
         {/* Mobile Logo (hidden on desktop) */}
-        <Link to="/dashboard" className={styles.mobileLogoArea} aria-label="QuizPlatform Dashboard">
-          <div className={styles.brandMonogram} style={{ width: 26, height: 26 }}>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <polygon points="12 2 19 21 12 17 5 21 12 2" />
-            </svg>
-          </div>
-          <span style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--color-text-primary)' }}>QuizPlatform</span>
+        <Link to="/dashboard" className={styles.mobileLogoArea} aria-label="Inquizia AI Dashboard">
+          <InquiziaLogo size={24} variant="mark" showWordmark showBadge />
         </Link>
 
         {/* Desktop Breadcrumb Navigation Indicator */}

@@ -20,6 +20,7 @@ const ProfilePage = lazy(() => import('@/features/profile/pages/ProfilePage'));
 const AdminDashboardPage = lazy(() => import('@/features/admin/pages/AdminDashboardPage'));
 const AdminOrganizationsPage = lazy(() => import('@/features/admin/pages/AdminOrganizationsPage'));
 const AdminOrganizationDetailPage = lazy(() => import('@/features/admin/pages/AdminOrganizationDetailPage'));
+const AdminUsersPage = lazy(() => import('@/features/admin/pages/AdminUsersPage'));
 const QuizAnalyticsPage = lazy(() => import('@/features/analytics/pages/QuizAnalyticsPage'));
 const ClassroomListPage = lazy(() => import('@/features/classrooms/pages/ClassroomListPage'));
 const ClassroomDetailPage = lazy(() => import('@/features/classrooms/pages/ClassroomDetailPage'));
@@ -43,10 +44,13 @@ export function AppRouter() {
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/student/dashboard" element={<StudentDashboardPage />} />
             <Route path="/attempts" element={<AttemptHistoryPage />} />
+            <Route path="/quizzes/:quizId/attempts" element={<AttemptHistoryPage />} />
             <Route path="/attempts/:attemptId" element={<QuizAttemptPage />} />
             <Route path="/attempts/:attemptId/result" element={<QuizResultPage />} />
             <Route path="/quiz/:quizId/versions/:quizVersionId" element={<QuizPreviewPage />} />
             <Route path="/quizzes/:quizId/versions/:quizVersionId" element={<QuizPreviewPage />} />
+            <Route path="/quizzes/:quizId/take" element={<QuizPreviewPage />} />
+            <Route path="/quizzes/:quizId/published" element={<QuizPreviewPage />} />
             <Route path="/profile" element={<ProfilePage />} />
           </Route>
 
@@ -74,6 +78,7 @@ export function AppRouter() {
             <Route path="/admin" element={<AdminDashboardPage />} />
             <Route path="/admin/organizations" element={<AdminOrganizationsPage />} />
             <Route path="/admin/organizations/:organizationId" element={<AdminOrganizationDetailPage />} />
+            <Route path="/admin/users" element={<AdminUsersPage />} />
           </Route>
 
           {/* Catch-all 404 route */}

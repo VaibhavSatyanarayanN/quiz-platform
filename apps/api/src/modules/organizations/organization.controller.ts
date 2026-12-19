@@ -1,9 +1,11 @@
-import { Body, Controller, Get, Param, Post } from '@nestjs/common';
+import { Body, Controller, Delete, ForbiddenException, Get, Param, Patch, Post } from '@nestjs/common';
 import { OrganizationService } from './organization.service.js';
 import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import type { AuthenticatedUser } from '../auth/types/authenticated-user.type.js';
 import { CreateOrgStudentDto } from './dto/create-student.dto.js';
 import { CreateOrgTeacherDto } from './dto/create-teacher.dto.js';
+import { UpdateMemberDto } from './dto/update-member.dto.js';
+import { UpdateOrganizationDto } from './dto/update-organization.dto.js';
 
 @Controller('organizations')
 export class OrganizationController {
@@ -49,5 +51,47 @@ export class OrganizationController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.organizationService.createOrgTeacher(organizationId, dto, user);
+  }
+
+  @Patch(':organizationId')
+  updateOrganization(
+    @Param('organizationId') organizationId: string,
+    @Body() dto: UpdateOrganizationDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    if (user.role !== 'admin' && user.platformRole !== 'platform_admin') {
+      throw new ForbiddenException('Only administrators can update organizations');
+    }
+    return this.organizationService.updateOrganization(organizationId, dto);
+  }
+
+  @Delete(':organizationId')
+  deleteOrganization(
+    @Param('organizationId') organizationId: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    if (user.role !== 'admin' && user.platformRole !== 'platform_admin') {
+      throw new ForbiddenException('Only administrators can delete organizations');
+    }
+    return this.organizationService.deleteOrganization(organizationId);
+  }
+
+  @Patch(':organizationId/members/:userId')
+  updateMember(
+    @Param('organizationId') organizationId: string,
+    @Param('userId') userId: string,
+    @Body() dto: UpdateMemberDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.organizationService.updateMember(organizationId, userId, dto, user);
+  }
+
+  @Delete(':organizationId/members/:userId')
+  deleteMember(
+    @Param('organizationId') organizationId: string,
+    @Param('userId') userId: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.organizationService.deleteMember(organizationId, userId, user);
   }
 }

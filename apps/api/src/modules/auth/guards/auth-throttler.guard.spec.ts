@@ -1,5 +1,4 @@
 import 'reflect-metadata';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { ExecutionContext, HttpStatus } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { AuthThrottlerGuard } from './auth-throttler.guard.js';

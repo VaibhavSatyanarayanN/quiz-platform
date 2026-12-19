@@ -17,9 +17,8 @@ export default function ProfilePage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'danger'; msg: string } | null>(null);
 
-  const email = user?.email || 'user@quizplatform.com';
+  const email = user?.email || 'user@inquizia.ai';
   const username = user?.username || email.split('@')[0] || 'User';
-  const userId = user?.userId || 'usr_anonymous';
   const role = user?.role || 'user';
   const organizations = user?.organizations || [];
 
@@ -114,12 +113,12 @@ export default function ProfilePage() {
               <div className={styles.detailValue}>{email}</div>
             </div>
             <div className={styles.detailItem}>
-              <label className={styles.detailLabel}>User Identifier</label>
-              <div className={`${styles.detailValue} ${styles.detailValueMono}`}>{userId}</div>
-            </div>
-            <div className={styles.detailItem}>
               <label className={styles.detailLabel}>Platform Access Tier</label>
               <div className={styles.detailValue}>{roleLabel}</div>
+            </div>
+            <div className={styles.detailItem}>
+              <label className={styles.detailLabel}>Account Status</label>
+              <div className={styles.detailValue}>Active</div>
             </div>
           </div>
         </div>
@@ -143,7 +142,6 @@ export default function ProfilePage() {
                 <div key={org.organizationId} className={styles.orgItem}>
                   <div className={styles.orgNameGroup}>
                     <span className={styles.orgName}>{org.organizationName}</span>
-                    <span className={styles.orgSlug}>{org.organizationSlug}</span>
                   </div>
                   <Badge variant="neutral" size="sm">
                     {org.role}

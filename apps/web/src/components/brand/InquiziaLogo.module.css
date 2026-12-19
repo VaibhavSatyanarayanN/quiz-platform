@@ -1,0 +1,127 @@
+/* ==========================================================================
+   InquiziaLogo.module.css — Inquizia AI Neural Nova Brand Architecture
+   Linear / Frontier AI Precision Aesthetic · Token-Driven · Zero Slop
+   ========================================================================== */
+
+.logoContainer {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  user-select: none;
+}
+
+.markSvg {
+  display: block;
+  flex-shrink: 0;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.logoContainer:hover .markSvg {
+  transform: scale(1.05);
+}
+
+/* Optional Tile Carrier (when variant="tile" is requested) */
+.logoTile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background-color: var(--color-surface, #ffffff);
+  border: 1px solid var(--color-border, #e2e8f0);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  flex-shrink: 0;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+:global([data-theme="dark"]) .logoTile {
+  background-color: var(--color-surface-subtle, #1e293b);
+  border-color: var(--color-border, #334155);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+
+/* Neural Nova Vector Facets */
+.primaryRay {
+  fill: var(--brand-600, #4f46e5);
+  transition: fill 0.15s ease;
+}
+
+:global([data-theme="dark"]) .primaryRay {
+  fill: var(--brand-500, #6366f1);
+}
+
+.secondaryRay {
+  fill: var(--brand-400, #818cf8);
+  opacity: 0.92;
+  transition: fill 0.15s ease;
+}
+
+:global([data-theme="dark"]) .secondaryRay {
+  fill: var(--brand-300, #a5b4fc);
+  opacity: 0.95;
+}
+
+.coreSpark {
+  fill: #ffffff;
+}
+
+:global([data-theme="dark"]) .coreSpark {
+  fill: #ffffff;
+}
+
+/* Wordmark Typography & AI Pill Badge */
+.textGroup {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  line-height: 1.15;
+}
+
+.wordmarkRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.brandName {
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  color: var(--color-text-primary, #0f172a);
+  line-height: 1.15;
+}
+
+:global([data-theme="dark"]) .brandName {
+  color: var(--color-text-primary, #f8fafc);
+}
+
+.aiBadge {
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background-color: var(--brand-50, rgba(79, 70, 229, 0.08));
+  color: var(--brand-600, #4f46e5);
+  border: 1px solid var(--brand-200, rgba(79, 70, 229, 0.25));
+  line-height: 1.25;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+:global([data-theme="dark"]) .aiBadge {
+  background-color: var(--brand-100, rgba(99, 102, 241, 0.15));
+  color: var(--brand-400, #818cf8);
+  border-color: rgba(99, 102, 241, 0.35);
+}
+
+.subtitle {
+  font-size: 0.6875rem;
+  font-weight: 500;
+  color: var(--color-text-muted, #64748b);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 2px;
+}

@@ -1,4 +1,3 @@
-import { describe, it, expect } from 'vitest';
 import { validateEnv } from './env.validation.js';
 
 describe('Environment Configuration Validation (Startup Guard)', () => {
