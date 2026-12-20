@@ -21,6 +21,7 @@ import {
   useReadingPassages,
 } from '@/features/study/hooks/use-study';
 import {
+  createDefaultRichConfig,
   formatQuestionTypeLabel,
   isChoiceQuestionType,
   type RichQuestionConfig,
@@ -36,6 +37,7 @@ import {
   DifficultyLevel,
   GenerationStatus,
   GenerationReviewStatus,
+  type CreateOptionRequest,
   type CreateQuestionRequest,
 } from '../types/quiz.types';
 import styles from './CreatorQuizDetailPage.module.css';
@@ -658,6 +660,55 @@ export default function CreatorQuizDetailPage() {
 
   const isDraft = selectedVersion?.status === QuizVersionStatus.DRAFT;
   const isPublished = selectedVersion?.status === QuizVersionStatus.PUBLISHED;
+  const hasPublishedVersion = Boolean(
+    quiz.versions?.some((v) => v.status === QuizVersionStatus.PUBLISHED),
+  );
+  const selectedVersionQuestionCount = isDraft
+    ? draftQuestions.length
+    : (selectedVersion?.questions?.length ?? 0);
+  const hasQuestions = selectedVersionQuestionCount > 0;
+  const isEmptyDraft = Boolean(
+    isDraft &&
+      draftQuestions.length === 0 &&
+      (selectedVersion?.questions?.length ?? 0) === 0,
+  );
+  const showVersionPicker = Boolean(
+    quiz.versions && (quiz.versions.length > 1 || !existingDraftVersion),
+  );
+  const versionAiGenerations = selectedVersion
+    ? aiGenerations.filter((g) => g.targetVersionId === selectedVersion.id)
+    : [];
+
+  const handleAddStarterQuestion = (type: QuestionType = QuestionType.SINGLE_CHOICE) => {
+    const isChoice = isChoiceQuestionType(type);
+    const defaultOptions: CreateOptionRequest[] = !isChoice
+      ? []
+      : type === QuestionType.TRUE_FALSE
+        ? [
+            { text: 'True', isCorrect: true },
+            { text: 'False', isCorrect: false },
+          ]
+        : [
+            { text: '', isCorrect: true },
+            { text: '', isCorrect: false },
+            { text: '', isCorrect: false },
+            { text: '', isCorrect: false },
+          ];
+
+    const newQuestion: CreateQuestionRequest = {
+      text: '',
+      questionType: type,
+      marks: 1,
+      negativeMarks: selectedVersion?.defaultNegativeMarks ?? 0,
+      questionConfig: isChoice
+        ? null
+        : ((createDefaultRichConfig(type) as Record<string, unknown>) ?? null),
+      passageId: null,
+      options: defaultOptions,
+    };
+
+    setDraftQuestions([...draftQuestions, newQuestion]);
+  };
 
   return (
     <div className={styles.pageContainer}>
@@ -689,31 +740,35 @@ export default function CreatorQuizDetailPage() {
         </div>
 
         <div className={styles.navActionCluster}>
-          <Link to={`/quizzes/${quiz.id}/print`}>
-            <Button variant="outline" size="sm">
-              Print Paper / PDF
-            </Button>
-          </Link>
+          {hasQuestions && (
+            <Link to={`/quizzes/${quiz.id}/print`}>
+              <Button variant="outline" size="sm">
+                Print Paper / PDF
+              </Button>
+            </Link>
+          )}
 
-          <Link to={`/quizzes/${quiz.id}/analytics`}>
-            <Button variant="outline" size="sm">
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                style={{ marginRight: 6 }}
-                aria-hidden="true"
-              >
-                <path d="M18 20V10M12 20V4M6 20v-6" />
-              </svg>
-              Analytics Workbench
-            </Button>
-          </Link>
+          {hasPublishedVersion && (
+            <Link to={`/quizzes/${quiz.id}/analytics`}>
+              <Button variant="outline" size="sm">
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  style={{ marginRight: 6 }}
+                  aria-hidden="true"
+                >
+                  <path d="M18 20V10M12 20V4M6 20v-6" />
+                </svg>
+                Analytics Workbench
+              </Button>
+            </Link>
+          )}
 
           {isPublished && (
             <>
@@ -735,25 +790,26 @@ export default function CreatorQuizDetailPage() {
             </>
           )}
 
-          {isDraft && (
-            <>
-              <Button
-                variant="danger"
-                size="sm"
-                onClick={handleDiscardVersion}
-                isLoading={discardVersionMutation.isPending}
-              >
-                Discard Draft
-              </Button>
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={handlePublish}
-                isLoading={publishVersionMutation.isPending}
-              >
-                Publish Version Live
-              </Button>
-            </>
+          {isDraft && hasPublishedVersion && (
+            <Button
+              variant="danger"
+              size="sm"
+              onClick={handleDiscardVersion}
+              isLoading={discardVersionMutation.isPending}
+            >
+              Discard Draft
+            </Button>
+          )}
+
+          {isDraft && hasQuestions && (
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={handlePublish}
+              isLoading={publishVersionMutation.isPending}
+            >
+              Publish Version Live
+            </Button>
           )}
         </div>
       </div>
@@ -819,8 +875,8 @@ export default function CreatorQuizDetailPage() {
         )}
       </div>
 
-      {/* Version Navigation Segmented Bar */}
-      {quiz.versions && quiz.versions.length > 0 && (
+      {/* Version Navigation Segmented Bar (only shown when multiple versions exist or a new draft can be created) */}
+      {showVersionPicker && quiz.versions && (
         <div className={styles.versionPickerCard}>
           <div className={styles.versionPickerLeft}>
             <span className={styles.versionPickerLabel}>Versions:</span>
@@ -867,12 +923,16 @@ export default function CreatorQuizDetailPage() {
           <div className={styles.workspaceHeader}>
             <div>
               <h2 className={styles.workspaceTitle}>
-                Version {selectedVersion.version}
+                {isEmptyDraft && !hasPublishedVersion
+                  ? 'Add Questions'
+                  : `Version ${selectedVersion.version}`}
               </h2>
               <p className={styles.workspaceSubtitle}>
-                {isDraft
-                  ? 'Active draft version workbench. Changes are staged until published.'
-                  : 'Published immutable version locked for historical score preservation.'}
+                {isEmptyDraft
+                  ? 'Start by generating questions with AI or authoring your first question manually.'
+                  : isDraft
+                    ? 'Active draft version workbench. Changes are staged until published.'
+                    : 'Published immutable version locked for historical score preservation.'}
               </p>
             </div>
             <span
@@ -1089,8 +1149,8 @@ export default function CreatorQuizDetailPage() {
             </div>
           )}
 
-          {/* Publishing Readiness Banners for Draft */}
-          {isDraft && (
+          {/* Publishing Readiness Banners for Draft (hidden on a fresh 0-question draft) */}
+          {isDraft && !isEmptyDraft && (
             <div>
               {publishingChecklist.isReady ? (
                 <div className={styles.readinessReadyCard}>
@@ -1157,14 +1217,123 @@ export default function CreatorQuizDetailPage() {
 
           {isDraft ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-              {/* AI Question Generation Panel */}
+              {/* Empty Draft Onboarding: focused 2-path workspace when 0 questions exist */}
+              {isEmptyDraft && (
+                <div className={styles.emptyDraftSection}>
+                  <div className={styles.emptyDraftGrid}>
+                    <div className={`${styles.starterCard} ${styles.starterCardFeatured}`}>
+                      <div className={styles.starterCardTop}>
+                        <div className={styles.starterCardHeaderRow}>
+                          <div className={`${styles.starterIconBox} ${styles.starterIconBoxBrand}`} aria-hidden="true">
+                            <svg
+                              width="18"
+                              height="18"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            >
+                              <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" />
+                            </svg>
+                          </div>
+                          <span className={`${styles.statusPill} ${styles.badgeBrand}`}>
+                            Recommended
+                          </span>
+                        </div>
+                        <h3 className={styles.starterCardTitle}>Generate Questions with AI</h3>
+                        <p className={styles.starterCardDescription}>
+                          Create review-ready questions from your quiz title and syllabus
+                          description, or upload a PDF study document. Choose Single Choice,
+                          Multiple Choice, or True / False.
+                        </p>
+                      </div>
+                      <div className={styles.starterCardActions}>
+                        <div>
+                          <Button
+                            variant={showAiGenerator ? 'outline' : 'primary'}
+                            size="sm"
+                            onClick={() => setShowAiGenerator((prev) => !prev)}
+                          >
+                            {showAiGenerator ? 'Hide AI Studio' : 'Generate with AI'}
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className={styles.starterCard}>
+                      <div className={styles.starterCardTop}>
+                        <div className={styles.starterCardHeaderRow}>
+                          <div className={styles.starterIconBox} aria-hidden="true">
+                            <svg
+                              width="18"
+                              height="18"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            >
+                              <path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+                            </svg>
+                          </div>
+                          <span className={`${styles.statusPill} ${styles.badgeNeutral}`}>
+                            Custom Authoring
+                          </span>
+                        </div>
+                        <h3 className={styles.starterCardTitle}>Build Questions Manually</h3>
+                        <p className={styles.starterCardDescription}>
+                          Write questions from scratch with KaTeX math equations, negative marking,
+                          reading passages, fill-in-the-blank, ordering, or matching pairs.
+                        </p>
+                      </div>
+                      <div className={styles.starterCardActions}>
+                        <div>
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => handleAddStarterQuestion(QuestionType.SINGLE_CHOICE)}
+                          >
+                            Add First Question
+                          </Button>
+                        </div>
+                        <div className={styles.starterQuickTypes}>
+                          {[
+                            { type: QuestionType.MULTIPLE_CHOICE, label: 'Multiple Choice' },
+                            { type: QuestionType.TRUE_FALSE, label: 'True / False' },
+                            { type: QuestionType.FILL_IN_BLANK, label: 'Fill in Blank' },
+                            { type: QuestionType.MATCHING, label: 'Matching' },
+                            { type: QuestionType.ORDERING, label: 'Ordering' },
+                            { type: QuestionType.OPEN_ENDED, label: 'Open-Ended' },
+                          ].map((item) => (
+                            <button
+                              key={item.type}
+                              type="button"
+                              className={styles.quickTypeChip}
+                              onClick={() => handleAddStarterQuestion(item.type)}
+                            >
+                              + {item.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* AI Question Generation Panel (always shown when questions exist, or when AI Studio / past runs are active on an empty draft) */}
+              {(!isEmptyDraft || showAiGenerator || versionAiGenerations.length > 0) && (
               <div className={styles.aiPanel}>
+                {!isEmptyDraft && (
                 <div className={styles.aiPanelHeader}>
                   <div className={styles.aiPanelTitleArea}>
                     <h3 className={styles.aiPanelTitle}>AI Question Studio</h3>
                     <p className={styles.aiPanelSubtitle}>
-                      Generate questions from topic concepts or PDF source documents, review and
-                      tune choices, then apply them to this draft version.
+                      Generate questions from your title &amp; description or a PDF document,
+                      review and refine choices, then apply them to this draft version.
                     </p>
                   </div>
                   <Button
@@ -1189,6 +1358,7 @@ export default function CreatorQuizDetailPage() {
                     {showAiGenerator ? 'Close Studio' : 'Generate with AI'}
                   </Button>
                 </div>
+                )}
 
                 {showAiGenerator && (
                   <div className={styles.aiDrawer}>
@@ -1461,8 +1631,10 @@ export default function CreatorQuizDetailPage() {
                     </div>
                   )}
               </div>
+              )}
 
-              {/* Reading Passages Panel */}
+              {/* Reading Passages & Question Editor (shown once at least 1 question or passage exists) */}
+              {(!isEmptyDraft || versionPassages.length > 0) && (
               <div className={styles.aiPanel}>
                 <div className={styles.aiPanelHeader}>
                   <div className={styles.aiPanelTitleArea}>
@@ -1598,16 +1770,19 @@ export default function CreatorQuizDetailPage() {
                   </div>
                 )}
               </div>
+              )}
 
               {/* Draft Question Set Editor */}
-              <QuestionEditor
-                questions={draftQuestions}
-                onChange={setDraftQuestions}
-                onSave={handleSaveQuestions}
-                isSaving={bulkSaveQuestionsMutation.isPending}
-                defaultNegativeMarks={selectedVersion.defaultNegativeMarks ?? 0}
-                passages={versionPassages}
-              />
+              {!isEmptyDraft && (
+                <QuestionEditor
+                  questions={draftQuestions}
+                  onChange={setDraftQuestions}
+                  onSave={handleSaveQuestions}
+                  isSaving={bulkSaveQuestionsMutation.isPending}
+                  defaultNegativeMarks={selectedVersion.defaultNegativeMarks ?? 0}
+                  passages={versionPassages}
+                />
+              )}
             </div>
           ) : (
             <div>

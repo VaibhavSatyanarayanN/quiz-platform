@@ -784,3 +784,118 @@
   color: var(--danger-text);
   border-color: var(--danger-border);
 }
+
+/* --------------------------------------------------------------------------
+   9. Empty Draft Onboarding Workspace (0 Questions)
+   -------------------------------------------------------------------------- */
+.emptyDraftSection {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.emptyDraftGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+@media (min-width: 768px) {
+  .emptyDraftGrid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.starterCard {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 22px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-subtle);
+}
+
+.starterCardFeatured {
+  border-color: var(--brand-300, var(--color-border-strong));
+  background: var(--color-surface);
+}
+
+.starterCardTop {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.starterCardHeaderRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.starterIconBox {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+}
+
+.starterIconBoxBrand {
+  background: var(--brand-50);
+  border-color: var(--brand-200);
+  color: var(--brand-600);
+}
+
+.starterCardTitle {
+  font-size: 1rem;
+  font-weight: 650;
+  color: var(--color-text-primary);
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+
+.starterCardDescription {
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+
+.starterCardActions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.starterQuickTypes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.quickTypeChip {
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+  font-weight: 550;
+  cursor: pointer;
+  transition: border-color 0.12s ease, color 0.12s ease, background 0.12s ease;
+}
+
+.quickTypeChip:hover {
+  border-color: var(--brand-600);
+  color: var(--color-text-primary);
+  background: var(--brand-50);
+}

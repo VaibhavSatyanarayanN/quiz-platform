@@ -118,7 +118,12 @@ export default function PrintableQuizPage() {
           </label>
         </div>
 
-        <Button variant="primary" size="sm" onClick={() => window.print()}>
+        <Button
+          variant="primary"
+          size="sm"
+          onClick={() => window.print()}
+          disabled={questions.length === 0}
+        >
           Print / Save as PDF
         </Button>
       </div>
@@ -183,7 +188,22 @@ export default function PrintableQuizPage() {
         )}
 
         <section className={styles.questionsList}>
-          {questions.map((q, idx) => {
+          {questions.length === 0 ? (
+            <div
+              style={{
+                padding: '32px 20px',
+                textAlign: 'center',
+                border: '1px dashed #cbd5e1',
+                borderRadius: '8px',
+                color: '#475569',
+                fontSize: '0.9rem',
+              }}
+            >
+              This quiz version does not have any questions yet. Return to the quiz editor to add
+              or generate questions before printing.
+            </div>
+          ) : (
+            questions.map((q, idx) => {
             const cfg = (q.questionConfig ?? null) as RichQuestionConfig | null;
             const linkedPassage = q.passageId ? passageById.get(q.passageId) : null;
 
@@ -323,7 +343,8 @@ export default function PrintableQuizPage() {
                 )}
               </div>
             );
-          })}
+          })
+          )}
         </section>
       </article>
     </div>
