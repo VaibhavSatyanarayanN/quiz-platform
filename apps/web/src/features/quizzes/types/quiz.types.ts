@@ -250,7 +250,9 @@ export interface TakerQuizVersionResponse {
 }
 
 export interface GenerateAiQuestionsRequest {
-  topic: string;
+  title?: string;
+  description?: string;
+  topic?: string;
   sourceText?: string;
   targetQuestionCount: number;
   questionTypes: QuestionType[];
@@ -260,6 +262,8 @@ export interface GenerateAiQuestionsRequest {
 }
 
 export interface GenerateAiQuestionsFromPdfRequest {
+  title?: string;
+  description?: string;
   topic?: string;
   targetQuestionCount?: number;
   questionTypes?: QuestionType[];

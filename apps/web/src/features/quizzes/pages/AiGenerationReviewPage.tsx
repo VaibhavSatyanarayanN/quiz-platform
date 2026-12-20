@@ -6,6 +6,8 @@ import {
   useResetAiGenerationReview,
   useApplyAiGenerationQuestions,
   useCancelAiGeneration,
+  useGenerateAiQuestions,
+  useGenerateAiQuestionsFromPdf,
 } from '../hooks/use-quizzes';
 import {
   GenerationStatus,
@@ -25,8 +27,41 @@ import { LoadingSpinner } from '@/components/feedback/LoadingSpinner';
 import { Card, CardBody } from '@/components/ui/Card/Card';
 import { Badge } from '@/components/ui/Badge/Badge';
 import { Button } from '@/components/ui/Button/Button';
+import { Input } from '@/components/ui/Input/Input';
+import { Modal } from '@/components/ui/Modal/Modal';
 import { Alert } from '@/components/feedback/Alert';
 import { MathText } from '@/components/ui/MathText/MathText';
+
+const AI_QUESTION_TYPE_OPTIONS = [
+  {
+    type: QuestionType.SINGLE_CHOICE,
+    label: 'Single Choice (MCQ)',
+    hint: '1 correct answer',
+  },
+  {
+    type: QuestionType.MULTIPLE_CHOICE,
+    label: 'Multiple Choice',
+    hint: 'Multi-select',
+  },
+  {
+    type: QuestionType.TRUE_FALSE,
+    label: 'True / False',
+    hint: 'Binary',
+  },
+] as const;
+
+const ALLOWED_AI_QUESTION_TYPES = new Set<QuestionType>([
+  QuestionType.SINGLE_CHOICE,
+  QuestionType.MULTIPLE_CHOICE,
+  QuestionType.TRUE_FALSE,
+]);
+
+function formatQuestionTypeLabel(type: string): string {
+  if (type === QuestionType.SINGLE_CHOICE || type === 'mcq') return 'Single Choice';
+  if (type === QuestionType.MULTIPLE_CHOICE) return 'Multiple Choice';
+  if (type === QuestionType.TRUE_FALSE) return 'True / False';
+  return type;
+}
 
 export default function AiGenerationReviewPage() {
   const { quizId, generationId } = useParams<{ quizId: string; generationId: string }>();
@@ -42,6 +77,8 @@ export default function AiGenerationReviewPage() {
   const resetReviewMutation = useResetAiGenerationReview();
   const applyQuestionsMutation = useApplyAiGenerationQuestions();
   const cancelGenerationMutation = useCancelAiGeneration();
+  const generateAiMutation = useGenerateAiQuestions();
+  const generateAiPdfMutation = useGenerateAiQuestionsFromPdf();
 
   const [editedQuestions, setEditedQuestions] = useState<ReviewQuestionItem[] | null>(null);
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
@@ -49,6 +86,32 @@ export default function AiGenerationReviewPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [successBanner, setSuccessBanner] = useState<string | null>(null);
   const [showValidationErrors, setShowValidationErrors] = useState(false);
+
+  // Regenerate modal state
+  const [showRegenerateModal, setShowRegenerateModal] = useState(false);
+  const [regenMode, setRegenMode] = useState<'topic' | 'pdf'>('topic');
+  const [regenTitle, setRegenTitle] = useState('');
+  const [regenDescription, setRegenDescription] = useState('');
+  const [regenExtraGuidance, setRegenExtraGuidance] = useState('');
+  const [regenCount, setRegenCount] = useState(5);
+  const [regenDifficulty, setRegenDifficulty] = useState<DifficultyLevel>(DifficultyLevel.MEDIUM);
+  const [regenLanguage, setRegenLanguage] = useState('en');
+  const [regenQuestionTypes, setRegenQuestionTypes] = useState<QuestionType[]>([
+    QuestionType.SINGLE_CHOICE,
+    QuestionType.TRUE_FALSE,
+  ]);
+  const [regenPdfFile, setRegenPdfFile] = useState<File | null>(null);
+  const [regenError, setRegenError] = useState<string | null>(null);
+
+  // Reset local editor state whenever the viewed generationId changes (e.g. after regenerating)
+  useEffect(() => {
+    setEditedQuestions(null);
+    setDraggedIndex(null);
+    setConfirmRemoveId(null);
+    setActionError(null);
+    setShowValidationErrors(false);
+    setShowRegenerateModal(false);
+  }, [generationId]);
 
   const serverQuestions = useMemo(() => review?.questions ?? [], [review]);
   const activeQuestions = editedQuestions ?? serverQuestions;
@@ -76,8 +139,154 @@ export default function AiGenerationReviewPage() {
 
   const isApplied = Boolean(review?.isApplied);
   const isCompleted = review?.status === GenerationStatus.COMPLETED;
+  const isInProgress =
+    review?.status === GenerationStatus.PENDING ||
+    review?.status === GenerationStatus.PROCESSING;
   const isTargetDraft = review?.targetVersionStatus === QuizVersionStatus.DRAFT;
   const isEditable = Boolean(isCompleted && !isApplied && isTargetDraft);
+  const canRegenerate = Boolean(review && isTargetDraft && !isInProgress);
+  const isRegenerating = generateAiMutation.isPending || generateAiPdfMutation.isPending;
+
+  const openRegenerateModal = () => {
+    if (!review || !canRegenerate) return;
+    const params = review.promptParams ?? {};
+    const wasPdf = params.sourceType === 'pdf' || Boolean(params.originalFilename);
+    setRegenMode(wasPdf ? 'pdf' : 'topic');
+    setRegenTitle(String(params.title || params.topic || '').trim());
+    setRegenDescription(String(params.description || params.customInstructions || '').trim());
+    setRegenExtraGuidance('');
+
+    const rawCount = Number(params.targetQuestionCount);
+    setRegenCount(Number.isFinite(rawCount) && rawCount >= 1 ? Math.min(20, Math.round(rawCount)) : 5);
+
+    const rawDiff = String(params.difficulty || '').toLowerCase();
+    if (
+      rawDiff === DifficultyLevel.EASY ||
+      rawDiff === DifficultyLevel.MEDIUM ||
+      rawDiff === DifficultyLevel.HARD
+    ) {
+      setRegenDifficulty(rawDiff);
+    } else {
+      setRegenDifficulty(DifficultyLevel.MEDIUM);
+    }
+
+    setRegenLanguage(String(params.language || 'en'));
+
+    const rawTypes = Array.isArray(params.questionTypes) ? params.questionTypes : [];
+    const parsedTypes = rawTypes
+      .map((t) => String(t) as QuestionType)
+      .filter((t) => ALLOWED_AI_QUESTION_TYPES.has(t));
+    setRegenQuestionTypes(
+      parsedTypes.length > 0
+        ? Array.from(new Set(parsedTypes))
+        : [QuestionType.SINGLE_CHOICE, QuestionType.TRUE_FALSE],
+    );
+
+    setRegenPdfFile(null);
+    setRegenError(null);
+    setShowRegenerateModal(true);
+  };
+
+  const toggleRegenQuestionType = (type: QuestionType) => {
+    setRegenQuestionTypes((prev) =>
+      prev.includes(type) ? prev.filter((item) => item !== type) : [...prev, type],
+    );
+  };
+
+  const handleConfirmRegenerate = () => {
+    if (!quizId || !review?.targetVersionId || isRegenerating) return;
+    setRegenError(null);
+
+    const trimmedTitle = regenTitle.trim();
+    const baseDescription = regenDescription.trim();
+    const extraGuidance = regenExtraGuidance.trim();
+    const combinedDescription = extraGuidance
+      ? baseDescription
+        ? `${baseDescription}\n\nAdditional guidance: ${extraGuidance}`
+        : extraGuidance
+      : baseDescription;
+
+    if (!trimmedTitle) {
+      setRegenError('Please enter a Quiz Title for the AI agents.');
+      return;
+    }
+
+    if (regenQuestionTypes.length === 0) {
+      setRegenError('Please select at least one question type to generate.');
+      return;
+    }
+
+    const onSuccessNavigate = (res: { generationId: string }) => {
+      setShowRegenerateModal(false);
+      setEditedQuestions(null);
+      setActionError(null);
+      setShowValidationErrors(false);
+      setSuccessBanner('Started a new AI generation run. Waiting for the AI agents...');
+      setTimeout(() => setSuccessBanner(null), 5000);
+      navigate(`/quizzes/${quizId}/ai-generations/${res.generationId}/review`);
+    };
+
+    const onErrorHandle = (err: unknown) => {
+      setRegenError(
+        err instanceof Error ? err.message : 'Failed to start AI regeneration.',
+      );
+    };
+
+    if (regenMode === 'pdf') {
+      if (!regenPdfFile) {
+        setRegenError(
+          'Please re-select your PDF file to regenerate from a document, or switch to From Title & Description.',
+        );
+        return;
+      }
+      generateAiPdfMutation.mutate(
+        {
+          quizId,
+          versionId: review.targetVersionId,
+          file: regenPdfFile,
+          data: {
+            title: trimmedTitle,
+            description: combinedDescription || undefined,
+            topic: trimmedTitle,
+            targetQuestionCount: regenCount,
+            difficulty: regenDifficulty,
+            questionTypes: regenQuestionTypes,
+            language: regenLanguage,
+          },
+        },
+        {
+          onSuccess: onSuccessNavigate,
+          onError: onErrorHandle,
+        },
+      );
+    } else {
+      if (!combinedDescription) {
+        setRegenError(
+          'Please provide a Quiz Description / Syllabus & Guidelines so the AI agents can generate accurate questions.',
+        );
+        return;
+      }
+      generateAiMutation.mutate(
+        {
+          quizId,
+          versionId: review.targetVersionId,
+          data: {
+            title: trimmedTitle,
+            description: combinedDescription,
+            topic: trimmedTitle,
+            targetQuestionCount: regenCount,
+            difficulty: regenDifficulty,
+            questionTypes: regenQuestionTypes,
+            language: regenLanguage,
+          },
+        },
+        {
+          onSuccess: onSuccessNavigate,
+          onError: onErrorHandle,
+        },
+      );
+    }
+  };
 
   const handleBackToQuiz = () => {
     if (
@@ -414,11 +623,17 @@ export default function AiGenerationReviewPage() {
     );
   }
 
-  const promptTopic = String(review.promptParams?.topic || 'Custom AI Generation');
-  const sourceTypeLabel =
-    review.promptParams?.sourceType === 'pdf' || review.promptParams?.originalFilename
-      ? `PDF Document (${String(review.promptParams?.originalFilename || 'Uploaded PDF')})`
-      : 'Topic / Text Prompt';
+  const promptTopic = String(
+    review.promptParams?.title || review.promptParams?.topic || 'Custom AI Generation',
+  );
+  const wasPdfSource =
+    review.promptParams?.sourceType === 'pdf' || Boolean(review.promptParams?.originalFilename);
+  const sourceTypeLabel = wasPdfSource
+    ? `PDF Document (${String(review.promptParams?.originalFilename || 'Uploaded PDF')})`
+    : 'Title & Description Prompt';
+  const requestedTypesLabel = Array.isArray(review.promptParams?.questionTypes)
+    ? review.promptParams.questionTypes.map((t: unknown) => formatQuestionTypeLabel(String(t))).join(', ')
+    : null;
 
   const getReviewBadgeVariant = (status: GenerationReviewStatus) => {
     if (status === GenerationReviewStatus.APPLIED) return 'success';
@@ -442,9 +657,39 @@ export default function AiGenerationReviewPage() {
           Back to Quiz
         </Button>
 
-        {isEditable && (
+        {(isEditable || canRegenerate) && (
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-            {(review.hasCreatorEdits || hasUnsavedChanges) && (
+            {canRegenerate && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={openRegenerateModal}
+                disabled={
+                  saveReviewMutation.isPending ||
+                  applyQuestionsMutation.isPending ||
+                  resetReviewMutation.isPending
+                }
+              >
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  style={{ marginRight: '6px' }}
+                  aria-hidden="true"
+                >
+                  <polyline points="23 4 23 10 17 10" />
+                  <polyline points="1 20 1 14 7 14" />
+                  <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+                </svg>
+                Regenerate
+              </Button>
+            )}
+            {isEditable && (review.hasCreatorEdits || hasUnsavedChanges) && (
               <Button
                 variant="ghost"
                 size="sm"
@@ -457,27 +702,31 @@ export default function AiGenerationReviewPage() {
                 Reset to Original AI Output
               </Button>
             )}
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={handleSaveReviewDraft}
-              isLoading={saveReviewMutation.isPending}
-              disabled={applyQuestionsMutation.isPending}
-            >
-              {hasUnsavedChanges ? 'Save Review Draft *' : 'Save Review Draft'}
-            </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={handleApplyToDraftVersion}
-              isLoading={applyQuestionsMutation.isPending}
-              disabled={
-                saveReviewMutation.isPending || activeQuestions.length === 0
-              }
-            >
-              Apply {activeQuestions.length} Question
-              {activeQuestions.length === 1 ? '' : 's'} to Draft Version
-            </Button>
+            {isEditable && (
+              <>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={handleSaveReviewDraft}
+                  isLoading={saveReviewMutation.isPending}
+                  disabled={applyQuestionsMutation.isPending}
+                >
+                  {hasUnsavedChanges ? 'Save Review Draft *' : 'Save Review Draft'}
+                </Button>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={handleApplyToDraftVersion}
+                  isLoading={applyQuestionsMutation.isPending}
+                  disabled={
+                    saveReviewMutation.isPending || activeQuestions.length === 0
+                  }
+                >
+                  Apply {activeQuestions.length} Question
+                  {activeQuestions.length === 1 ? '' : 's'} to Draft Version
+                </Button>
+              </>
+            )}
           </div>
         )}
       </div>
@@ -610,6 +859,14 @@ export default function AiGenerationReviewPage() {
                   : ''}
               </div>
             </div>
+            {requestedTypesLabel && (
+              <div>
+                <div style={{ color: 'var(--color-text-muted, #6b7280)', fontWeight: 600 }}>
+                  Question Types
+                </div>
+                <div style={{ fontWeight: 700, marginTop: '2px' }}>{requestedTypesLabel}</div>
+              </div>
+            )}
             <div>
               <div style={{ color: 'var(--color-text-muted, #6b7280)', fontWeight: 600 }}>
                 Target Draft Version
@@ -670,11 +927,26 @@ export default function AiGenerationReviewPage() {
       {(review.status === GenerationStatus.FAILED ||
         review.status === GenerationStatus.CANCELLED) && (
         <Alert variant="danger">
-          <div>
-            <strong>
-              Generation {review.status === GenerationStatus.CANCELLED ? 'Cancelled' : 'Failed'}:
-            </strong>{' '}
-            {review.errorMessage || review.stageDescription}
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '16px',
+              flexWrap: 'wrap',
+            }}
+          >
+            <div>
+              <strong>
+                Generation {review.status === GenerationStatus.CANCELLED ? 'Cancelled' : 'Failed'}:
+              </strong>{' '}
+              {review.errorMessage || review.stageDescription}
+            </div>
+            {canRegenerate && (
+              <Button variant="primary" size="sm" onClick={openRegenerateModal}>
+                Regenerate Questions
+              </Button>
+            )}
           </div>
         </Alert>
       )}
@@ -689,14 +961,21 @@ export default function AiGenerationReviewPage() {
                   All questions have been removed from this review set.
                 </p>
                 {isEditable && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={handleResetToOriginal}
-                    isLoading={resetReviewMutation.isPending}
-                  >
-                    Restore Original AI Questions
-                  </Button>
+                  <div style={{ display: 'flex', justifyContent: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={handleResetToOriginal}
+                      isLoading={resetReviewMutation.isPending}
+                    >
+                      Restore Original AI Questions
+                    </Button>
+                    {canRegenerate && (
+                      <Button variant="primary" size="sm" onClick={openRegenerateModal}>
+                        Regenerate New Questions
+                      </Button>
+                    )}
+                  </div>
                 )}
               </CardBody>
             </Card>
@@ -1123,6 +1402,16 @@ export default function AiGenerationReviewPage() {
               questions ({review.targetVersionExistingQuestionCount}) will be preserved.
             </div>
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              {canRegenerate && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={openRegenerateModal}
+                  disabled={saveReviewMutation.isPending || applyQuestionsMutation.isPending}
+                >
+                  Regenerate
+                </Button>
+              )}
               <Button
                 variant="secondary"
                 size="sm"
@@ -1146,6 +1435,342 @@ export default function AiGenerationReviewPage() {
           </CardBody>
         </Card>
       )}
+
+      {/* Regenerate Questions Modal */}
+      <Modal
+        isOpen={showRegenerateModal}
+        onClose={() => {
+          if (!isRegenerating) setShowRegenerateModal(false);
+        }}
+        title="Regenerate AI Questions"
+        description="Starts a new AI generation run on this draft version using your updated or existing parameters. Your current run remains saved in the quiz's AI generation history."
+        size="lg"
+        footer={
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', width: '100%' }}>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setShowRegenerateModal(false)}
+              disabled={isRegenerating}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={handleConfirmRegenerate}
+              isLoading={isRegenerating}
+            >
+              Start Regeneration
+            </Button>
+          </div>
+        }
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          {regenError && <Alert variant="danger">{regenError}</Alert>}
+
+          {hasUnsavedChanges && !isApplied && (
+            <Alert variant="warning">
+              You have unsaved edits on the current review. Starting a regeneration will open the
+              new run without saving those edits.
+            </Alert>
+          )}
+
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            <Button
+              variant={regenMode === 'topic' ? 'primary' : 'outline'}
+              size="sm"
+              onClick={() => {
+                setRegenMode('topic');
+                setRegenError(null);
+              }}
+            >
+              From Title &amp; Description
+            </Button>
+            <Button
+              variant={regenMode === 'pdf' ? 'primary' : 'outline'}
+              size="sm"
+              onClick={() => {
+                setRegenMode('pdf');
+                setRegenError(null);
+              }}
+            >
+              From PDF Document
+            </Button>
+          </div>
+
+          {regenMode === 'pdf' && (
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '6px',
+                padding: '12px',
+                borderRadius: '6px',
+                border: '1px dashed var(--color-border)',
+                background: 'var(--color-surface-subtle)',
+              }}
+            >
+              <label
+                htmlFor="regen-pdf-file"
+                style={{
+                  fontSize: '0.78rem',
+                  fontWeight: 600,
+                  color: 'var(--color-text-secondary)',
+                }}
+              >
+                Source PDF Document (max 10 MB) *
+              </label>
+              <p
+                style={{
+                  margin: 0,
+                  fontSize: '0.75rem',
+                  color: 'var(--color-text-muted)',
+                }}
+              >
+                {wasPdfSource
+                  ? `Uploaded PDFs are removed after generation completes. Re-select "${String(review.promptParams?.originalFilename || 'your PDF')}" or upload a new PDF, or switch to Title & Description.`
+                  : 'Upload a PDF document to ground the regenerated questions in source material.'}
+              </p>
+              <input
+                id="regen-pdf-file"
+                type="file"
+                accept=".pdf,application/pdf"
+                onChange={(e) => setRegenPdfFile(e.target.files?.[0] ?? null)}
+              />
+            </div>
+          )}
+
+          <Input
+            label="Quiz Title *"
+            value={regenTitle}
+            onChange={(e) => setRegenTitle(e.target.value)}
+            placeholder="e.g., Class 12 Physics — Electrostatics & Gauss's Law Mock Test"
+            required
+          />
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+            <label
+              htmlFor="regen-description"
+              style={{
+                fontSize: '0.78rem',
+                fontWeight: 600,
+                color: 'var(--color-text-secondary)',
+              }}
+            >
+              {regenMode === 'pdf'
+                ? 'Quiz Description & Focus Areas (Optional)'
+                : 'Quiz Description / Syllabus & Guidelines *'}
+            </label>
+            <textarea
+              id="regen-description"
+              rows={3}
+              value={regenDescription}
+              onChange={(e) => setRegenDescription(e.target.value)}
+              placeholder="Describe chapters, exam level, key concepts, numerical vs conceptual focus..."
+              style={{
+                width: '100%',
+                padding: '10px 12px',
+                borderRadius: '6px',
+                border: '1px solid var(--color-border)',
+                background: 'var(--color-surface)',
+                color: 'var(--color-text-primary)',
+                fontSize: '0.85rem',
+                fontFamily: 'inherit',
+                resize: 'vertical',
+              }}
+            />
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+            <label
+              htmlFor="regen-extra-guidance"
+              style={{
+                fontSize: '0.78rem',
+                fontWeight: 600,
+                color: 'var(--color-text-secondary)',
+              }}
+            >
+              What should be different this time? (Optional)
+            </label>
+            <input
+              id="regen-extra-guidance"
+              type="text"
+              value={regenExtraGuidance}
+              onChange={(e) => setRegenExtraGuidance(e.target.value)}
+              placeholder="e.g., Include more application-based numericals and avoid repeating basic definitions"
+              style={{
+                width: '100%',
+                padding: '8px 12px',
+                borderRadius: '6px',
+                border: '1px solid var(--color-border)',
+                background: 'var(--color-surface)',
+                color: 'var(--color-text-primary)',
+                fontSize: '0.85rem',
+              }}
+            />
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            <span
+              style={{
+                fontSize: '0.78rem',
+                fontWeight: 600,
+                color: 'var(--color-text-secondary)',
+              }}
+            >
+              Question Types to Include *
+            </span>
+            <div
+              role="group"
+              aria-label="Question types to include for regeneration"
+              style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}
+            >
+              {AI_QUESTION_TYPE_OPTIONS.map((item) => {
+                const checked = regenQuestionTypes.includes(item.type);
+                return (
+                  <label
+                    key={item.type}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      padding: '8px 12px',
+                      borderRadius: '8px',
+                      border: checked
+                        ? '1.5px solid var(--brand-600, #4f46e5)'
+                        : '1px solid var(--color-border)',
+                      background: checked
+                        ? 'var(--brand-50, rgba(79, 70, 229, 0.08))'
+                        : 'var(--color-surface)',
+                      color: 'var(--color-text-primary)',
+                      fontSize: '0.84rem',
+                      fontWeight: checked ? 600 : 500,
+                      cursor: 'pointer',
+                      userSelect: 'none',
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => toggleRegenQuestionType(item.type)}
+                    />
+                    <span>{item.label}</span>
+                    <span style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)' }}>
+                      ({item.hint})
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+              gap: '12px',
+            }}
+          >
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+              <label
+                htmlFor="regen-count"
+                style={{
+                  fontSize: '0.78rem',
+                  fontWeight: 600,
+                  color: 'var(--color-text-secondary)',
+                }}
+              >
+                Question Count (1–20)
+              </label>
+              <input
+                id="regen-count"
+                type="number"
+                min={1}
+                max={20}
+                value={regenCount}
+                onChange={(e) =>
+                  setRegenCount(Math.min(20, Math.max(1, Number(e.target.value) || 5)))
+                }
+                style={{
+                  padding: '8px 10px',
+                  borderRadius: '6px',
+                  border: '1px solid var(--color-border)',
+                  background: 'var(--color-surface)',
+                  color: 'var(--color-text-primary)',
+                  fontSize: '0.85rem',
+                }}
+              />
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+              <label
+                htmlFor="regen-difficulty"
+                style={{
+                  fontSize: '0.78rem',
+                  fontWeight: 600,
+                  color: 'var(--color-text-secondary)',
+                }}
+              >
+                Target Difficulty
+              </label>
+              <select
+                id="regen-difficulty"
+                value={regenDifficulty}
+                onChange={(e) => setRegenDifficulty(e.target.value as DifficultyLevel)}
+                style={{
+                  padding: '8px 10px',
+                  borderRadius: '6px',
+                  border: '1px solid var(--color-border)',
+                  background: 'var(--color-surface)',
+                  color: 'var(--color-text-primary)',
+                  fontSize: '0.85rem',
+                }}
+              >
+                <option value={DifficultyLevel.EASY}>Easy</option>
+                <option value={DifficultyLevel.MEDIUM}>Medium</option>
+                <option value={DifficultyLevel.HARD}>Hard</option>
+              </select>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+              <label
+                htmlFor="regen-language"
+                style={{
+                  fontSize: '0.78rem',
+                  fontWeight: 600,
+                  color: 'var(--color-text-secondary)',
+                }}
+              >
+                Question Language
+              </label>
+              <select
+                id="regen-language"
+                value={regenLanguage}
+                onChange={(e) => setRegenLanguage(e.target.value)}
+                style={{
+                  padding: '8px 10px',
+                  borderRadius: '6px',
+                  border: '1px solid var(--color-border)',
+                  background: 'var(--color-surface)',
+                  color: 'var(--color-text-primary)',
+                  fontSize: '0.85rem',
+                }}
+              >
+                <option value="en">English</option>
+                <option value="hi">Hindi (हिन्दी)</option>
+                <option value="hinglish">Hinglish (Roman Hindi)</option>
+                <option value="mr">Marathi (मराठी)</option>
+                <option value="ta">Tamil (தமிழ்)</option>
+                <option value="te">Telugu (తెలుగు)</option>
+                <option value="bn">Bengali (বাংলা)</option>
+                <option value="gu">Gujarati (ગુજરાતી)</option>
+                <option value="kn">Kannada (ಕನ್ನಡ)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }

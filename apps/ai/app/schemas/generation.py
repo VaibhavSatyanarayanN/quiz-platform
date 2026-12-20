@@ -12,11 +12,13 @@ from app.schemas.agents import (
 )
 
 
-QuestionType = Literal["mcq", "true_false", "open_ended"]
+QuestionType = Literal["mcq", "multiple_choice", "true_false", "open_ended"]
 Difficulty = Literal["easy", "medium", "hard"]
 
 
 class GenerationRequest(StrictSchema):
+    title: str | None = Field(default=None, min_length=1, max_length=300)
+    description: str | None = Field(default=None, max_length=5000)
     topic: str | None = Field(default=None, min_length=2, max_length=500)
     source_text: str | None = Field(
         default=None,
@@ -45,9 +47,12 @@ class GenerationRequest(StrictSchema):
 
     @model_validator(mode="after")
     def validate_request(self):
-        if not self.topic and not self.source_text:
+        if not self.topic and self.title and len(self.title.strip()) >= 2:
+            self.topic = self.title.strip()
+
+        if not self.topic and not self.source_text and not self.title:
             raise ValueError(
-                "Provide a topic, source text, or both."
+                "Provide a title, topic, source text, or a combination of them."
             )
 
         if len(self.question_types) != len(set(self.question_types)):

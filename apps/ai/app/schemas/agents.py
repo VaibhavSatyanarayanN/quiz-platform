@@ -58,7 +58,7 @@ class QuestionOption(StrictSchema):
 
 class GeneratedQuestion(StrictSchema):
     question_id: str = Field(min_length=1, max_length=50)
-    question_type: Literal["mcq", "true_false", "open_ended"]
+    question_type: Literal["mcq", "multiple_choice", "true_false", "open_ended"]
     question_text: str = Field(min_length=5, max_length=3000)
     options: list[QuestionOption] = Field(default_factory=list)
     correct_answer: str = Field(min_length=1, max_length=2000)
@@ -101,6 +101,25 @@ class GeneratedQuestion(StrictSchema):
             if self.correct_answer not in option_ids:
                 raise ValueError(
                     "MCQ correct_answer must match an option_id."
+                )
+
+        elif self.question_type == "multiple_choice":
+            if len(self.options) < 2:
+                raise ValueError("Multiple-choice questions require at least two options.")
+
+            option_ids = [option.option_id for option in self.options]
+
+            if len(option_ids) != len(set(option_ids)):
+                raise ValueError("Option IDs must be unique.")
+
+            answer_ids = [
+                part.strip()
+                for part in self.correct_answer.split(",")
+                if part.strip()
+            ]
+            if not answer_ids or any(aid not in option_ids for aid in answer_ids):
+                raise ValueError(
+                    "Multiple-choice correct_answer must be comma-separated option_ids (e.g., 'A,C')."
                 )
 
         elif self.question_type == "true_false":

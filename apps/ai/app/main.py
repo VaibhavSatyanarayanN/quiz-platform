@@ -53,6 +53,8 @@ async def generate_quiz_from_pdf(
     ),
     target_audience: str = Form("General learners"),
     language: str = Form("English"),
+    title: Optional[str] = Form(None),
+    description: Optional[str] = Form(None),
     max_revision_attempts: int = Form(1),
 ):
     try:
@@ -118,7 +120,9 @@ async def generate_quiz_from_pdf(
             )
 
         request = GenerationRequest(
-            topic=f"Assessment from {file.filename}" if file.filename else "Assessment from uploaded document",
+            title=title.strip() if title and title.strip() else None,
+            description=description.strip() if description and description.strip() else None,
+            topic=(title.strip() if title and title.strip() else None) or (f"Assessment from {file.filename}" if file.filename else "Assessment from uploaded document"),
             source_text=None,
             question_count=question_count,
             question_types=parsed_question_types,

@@ -249,6 +249,80 @@ describe('AiQuestionGenerationProcessor', () => {
       // Cleaned up PDF file after execution
       expect(mockPdfStorage.deletePdfFile).toHaveBeenCalledWith('/uploads/gen-uuid-1.pdf');
     });
+
+    it('should map multiple_choice questionTypes and persist multi-select correct answers', async () => {
+      mockGenerationRepo.findOne = vi.fn().mockResolvedValue({
+        ...sampleGeneration,
+        promptParams: {
+          topic: 'Operating Systems',
+          targetQuestionCount: 1,
+          questionTypes: ['multiple_choice'],
+          difficulty: 'medium',
+        },
+      });
+      mockAiService.generateQuiz = vi.fn().mockResolvedValue({
+        status: 'completed',
+        question_set: {
+          questions: [
+            {
+              question_id: 'q-mc-1',
+              question_type: 'multiple_choice',
+              question_text: 'Which of the following are valid process states?',
+              options: [
+                { option_id: 'A', text: 'Ready' },
+                { option_id: 'B', text: 'Compiled' },
+                { option_id: 'C', text: 'Running' },
+                { option_id: 'D', text: 'Fragmented' },
+              ],
+              correct_answer: 'A,C',
+              explanation: 'Ready and Running are standard OS process states.',
+              difficulty: 'medium',
+              cognitive_level: 'understand',
+              learning_objective_id: 'lo1',
+            },
+          ],
+        },
+        tokens_used: { prompt_tokens: 80, completion_tokens: 40 },
+      });
+
+      const job = createMockJob(0, 3, {
+        promptParams: {
+          topic: 'Operating Systems',
+          targetQuestionCount: 1,
+          questionTypes: ['multiple_choice'],
+          difficulty: 'medium',
+        },
+      });
+
+      await processor.process(job);
+
+      expect(mockAiService.generateQuiz).toHaveBeenCalledWith(
+        expect.objectContaining({
+          question_types: ['multiple_choice'],
+        }),
+        expect.any(Object),
+        'job_gen-uuid-1',
+      );
+
+      expect(mockQuizGenerationService.persistGeneratedQuestionsTransactionally).toHaveBeenCalledWith(
+        'gen-uuid-1',
+        'quiz-1',
+        'ver-1',
+        [
+          expect.objectContaining({
+            questionType: 'multiple_choice',
+            correctAnswer: 'A,C',
+            options: [
+              expect.objectContaining({ id: 'A', isCorrect: true }),
+              expect.objectContaining({ id: 'B', isCorrect: false }),
+              expect.objectContaining({ id: 'C', isCorrect: true }),
+              expect.objectContaining({ id: 'D', isCorrect: false }),
+            ],
+          }),
+        ],
+        expect.any(Object),
+      );
+    });
   });
 
   describe('Validation & Error Handling', () => {

@@ -9,15 +9,27 @@ import {
   Max,
   MaxLength,
   Min,
+  ValidateIf,
 } from 'class-validator';
 import { QuestionType } from '../enums/question-type.enum.js';
 import { DifficultyLevel } from '../enums/difficulty-level.enum.js';
 
 export class GenerateQuestionsDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  title?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(5000)
+  description?: string;
+
+  @ValidateIf((o: GenerateQuestionsDto) => !o.title || o.topic !== undefined)
   @IsString()
   @IsNotEmpty()
   @MaxLength(200)
-  topic: string;
+  topic?: string;
 
   @IsInt()
   @Min(1)

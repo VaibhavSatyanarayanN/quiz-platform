@@ -122,12 +122,16 @@ class GenerationWorkflow:
                     curriculum_plan,
                     knowledge_mode=decision.mode,
                     source_text=source_text,
+                    quiz_title=effective_request.title,
+                    quiz_description=effective_request.description,
                 ),
                 self.pedagogy.assess(
                     question_set,
                     curriculum_plan,
                     knowledge_mode=decision.mode,
                     source_text=source_text,
+                    quiz_title=effective_request.title,
+                    quiz_description=effective_request.description,
                 ),
             )
 

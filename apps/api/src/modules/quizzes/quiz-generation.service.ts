@@ -335,7 +335,9 @@ export class QuizGenerationService {
       jobId: 'pending', // Temporary placeholder until created
       status: GenerationStatus.PENDING,
       promptParams: {
-        topic: dto.topic,
+        title: dto.title?.trim() || quiz.title,
+        description: dto.description?.trim() || dto.customInstructions?.trim() || quiz.description || undefined,
+        topic: dto.topic?.trim() || dto.title?.trim() || quiz.title,
         targetQuestionCount: dto.targetQuestionCount,
         questionTypes: dto.questionTypes,
         difficulty: dto.difficulty,
@@ -455,7 +457,9 @@ export class QuizGenerationService {
       jobId: 'pending',
       status: GenerationStatus.PENDING,
       promptParams: {
-        topic: dto.topic || `Assessment from ${file.originalname}`,
+        title: dto.title?.trim() || quiz.title,
+        description: dto.description?.trim() || dto.customInstructions?.trim() || quiz.description || undefined,
+        topic: dto.topic?.trim() || dto.title?.trim() || `Assessment from ${file.originalname}`,
         targetQuestionCount: dto.targetQuestionCount ?? 10,
         questionTypes: dto.questionTypes ?? [QuestionType.SINGLE_CHOICE],
         difficulty: dto.difficulty ?? DifficultyLevel.MEDIUM,

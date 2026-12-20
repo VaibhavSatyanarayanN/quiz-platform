@@ -31,6 +31,14 @@ class QuestionGeneratorAgent:
 
         context_parts: list[str] = []
 
+        if request.title:
+            context_parts.append(f"Quiz Title:\n{request.title.strip()}")
+        if request.description and request.description.strip():
+            context_parts.append(
+                "Quiz Description / Syllabus & Guidelines:\n"
+                f"{request.description.strip()}"
+            )
+
         if knowledge_mode == "document":
             context_parts.append(
                 "DOCUMENT CONTENT (Extracted from uploaded PDF):\n"
@@ -77,6 +85,7 @@ QUESTION TYPES
 - mcq: Provide at least two distinct options. Use option_id values to
   identify options. The correct_answer field MUST contain the option_id
   of the correct option, not the option text.
+- multiple_choice: Provide 4 distinct options with option_id values ("A", "B", "C", "D") where two or more options are correct. Set correct_answer to a comma-separated list of all correct option_id values (for example, "A,C").
 - true_false: Provide no options. correct_answer must be "true" or "false".
 - open_ended: Provide no options. correct_answer must contain a concise,
   reference-quality expected answer.

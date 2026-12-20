@@ -22,6 +22,8 @@ class PedagogyAgent:
         *,
         knowledge_mode: KnowledgeMode,
         source_text: str | None = None,
+        quiz_title: str | None = None,
+        quiz_description: str | None = None,
     ) -> PedagogyReport:
         system_prompt = """
 You are an expert educational assessment and instructional design reviewer.
@@ -49,8 +51,15 @@ Return only the requested structured schema.
 
         system_prompt += "\n\n" + get_source_policy(knowledge_mode)
 
+        quiz_context_lines: list[str] = []
+        if quiz_title:
+            quiz_context_lines.append(f"QUIZ TITLE:\n{quiz_title}")
+        if quiz_description:
+            quiz_context_lines.append(f"QUIZ DESCRIPTION / SCOPE:\n{quiz_description}")
+        quiz_context_block = ("\n\n".join(quiz_context_lines) + "\n\n") if quiz_context_lines else ""
+
         user_prompt = f"""
-KNOWLEDGE MODE:
+{quiz_context_block}KNOWLEDGE MODE:
 {knowledge_mode}
 
 TARGET AUDIENCE:

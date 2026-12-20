@@ -188,6 +188,12 @@ export class AiService {
       options.target_audience ?? 'General learners',
     );
     form.append('language', options.language ?? 'English');
+    if (options.title && options.title.trim()) {
+      form.append('title', options.title.trim());
+    }
+    if (options.description && options.description.trim()) {
+      form.append('description', options.description.trim());
+    }
     form.append(
       'max_revision_attempts',
       String(options.max_revision_attempts ?? 1),

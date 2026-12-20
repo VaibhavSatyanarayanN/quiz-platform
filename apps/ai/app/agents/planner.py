@@ -30,6 +30,14 @@ class CurriculumAgent:
 
         context_parts: list[str] = []
 
+        if request.title:
+            context_parts.append(f"Quiz Title:\n{request.title.strip()}")
+        if request.description and request.description.strip():
+            context_parts.append(
+                "Quiz Description / Syllabus & Guidelines:\n"
+                f"{request.description.strip()}"
+            )
+
         if knowledge_mode == "document":
             context_parts.append(
                 "DOCUMENT CONTENT (Extracted from uploaded PDF):\n"

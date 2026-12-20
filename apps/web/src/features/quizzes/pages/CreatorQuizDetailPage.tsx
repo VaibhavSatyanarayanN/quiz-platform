@@ -89,11 +89,25 @@ export default function CreatorQuizDetailPage() {
     () => searchParams.get('ai') === 'open' || searchParams.get('ai') === 'true',
   );
   const [aiMode, setAiMode] = useState<'topic' | 'pdf'>('topic');
-  const [aiTopic, setAiTopic] = useState('');
+  const [aiTitleState, setAiTitleState] = useState<string | null>(null);
+  const [aiDescriptionState, setAiDescriptionState] = useState<string | null>(null);
   const [aiCount, setAiCount] = useState(5);
   const [aiDifficulty, setAiDifficulty] = useState<DifficultyLevel>(DifficultyLevel.MEDIUM);
   const [aiLanguage, setAiLanguage] = useState('en');
+  const [aiQuestionTypes, setAiQuestionTypes] = useState<QuestionType[]>([
+    QuestionType.SINGLE_CHOICE,
+    QuestionType.TRUE_FALSE,
+  ]);
   const [aiPdfFile, setAiPdfFile] = useState<File | null>(null);
+
+  const toggleAiQuestionType = (type: QuestionType) => {
+    setAiQuestionTypes((prev) =>
+      prev.includes(type) ? prev.filter((t) => t !== type) : [...prev, type],
+    );
+  };
+
+  const aiTitle = aiTitleState ?? quiz?.title ?? '';
+  const aiDescription = aiDescriptionState ?? quiz?.description ?? '';
 
   const [actionError, setActionError] = useState<string | null>(null);
   const [successBanner, setSuccessBanner] = useState<string | null>(null);
@@ -525,9 +539,21 @@ export default function CreatorQuizDetailPage() {
     if (!quizId || !selectedVersionId) return;
     setActionError(null);
 
+    const trimmedTitle = aiTitle.trim();
+    const trimmedDescription = aiDescription.trim();
+
+    if (aiQuestionTypes.length === 0) {
+      setActionError('Select at least one question type to include in AI generation.');
+      return;
+    }
+
     if (aiMode === 'pdf') {
       if (!aiPdfFile) {
         setActionError('Please select a PDF file to upload for AI question generation.');
+        return;
+      }
+      if (!trimmedTitle) {
+        setActionError('Please enter a quiz title so the AI agents understand the assessment focus.');
         return;
       }
       generateAiPdfMutation.mutate(
@@ -536,11 +562,14 @@ export default function CreatorQuizDetailPage() {
           versionId: selectedVersionId,
           file: aiPdfFile,
           data: {
-            topic: aiTopic.trim() || undefined,
+            title: trimmedTitle,
+            description: trimmedDescription || undefined,
+            topic: trimmedTitle,
+            customInstructions: trimmedDescription || undefined,
             targetQuestionCount: aiCount,
             difficulty: aiDifficulty,
             language: aiLanguage,
-            questionTypes: [QuestionType.SINGLE_CHOICE, QuestionType.TRUE_FALSE],
+            questionTypes: aiQuestionTypes,
           },
         },
         {
@@ -559,8 +588,15 @@ export default function CreatorQuizDetailPage() {
       return;
     }
 
-    if (!aiTopic.trim()) {
-      setActionError('Please enter a topic or prompt for AI question generation.');
+    if (!trimmedTitle) {
+      setActionError('Please enter a quiz title for AI question generation.');
+      return;
+    }
+
+    if (!trimmedDescription) {
+      setActionError(
+        'Please enter a quiz description (chapters, target exam/grade, or focus topics) so the AI agents can generate accurate questions.',
+      );
       return;
     }
 
@@ -569,17 +605,21 @@ export default function CreatorQuizDetailPage() {
         quizId,
         versionId: selectedVersionId,
         data: {
-          topic: aiTopic.trim(),
+          title: trimmedTitle,
+          description: trimmedDescription,
+          topic: trimmedTitle,
+          customInstructions: trimmedDescription,
           targetQuestionCount: aiCount,
           difficulty: aiDifficulty,
           language: aiLanguage,
-          questionTypes: [QuestionType.SINGLE_CHOICE, QuestionType.TRUE_FALSE],
+          questionTypes: aiQuestionTypes,
         },
       },
       {
         onSuccess: (res) => {
           setShowAiGenerator(false);
-          setAiTopic('');
+          setAiTitleState(null);
+          setAiDescriptionState(null);
           navigate(`/quizzes/${quizId}/ai-generations/${res.generationId}/review`);
         },
         onError: (err) => {
@@ -1158,7 +1198,7 @@ export default function CreatorQuizDetailPage() {
                         size="sm"
                         onClick={() => setAiMode('topic')}
                       >
-                        From Topic / Objective
+                        From Title &amp; Description
                       </Button>
                       <Button
                         variant={aiMode === 'pdf' ? 'primary' : 'outline'}
@@ -1183,15 +1223,92 @@ export default function CreatorQuizDetailPage() {
                     )}
 
                     <Input
-                      label={
-                        aiMode === 'pdf'
-                          ? 'Focus Topic (Optional)'
-                          : 'Topic or Learning Objective'
-                      }
-                      value={aiTopic}
-                      onChange={(e) => setAiTopic(e.target.value)}
-                      placeholder="e.g., Distributed Consensus, Raft Protocol, and State Machines"
+                      label="Quiz Title *"
+                      value={aiTitle}
+                      onChange={(e) => setAiTitleState(e.target.value)}
+                      placeholder="e.g., Class 12 Physics — Electrostatics & Gauss's Law Mock Test"
+                      required
                     />
+
+                    <div className={styles.formField}>
+                      <label className={styles.fieldLabel} htmlFor="ai-quiz-description">
+                        {aiMode === 'pdf'
+                          ? 'Quiz Description & Focus Areas (Optional)'
+                          : 'Quiz Description / Syllabus & Guidelines *'}
+                      </label>
+                      <textarea
+                        id="ai-quiz-description"
+                        rows={4}
+                        value={aiDescription}
+                        onChange={(e) => setAiDescriptionState(e.target.value)}
+                        placeholder="Describe chapters, exam level (e.g., JEE Mains / NEET / CBSE Class 12), key concepts, numerical vs conceptual focus, or instructions for the AI agents..."
+                        className={styles.fieldInput}
+                        style={{ minHeight: '92px', resize: 'vertical', padding: '10px 12px' }}
+                        required={aiMode === 'topic'}
+                      />
+                    </div>
+
+                    <div className={styles.formField}>
+                      <span className={styles.fieldLabel}>Question Types to Include *</span>
+                      <div
+                        role="group"
+                        aria-label="Question types to include"
+                        style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '4px' }}
+                      >
+                        {[
+                          {
+                            type: QuestionType.SINGLE_CHOICE,
+                            label: 'Single Choice (MCQ)',
+                            hint: '1 correct answer',
+                          },
+                          {
+                            type: QuestionType.MULTIPLE_CHOICE,
+                            label: 'Multiple Choice',
+                            hint: 'Multi-select',
+                          },
+                          {
+                            type: QuestionType.TRUE_FALSE,
+                            label: 'True / False',
+                            hint: 'Binary',
+                          },
+                        ].map((item) => {
+                          const checked = aiQuestionTypes.includes(item.type);
+                          return (
+                            <label
+                              key={item.type}
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '8px',
+                                padding: '8px 12px',
+                                borderRadius: '8px',
+                                border: checked
+                                  ? '1.5px solid var(--brand-600, #4f46e5)'
+                                  : '1px solid var(--color-border)',
+                                background: checked
+                                  ? 'var(--brand-50, rgba(79, 70, 229, 0.08))'
+                                  : 'var(--color-surface)',
+                                color: 'var(--color-text-primary)',
+                                fontSize: '0.84rem',
+                                fontWeight: checked ? 600 : 500,
+                                cursor: 'pointer',
+                                userSelect: 'none',
+                              }}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() => toggleAiQuestionType(item.type)}
+                              />
+                              <span>{item.label}</span>
+                              <span style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)' }}>
+                                ({item.hint})
+                              </span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </div>
 
                     <div className={styles.aiFormGrid}>
                       <div className={styles.formField}>
@@ -1275,7 +1392,7 @@ export default function CreatorQuizDetailPage() {
                             <div className={styles.aiRunInfo}>
                               <div className={styles.aiRunTitleRow}>
                                 <span className={styles.aiRunTopic}>
-                                  {String(gen.promptParams?.topic || 'AI Question Batch')}
+                                  {String(gen.promptParams?.title || gen.promptParams?.topic || 'AI Question Batch')}
                                 </span>
                                 <span
                                   className={`${styles.statusPill} ${gen.status === GenerationStatus.COMPLETED

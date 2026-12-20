@@ -22,6 +22,8 @@ class ValidationAgent:
         *,
         knowledge_mode: KnowledgeMode,
         source_text: str | None = None,
+        quiz_title: str | None = None,
+        quiz_description: str | None = None,
     ) -> ValidationReport:
         source = source_text or ""
 
@@ -35,7 +37,7 @@ For each question, assess:
 2. Whether the wording is clear and unambiguous.
 3. Whether the correct answer is actually supported by the permitted source.
 4. Whether the explanation agrees with the correct answer.
-5. Whether MCQ options are plausible and there is one defensible correct answer.
+5. Whether options are plausible and there is one defensible correct answer for mcq, or two or more defensible correct answers (comma-separated option_ids) for multiple_choice.
 6. Whether the question matches its assigned learning objective.
 7. Whether the answer is consistent with the question type.
 
@@ -54,8 +56,15 @@ Return only the requested structured schema.
 
         system_prompt += "\n\n" + get_source_policy(knowledge_mode)
 
+        quiz_context_lines: list[str] = []
+        if quiz_title:
+            quiz_context_lines.append(f"QUIZ TITLE:\n{quiz_title}")
+        if quiz_description:
+            quiz_context_lines.append(f"QUIZ DESCRIPTION / SCOPE:\n{quiz_description}")
+        quiz_context_block = ("\n\n".join(quiz_context_lines) + "\n\n") if quiz_context_lines else ""
+
         user_prompt = f"""
-KNOWLEDGE MODE:
+{quiz_context_block}KNOWLEDGE MODE:
 {knowledge_mode}
 
 PERMITTED SOURCE TEXT:

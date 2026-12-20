@@ -22,6 +22,7 @@ import {
 
 export enum SupportedQuestionType {
   MCQ = 'mcq',
+  MULTIPLE_CHOICE = 'multiple_choice',
   TRUE_FALSE = 'true_false',
   OPEN_ENDED = 'open_ended',
 }
@@ -92,6 +93,20 @@ export class IsValidDifficultyDistributionConstraint
 }
 
 export class GenerateQuizDto {
+  @IsOptional()
+  @IsString({ message: 'title must be a string.' })
+  @Length(1, 300, {
+    message: 'title must be between 1 and 300 characters.',
+  })
+  title?: string | null;
+
+  @IsOptional()
+  @IsString({ message: 'description must be a string.' })
+  @Length(1, 5000, {
+    message: 'description must be between 1 and 5,000 characters.',
+  })
+  description?: string | null;
+
   @ValidateIf((o: GenerateQuizDto) => !o.source_text || o.topic !== undefined)
   @IsNotEmpty({ message: 'topic is required when source_text is omitted.' })
   @IsString({ message: 'topic must be a string.' })
@@ -121,7 +136,7 @@ export class GenerateQuizDto {
   @IsEnum(SupportedQuestionType, {
     each: true,
     message:
-      'Each question_type must be one of: mcq, true_false, open_ended.',
+      'Each question_type must be one of: mcq, multiple_choice, true_false, open_ended.',
   })
   question_types: SupportedQuestionType[] = [SupportedQuestionType.MCQ];
 
@@ -157,6 +172,20 @@ export class GenerateQuizDto {
 }
 
 export class GenerateFromPdfDto {
+  @IsOptional()
+  @IsString({ message: 'title must be a string.' })
+  @Length(1, 300, {
+    message: 'title must be between 1 and 300 characters.',
+  })
+  title?: string | null;
+
+  @IsOptional()
+  @IsString({ message: 'description must be a string.' })
+  @Length(1, 5000, {
+    message: 'description must be between 1 and 5,000 characters.',
+  })
+  description?: string | null;
+
   @IsOptional()
   @Transform(({ value }) => {
     if (value === undefined || value === null || value === '') {
@@ -202,7 +231,7 @@ export class GenerateFromPdfDto {
   @IsEnum(SupportedQuestionType, {
     each: true,
     message:
-      'Each question_type must be one of: mcq, true_false, open_ended.',
+      'Each question_type must be one of: mcq, multiple_choice, true_false, open_ended.',
   })
   question_types: SupportedQuestionType[] = [SupportedQuestionType.MCQ];
 

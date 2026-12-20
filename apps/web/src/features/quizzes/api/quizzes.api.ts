@@ -172,6 +172,8 @@ export const quizzesApi = {
   ): Promise<GenerateAiQuestionsResponse> => {
     const formData = new FormData();
     formData.append('file', file);
+    if (data.title) formData.append('title', data.title);
+    if (data.description) formData.append('description', data.description);
     if (data.topic) formData.append('topic', data.topic);
     if (data.targetQuestionCount !== undefined) {
       formData.append('targetQuestionCount', String(data.targetQuestionCount));

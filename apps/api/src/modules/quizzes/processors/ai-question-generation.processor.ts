@@ -178,9 +178,9 @@ export class AiQuestionGenerationProcessor extends WorkerHost {
       let aiResult: unknown;
 
       if (sourcePdfPath) {
-        aiResult = await this.executePdfGeneration(generation, sourcePdfPath, job.id);
+        aiResult = await this.executePdfGeneration(generation, quiz, sourcePdfPath, job.id);
       } else {
-        aiResult = await this.executeTextGeneration(generation, job.id);
+        aiResult = await this.executeTextGeneration(generation, quiz, job.id);
       }
 
       // Cooperative cancellation & idempotency check right after expensive AI call
@@ -414,6 +414,7 @@ export class AiQuestionGenerationProcessor extends WorkerHost {
 
   private async executePdfGeneration(
     generation: QuizQuestionGeneration,
+    quiz: Quiz,
     sourcePdfPath: string,
     jobId?: string,
   ): Promise<unknown> {
@@ -433,7 +434,16 @@ export class AiQuestionGenerationProcessor extends WorkerHost {
     } as Express.Multer.File;
 
     const count = generation.promptParams.targetQuestionCount ?? 10;
+    const resolvedTitle = (generation.promptParams.title || quiz.title || '').trim();
+    const resolvedDescription = (
+      generation.promptParams.description ||
+      generation.promptParams.customInstructions ||
+      quiz.description ||
+      ''
+    ).trim();
     const options: GenerateFromPdfDto = {
+      ...(resolvedTitle ? { title: resolvedTitle } : {}),
+      ...(resolvedDescription ? { description: resolvedDescription } : {}),
       question_count: count,
       question_types: this.mapQuestionTypesToAiTypes(generation.promptParams.questionTypes),
       difficulty_distribution: this.calculateDifficultyDistribution(
@@ -455,11 +465,21 @@ export class AiQuestionGenerationProcessor extends WorkerHost {
 
   private async executeTextGeneration(
     generation: QuizQuestionGeneration,
+    quiz: Quiz,
     jobId?: string,
   ): Promise<unknown> {
     const count = generation.promptParams.targetQuestionCount ?? 10;
+    const resolvedTitle = (generation.promptParams.title || quiz.title || '').trim();
+    const resolvedDescription = (
+      generation.promptParams.description ||
+      generation.promptParams.customInstructions ||
+      quiz.description ||
+      ''
+    ).trim();
     const request: GenerateQuizDto = {
-      topic: generation.promptParams.topic,
+      ...(resolvedTitle ? { title: resolvedTitle } : {}),
+      ...(resolvedDescription ? { description: resolvedDescription } : {}),
+      topic: generation.promptParams.topic || resolvedTitle,
       question_count: count,
       question_types: this.mapQuestionTypesToAiTypes(generation.promptParams.questionTypes),
       difficulty_distribution: this.calculateDifficultyDistribution(
@@ -616,8 +636,59 @@ export class AiQuestionGenerationProcessor extends WorkerHost {
             { id: 'False', text: 'False', isCorrect: rawAns === 'false', order: 2 },
           ],
         });
+      } else if (qType === 'multiple_choice') {
+        if (!Array.isArray(q.options) || q.options.length < 2) {
+          throw new UnrecoverableError(
+            `Multiple-choice question at index ${index} must have at least 2 options. Found: ${q.options?.length ?? 0}`,
+          );
+        }
+
+        if (!q.correct_answer) {
+          throw new UnrecoverableError(
+            `Multiple-choice question at index ${index} is missing correct_answer reference.`,
+          );
+        }
+
+        const correctIds = Array.from(
+          new Set(
+            String(q.correct_answer)
+              .split(',')
+              .map((part) => part.trim())
+              .filter(Boolean),
+          ),
+        );
+        const optionIdSet = new Set(q.options.map((opt) => opt.option_id));
+        const hasInvalidId = correctIds.length === 0 || correctIds.some((id) => !optionIdSet.has(id));
+
+        if (hasInvalidId) {
+          throw new UnrecoverableError(
+            `Multiple-choice question at index ${index} correct_answer "${q.correct_answer}" does not match option IDs.`,
+          );
+        }
+
+        const correctIdSet = new Set(correctIds);
+        formatted.push({
+          id: questionId,
+          text: q.question_text.trim(),
+          questionType: QuestionType.MULTIPLE_CHOICE,
+          marks: 1,
+          order: index + 1,
+          explanation: q.explanation?.trim() || null,
+          difficulty: q.difficulty || null,
+          cognitiveLevel: q.cognitive_level || null,
+          learningObjectiveId: q.learning_objective_id || null,
+          correctAnswer: correctIds.join(','),
+          validationFeedback,
+          pedagogyFeedback,
+          options: q.options.map((opt, optIdx) => ({
+            id: opt.option_id || String.fromCharCode(65 + optIdx),
+            text: opt.text || `Option ${optIdx + 1}`,
+            isCorrect: Boolean(opt.option_id && correctIdSet.has(opt.option_id)),
+            order: optIdx + 1,
+          })),
+        });
       } else {
-        // Standard choice (mcq) -> SINGLE_CHOICE
+        // Standard choice (mcq / single_choice) -> SINGLE_CHOICE
         if (!Array.isArray(q.options) || q.options.length < 2) {
           throw new UnrecoverableError(
             `MCQ question at index ${index} must have at least 2 options. Found: ${q.options?.length ?? 0}`,
@@ -675,6 +746,10 @@ export class AiQuestionGenerationProcessor extends WorkerHost {
       if (type === QuestionType.TRUE_FALSE || type === 'true_false') {
         if (!result.includes(SupportedQuestionType.TRUE_FALSE)) {
           result.push(SupportedQuestionType.TRUE_FALSE);
+        }
+      } else if (type === QuestionType.MULTIPLE_CHOICE || type === 'multiple_choice') {
+        if (!result.includes(SupportedQuestionType.MULTIPLE_CHOICE)) {
+          result.push(SupportedQuestionType.MULTIPLE_CHOICE);
         }
       } else {
         if (!result.includes(SupportedQuestionType.MCQ)) {
