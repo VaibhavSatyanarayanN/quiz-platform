@@ -20,6 +20,7 @@ const ProfilePage = lazy(() => import('@/features/profile/pages/ProfilePage'));
 const AdminDashboardPage = lazy(() => import('@/features/admin/pages/AdminDashboardPage'));
 const AdminOrganizationsPage = lazy(() => import('@/features/admin/pages/AdminOrganizationsPage'));
 const AdminOrganizationDetailPage = lazy(() => import('@/features/admin/pages/AdminOrganizationDetailPage'));
+const AdminOrganizationPlanPage = lazy(() => import('@/features/admin/pages/AdminOrganizationPlanPage'));
 const AdminUsersPage = lazy(() => import('@/features/admin/pages/AdminUsersPage'));
 const QuizAnalyticsPage = lazy(() => import('@/features/analytics/pages/QuizAnalyticsPage'));
 const ClassroomListPage = lazy(() => import('@/features/classrooms/pages/ClassroomListPage'));
@@ -94,6 +95,7 @@ export function AppRouter() {
             <Route path="/admin" element={<AdminDashboardPage />} />
             <Route path="/admin/organizations" element={<AdminOrganizationsPage />} />
             <Route path="/admin/organizations/:organizationId" element={<AdminOrganizationDetailPage />} />
+            <Route path="/admin/organizations/:organizationId/plan" element={<AdminOrganizationPlanPage />} />
             <Route path="/admin/users" element={<AdminUsersPage />} />
           </Route>
 

@@ -108,6 +108,11 @@ export default function AdminOrganizationDetailPage() {
         </div>
 
         <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+          <Link to={`/admin/organizations/${org.id}/plan`}>
+            <Button variant="outline">
+              Manage Plan & Quotas
+            </Button>
+          </Link>
           <Button variant="outline" onClick={() => setIsEditOrgModalOpen(true)}>
             Edit Organization
           </Button>
@@ -201,9 +206,9 @@ export default function AdminOrganizationDetailPage() {
                               setDeleteCreatorError(null);
                               setDeletingCreator(c);
                             }}
-                            aria-label={`Remove ${c.username}`}
+                            aria-label={`Delete ${c.username}`}
                           >
-                            Remove
+                            Delete
                           </Button>
                         </div>
                       </Td>
@@ -280,19 +285,19 @@ export default function AdminOrganizationDetailPage() {
                     onSuccess: () => {
                       setDeletingCreator(null);
                       setDeleteCreatorError(null);
-                      setBanner(`Creator "${deletingCreator.username}" was removed from the organization.`);
+                      setBanner(`User "${deletingCreator.username}" was permanently deleted.`);
                       setTimeout(() => setBanner(null), 3500);
                     },
                     onError: (err) => {
-                      setDeleteCreatorError(err instanceof Error ? err.message : 'Failed to remove creator');
+                      setDeleteCreatorError(err instanceof Error ? err.message : 'Failed to delete user');
                     },
                   },
                 );
               }
             }}
-            title="Remove Creator"
-            description={`Are you sure you want to remove creator "${deletingCreator?.username}" from ${org.name}? They will lose access to quizzes and classrooms in this organization.`}
-            confirmText="Remove Creator"
+            title="Delete User Account"
+            description={`Are you sure you want to permanently delete "${deletingCreator?.username}" from ${org.name}? Their user account and memberships will be permanently deleted from the database.`}
+            confirmText="Delete User"
             isLoading={deleteCreatorMutation.isPending}
             error={deleteCreatorError}
           />

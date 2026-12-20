@@ -33,13 +33,22 @@ export const OverridePlanModal: React.FC<OverridePlanModalProps> = ({
   const [reason, setReason] = useState('');
   const [error, setError] = useState<string | null>(null);
 
+  const isCustomPlan = planCode === 'custom';
+  const customPlanDefaults = (() => {
+    const found = plans.find((p) => p.code === 'custom');
+    return {
+      maxStudents: found?.maxStudents ?? 5000,
+      maxTeachers: found?.maxTeachers ?? 150,
+      monthlyAiGenerations: found?.monthlyAiGenerations ?? 2000,
+    };
+  })();
+
   if (!organization) return null;
 
-  const parseOptionalPositiveInt = (val: string, fieldName: string): number | undefined => {
+  const parseRequiredPositiveInt = (val: string, fieldName: string): number => {
     const trimmed = val.trim();
-    if (!trimmed) return undefined;
     const n = Number(trimmed);
-    if (!Number.isInteger(n) || n < 1) {
+    if (!trimmed || !Number.isInteger(n) || n < 1) {
       throw new Error(`${fieldName} must be a positive whole number.`);
     }
     return n;
@@ -55,15 +64,17 @@ export const OverridePlanModal: React.FC<OverridePlanModalProps> = ({
       return;
     }
 
-    let parsedAi: number | undefined;
-    let parsedStudents: number | undefined;
-    let parsedTeachers: number | undefined;
+    let parsedAi: number | null = null;
+    let parsedStudents: number | null = null;
+    let parsedTeachers: number | null = null;
     let parsedBonus: number | undefined;
 
     try {
-      parsedAi = parseOptionalPositiveInt(customAiLimit, 'Custom monthly AI limit');
-      parsedStudents = parseOptionalPositiveInt(customStudentLimit, 'Custom max students');
-      parsedTeachers = parseOptionalPositiveInt(customTeacherLimit, 'Custom max teachers');
+      if (isCustomPlan) {
+        parsedAi = parseRequiredPositiveInt(customAiLimit, 'Custom monthly AI limit');
+        parsedStudents = parseRequiredPositiveInt(customStudentLimit, 'Custom max students');
+        parsedTeachers = parseRequiredPositiveInt(customTeacherLimit, 'Custom max teachers');
+      }
       if (grantBonusCredits.trim()) {
         const b = Number(grantBonusCredits.trim());
         if (!Number.isInteger(b) || b < 0 || b > 100000) {
@@ -132,7 +143,25 @@ export const OverridePlanModal: React.FC<OverridePlanModalProps> = ({
           <select
             id="override-plan-code"
             value={planCode}
-            onChange={(e) => setPlanCode(e.target.value)}
+            onChange={(e) => {
+              const nextCode = e.target.value;
+              setPlanCode(nextCode);
+              if (nextCode === 'custom') {
+                setDurationDays('365');
+                setCustomStudentLimit(String(customPlanDefaults.maxStudents));
+                setCustomTeacherLimit(String(customPlanDefaults.maxTeachers));
+                setCustomAiLimit(String(customPlanDefaults.monthlyAiGenerations));
+              } else {
+                setCustomStudentLimit('');
+                setCustomTeacherLimit('');
+                setCustomAiLimit('');
+                if (nextCode === 'free_trial') {
+                  setDurationDays('14');
+                } else if (durationDays === '365' || durationDays === '14') {
+                  setDurationDays('30');
+                }
+              }
+            }}
             disabled={overrideMutation.isPending}
             style={{
               height: '40px',
@@ -144,19 +173,30 @@ export const OverridePlanModal: React.FC<OverridePlanModalProps> = ({
               fontSize: '0.875rem',
             }}
           >
-            {(plans.length > 0
-              ? plans
-              : [
-                  { code: 'free_trial', name: 'Free Trial', priceInrPaise: 0 },
-                  { code: 'starter', name: 'Starter', priceInrPaise: 149900 },
-                  { code: 'institute', name: 'Institute', priceInrPaise: 399900 },
-                  { code: 'pro', name: 'Pro Academy', priceInrPaise: 799900 },
-                ]
-            ).map((p) => (
-              <option key={p.code} value={p.code}>
-                {p.name} ({formatInrFromPaise(p.priceInrPaise)} / mo)
-              </option>
-            ))}
+            {(() => {
+              const basePlans =
+                plans.length > 0
+                  ? plans
+                  : [
+                      { code: 'free_trial', name: 'Free Trial', priceInrPaise: 0 },
+                      { code: 'starter', name: 'Starter', priceInrPaise: 149900 },
+                      { code: 'institute', name: 'Institute', priceInrPaise: 399900 },
+                      { code: 'pro', name: 'Pro Academy', priceInrPaise: 799900 },
+                    ];
+              const list = basePlans.some((p) => p.code === 'custom')
+                ? basePlans
+                : [
+                    ...basePlans,
+                    { code: 'custom', name: 'Custom / Enterprise', priceInrPaise: 0 },
+                  ];
+              return list.map((p) => (
+                <option key={p.code} value={p.code}>
+                  {p.code === 'custom'
+                    ? `${p.name} (Custom Pricing & Limits)`
+                    : `${p.name} (${formatInrFromPaise(p.priceInrPaise)} / mo)`}
+                </option>
+              ));
+            })()}
           </select>
         </div>
 
@@ -207,15 +247,20 @@ export const OverridePlanModal: React.FC<OverridePlanModalProps> = ({
           style={{
             padding: '12px',
             borderRadius: '8px',
-            border: '1px solid var(--color-border)',
+            border: isCustomPlan
+              ? '1.5px solid var(--brand-600, #4f46e5)'
+              : '1px solid var(--color-border)',
             background: 'var(--color-bg-subtle)',
             display: 'flex',
             flexDirection: 'column',
             gap: '12px',
+            opacity: isCustomPlan ? 1 : 0.7,
           }}
         >
-          <div style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--color-text-muted)' }}>
-            Optional Enterprise Overrides & Bonus AI Credits
+          <div style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: isCustomPlan ? 'var(--brand-600, #4f46e5)' : 'var(--color-text-muted)' }}>
+            {isCustomPlan
+              ? 'Custom / Enterprise Quotas & Bonus Credits'
+              : 'Bonus AI Credits (Select Custom / Enterprise above to edit custom quotas)'}
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
@@ -237,10 +282,11 @@ export const OverridePlanModal: React.FC<OverridePlanModalProps> = ({
               type="number"
               min={1}
               max={100000}
-              placeholder="Plan default"
+              placeholder={isCustomPlan ? '' : 'Disabled for standard plans'}
               value={customAiLimit}
               onChange={(e) => setCustomAiLimit(e.target.value)}
-              disabled={overrideMutation.isPending}
+              disabled={overrideMutation.isPending || !isCustomPlan}
+              required={isCustomPlan}
             />
           </div>
 
@@ -251,10 +297,11 @@ export const OverridePlanModal: React.FC<OverridePlanModalProps> = ({
               type="number"
               min={1}
               max={500000}
-              placeholder="Plan default"
+              placeholder={isCustomPlan ? '' : 'Disabled for standard plans'}
               value={customStudentLimit}
               onChange={(e) => setCustomStudentLimit(e.target.value)}
-              disabled={overrideMutation.isPending}
+              disabled={overrideMutation.isPending || !isCustomPlan}
+              required={isCustomPlan}
             />
 
             <Input
@@ -263,10 +310,11 @@ export const OverridePlanModal: React.FC<OverridePlanModalProps> = ({
               type="number"
               min={1}
               max={10000}
-              placeholder="Plan default"
+              placeholder={isCustomPlan ? '' : 'Disabled for standard plans'}
               value={customTeacherLimit}
               onChange={(e) => setCustomTeacherLimit(e.target.value)}
-              disabled={overrideMutation.isPending}
+              disabled={overrideMutation.isPending || !isCustomPlan}
+              required={isCustomPlan}
             />
           </div>
         </div>

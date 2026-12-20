@@ -116,10 +116,11 @@ export class BillingService {
     const monthlyAiGenerations =
       subscription.customMonthlyAiGenerations ?? plan.monthlyAiGenerations;
     const hasCustomLimits = Boolean(
-      subscription.customMaxStudents !== null && subscription.customMaxStudents !== undefined ||
-      subscription.customMaxTeachers !== null && subscription.customMaxTeachers !== undefined ||
-      subscription.customMonthlyAiGenerations !== null &&
-        subscription.customMonthlyAiGenerations !== undefined,
+      plan.code === 'custom' ||
+      (subscription.customMaxStudents !== null && subscription.customMaxStudents !== undefined) ||
+      (subscription.customMaxTeachers !== null && subscription.customMaxTeachers !== undefined) ||
+      (subscription.customMonthlyAiGenerations !== null &&
+        subscription.customMonthlyAiGenerations !== undefined),
     );
 
     return {
@@ -135,19 +136,21 @@ export class BillingService {
       order: { sortOrder: 'ASC' },
     });
 
-    if (existing.length > 0) {
+    const existingCodes = new Set(existing.map((p) => p.code));
+    const missing = DEFAULT_SUBSCRIPTION_PLANS.filter((seed) => !existingCodes.has(seed.code));
+    if (missing.length === 0) {
       return existing;
     }
 
-    const created: SubscriptionPlan[] = [];
-    for (const seed of DEFAULT_SUBSCRIPTION_PLANS) {
+    const result = [...existing];
+    for (const seed of missing) {
       const entity = this.planRepository.create({
         ...seed,
         isActive: true,
       });
-      created.push(await this.planRepository.save(entity));
+      result.push(await this.planRepository.save(entity));
     }
-    return created;
+    return result.sort((a, b) => a.sortOrder - b.sortOrder);
   }
 
   async getPlans(): Promise<SubscriptionPlan[]> {
@@ -328,18 +331,20 @@ export class BillingService {
         bonusAiCredits,
         whatsappMessagesSent: usageRow?.whatsappMessagesSent ?? 0,
       },
-      availablePlans: plans.map((p) => ({
-        id: p.id,
-        code: p.code,
-        name: p.name,
-        description: p.description,
-        priceInrPaise: p.priceInrPaise,
-        billingInterval: p.billingInterval,
-        maxStudents: p.maxStudents,
-        maxTeachers: p.maxTeachers,
-        monthlyAiGenerations: p.monthlyAiGenerations,
-        features: p.features ?? {},
-      })),
+      availablePlans: plans
+        .filter((p) => p.code !== 'custom')
+        .map((p) => ({
+          id: p.id,
+          code: p.code,
+          name: p.name,
+          description: p.description,
+          priceInrPaise: p.priceInrPaise,
+          billingInterval: p.billingInterval,
+          maxStudents: p.maxStudents,
+          maxTeachers: p.maxTeachers,
+          monthlyAiGenerations: p.monthlyAiGenerations,
+          features: p.features ?? {},
+        })),
       topUpPacks: AI_CREDIT_TOPUP_PACKS,
       recentEvents: recentEvents.map((e) => ({
         id: e.id,
@@ -361,6 +366,12 @@ export class BillingService {
 
     if (!targetPlan) {
       throw new NotFoundException(`Subscription plan "${dto.planCode}" not found`);
+    }
+
+    if (targetPlan.code === 'custom') {
+      throw new BadRequestException(
+        'Custom / Enterprise plans are provisioned directly by the Inquizia AI admin team.',
+      );
     }
 
     if (targetPlan.priceInrPaise <= 0) {
@@ -451,6 +462,11 @@ export class BillingService {
     const targetPlan = plans.find((p) => p.code === dto.planCode);
     if (!targetPlan) {
       throw new NotFoundException(`Subscription plan "${dto.planCode}" not found`);
+    }
+    if (targetPlan.code === 'custom') {
+      throw new BadRequestException(
+        'Custom / Enterprise plans cannot be activated via self-serve checkout.',
+      );
     }
 
     const subscription = await this.ensureOrganizationSubscription(organizationId);
@@ -736,7 +752,9 @@ export class BillingService {
 
     const subscription = await this.ensureOrganizationSubscription(organizationId);
     const now = new Date();
-    const durationDays = dto.durationDays ?? (targetPlan.code === 'free_trial' ? 14 : 30);
+    const durationDays =
+      dto.durationDays ??
+      (targetPlan.code === 'free_trial' ? 14 : targetPlan.code === 'custom' ? 365 : 30);
     const periodEnd = new Date(now.getTime() + durationDays * 24 * 60 * 60 * 1000);
     const targetStatus: SubscriptionStatus =
       dto.status ?? (targetPlan.code === 'free_trial' ? 'trialing' : 'active');

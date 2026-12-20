@@ -5,6 +5,7 @@ import * as argon2 from 'argon2';
 import { User } from './entities/user.entity.js';
 import { UserRole } from './enums/user-role.enum.js';
 import { UpdateUserDto } from './dto/update-user.dto.js';
+import { permanentlyDeleteUserInTransaction } from './utils/delete-user-transaction.util.js';
 
 @Injectable()
 export class UserService {
@@ -170,18 +171,13 @@ export class UserService {
 
     if (this.dataSource) {
       await this.dataSource.transaction(async (manager) => {
-        // Clean up user memberships in classrooms and organizations
-        await manager.query(`DELETE FROM "classroom_students" WHERE "student_id" = $1`, [userId]).catch(() => {});
-        await manager.query(`DELETE FROM "classroom_teachers" WHERE "teacher_id" = $1`, [userId]).catch(() => {});
-        await manager.query(`DELETE FROM "quiz_assignments" WHERE "user_id" = $1`, [userId]).catch(() => {});
-        await manager.query(`DELETE FROM "organization_members" WHERE "user_id" = $1`, [userId]).catch(() => {});
-        await manager.delete(User, { id: userId });
+        await permanentlyDeleteUserInTransaction(manager, userId, requestingUserId);
       });
     } else {
       await this.userRepository.delete({ id: userId });
     }
 
-    return { success: true, message: `User ${user.username} deleted successfully.` };
+    return { success: true, message: `User ${user.username} permanently deleted from database.` };
   }
 
   create(data: Partial<User>) {

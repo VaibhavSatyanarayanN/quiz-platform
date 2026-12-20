@@ -339,14 +339,14 @@ export const OrganizationMembersPage: React.FC = () => {
                             >
                               Edit
                             </Button>
-                            {m.userId !== user?.userId && (
+                            {isOrgAdmin && m.userId !== user?.userId && (
                               <Button
                                 variant="danger"
                                 size="sm"
                                 onClick={() => setDeletingMember(m)}
-                                aria-label={`Remove ${m.username}`}
+                                aria-label={`Delete ${m.username}`}
                               >
-                                Remove
+                                Delete
                               </Button>
                             )}
                           </div>
@@ -427,22 +427,22 @@ export const OrganizationMembersPage: React.FC = () => {
               },
               {
                 onSuccess: () => {
-                  setBannerMessage(`Member "${deletingMember.username}" was removed from the organization.`);
+                  setBannerMessage(`User "${deletingMember.username}" was permanently deleted.`);
                   setDeletingMember(null);
                   refetchStudents();
                   if (isOrgAdmin) refetchCreators();
                   setTimeout(() => setBannerMessage(null), 4000);
                 },
                 onError: (err) => {
-                  setBannerMessage(err instanceof Error ? err.message : 'Failed to remove member');
+                  setBannerMessage(err instanceof Error ? err.message : 'Failed to delete user');
                 },
               },
             );
           }
         }}
-        title="Remove Member"
-        description={`Are you sure you want to remove "${deletingMember?.username}" from ${organizationName}? They will be removed from all enrolled classrooms and organization quizzes.`}
-        confirmText="Remove Member"
+        title="Delete User Account"
+        description={`Are you sure you want to permanently delete "${deletingMember?.username}" from ${organizationName}? Their user account, enrollments, and attempt records will be permanently removed from the database.`}
+        confirmText="Delete User"
         isLoading={deleteMemberMutation.isPending}
       />
     </div>

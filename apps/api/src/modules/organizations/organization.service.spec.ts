@@ -213,13 +213,34 @@ describe('OrganizationService Analytics & Verification', () => {
       ).rejects.toThrow(ConflictException);
     });
 
-    it('deletes member transactionally', async () => {
+    it('deletes member and permanently deletes user from database when no other org memberships remain', async () => {
       mockOrgRepo.findOne.mockResolvedValue(testOrg);
       mockMemberRepo.findOne.mockResolvedValue(testMember);
+      const executedQueries: string[] = [];
+      const deletedEntities: Array<{ entity: string; criteria: unknown }> = [];
+      mockDataSource.transaction.mockImplementationOnce(async (cb: any) =>
+        cb({
+          query: vi.fn((sql: string) => {
+            executedQueries.push(sql);
+            if (sql.includes('COUNT(*)')) {
+              return Promise.resolve([{ count: 0 }]);
+            }
+            return Promise.resolve([]);
+          }),
+          delete: vi.fn((entity: { name?: string }, criteria: unknown) => {
+            deletedEntities.push({ entity: entity?.name ?? 'unknown', criteria });
+            return Promise.resolve({ affected: 1 });
+          }),
+        }),
+      );
 
       const res = await service.deleteMember('org-1', 'user-1', adminUser);
       expect(res.success).toBe(true);
+      expect(res.deletedUser).toBe(true);
       expect(mockDataSource.transaction).toHaveBeenCalled();
+      expect(executedQueries.some((q) => q.includes('quiz_assignment_recipients'))).toBe(true);
+      expect(deletedEntities).toContainEqual({ entity: 'OrganizationMember', criteria: { id: testMember.id } });
+      expect(deletedEntities).toContainEqual({ entity: 'User', criteria: { id: 'user-1' } });
     });
   });
 });

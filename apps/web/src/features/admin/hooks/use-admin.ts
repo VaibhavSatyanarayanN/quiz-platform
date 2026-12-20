@@ -23,10 +23,11 @@ export function useAdminOverview() {
   });
 }
 
-export function useAdminOrganizations() {
+export function useAdminOrganizations(enabled = true) {
   return useQuery({
     queryKey: adminKeys.organizations(),
     queryFn: adminApi.getOrganizations,
+    enabled,
   });
 }
 

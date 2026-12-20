@@ -93,6 +93,28 @@ export const DEFAULT_SUBSCRIPTION_PLANS: DefaultPlanSeed[] = [
     },
     sortOrder: 3,
   },
+  {
+    code: 'custom',
+    name: 'Custom / Enterprise',
+    description: 'Tailored AI quotas, multi-branch student seats, and annual NEFT/UPI invoicing for large institutes.',
+    priceInrPaise: 0,
+    billingInterval: 'yearly',
+    maxStudents: 5000,
+    maxTeachers: 150,
+    monthlyAiGenerations: 2000,
+    features: {
+      negativeMarking: true,
+      hindiRegionalAi: true,
+      bulkCsvImport: true,
+      whatsappLinks: true,
+      strictProctoring: true,
+      liveSessions: true,
+      prioritySupport: true,
+      customBranding: true,
+      customEnterprise: true,
+    },
+    sortOrder: 4,
+  },
 ];
 
 export interface AiCreditTopUpPack {

@@ -443,5 +443,38 @@ describe('Phase 4: Razorpay Billing, Webhook Security & Quota Enforcement', () =
       expect(summary.usage.bonusAiCredits).toBe(500);
       expect(summary.subscription.hasCustomLimits).toBe(true);
     });
+
+    it('supports dedicated Custom / Enterprise plan assignment by superadmin while hiding it from self-serve checkout', async () => {
+      const assigned = await service.adminOverrideOrganizationPlan(
+        'org-1',
+        {
+          planCode: 'custom',
+          status: 'active',
+          durationDays: 365,
+          customMonthlyAiGenerations: 4000,
+          customMaxStudents: 10000,
+          customMaxTeachers: 250,
+          reason: 'Multi-branch annual contract',
+        },
+        platformAdmin,
+      );
+
+      expect(assigned.planCode).toBe('custom');
+      expect(assigned.planName).toBe('Custom / Enterprise');
+      expect(assigned.effectiveLimits).toEqual({
+        maxStudents: 10000,
+        maxTeachers: 250,
+        monthlyAiGenerations: 4000,
+        hasCustomLimits: true,
+      });
+
+      const summary = await service.getOrganizationBillingSummary('org-1', orgAdmin);
+      expect(summary.plan.code).toBe('custom');
+      expect(summary.availablePlans.some((p) => p.code === 'custom')).toBe(false);
+
+      await expect(
+        service.createSubscriptionCheckout('org-1', { planCode: 'custom' }, orgAdmin),
+      ).rejects.toThrow(/Custom \/ Enterprise/i);
+    });
   });
 });

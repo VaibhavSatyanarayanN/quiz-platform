@@ -20,6 +20,7 @@ import { OrganizationAnalyticsResponseDto, TopQuizAnalyticsDto } from './dto/org
 import type { AuthenticatedUser } from '../auth/types/authenticated-user.type.js';
 import { UserRole } from '../users/enums/user-role.enum.js';
 import { UserService } from '../users/user.service.js';
+import { permanentlyDeleteUserInTransaction } from '../users/utils/delete-user-transaction.util.js';
 import * as argon2 from 'argon2';
 import { CreateOrgStudentDto } from './dto/create-student.dto.js';
 import { CreateOrgTeacherDto } from './dto/create-teacher.dto.js';
@@ -157,10 +158,10 @@ export class OrganizationService {
       await manager.query(`UPDATE "quiz_question_generations" SET "organization_id" = NULL WHERE "organization_id" = $1`, [id]);
 
       // 4. Delete organization notification logs, billing records & member records
-      await manager.query(`DELETE FROM "notification_logs" WHERE "organization_id" = $1`, [id]).catch(() => {});
-      await manager.query(`DELETE FROM "billing_events" WHERE "organization_id" = $1`, [id]).catch(() => {});
-      await manager.query(`DELETE FROM "organization_usage_monthly" WHERE "organization_id" = $1`, [id]).catch(() => {});
-      await manager.query(`DELETE FROM "organization_subscriptions" WHERE "organization_id" = $1`, [id]).catch(() => {});
+      await manager.query(`DELETE FROM "notification_logs" WHERE "organization_id" = $1`, [id]);
+      await manager.query(`DELETE FROM "billing_events" WHERE "organization_id" = $1`, [id]);
+      await manager.query(`DELETE FROM "organization_usage_monthly" WHERE "organization_id" = $1`, [id]);
+      await manager.query(`DELETE FROM "organization_subscriptions" WHERE "organization_id" = $1`, [id]);
       await manager.query(`DELETE FROM "organization_members" WHERE "organization_id" = $1`, [id]);
 
       // 5. Delete organization
@@ -999,33 +1000,61 @@ export class OrganizationService {
       throw new NotFoundException('Member not found in this organization');
     }
 
+    if (
+      !isPlatformAdmin &&
+      (member.user?.platformRole === 'platform_admin' || member.user?.role === UserRole.ADMIN)
+    ) {
+      throw new ForbiddenException('You cannot delete a platform administrator');
+    }
+
+    let deletedUserFromDb = false;
+
     await this.dataSource.transaction(async (manager) => {
-      // 1. Remove classroom student enrollments
+      // 1. Remove classroom student enrollments for this organization
       await manager.query(`
         DELETE FROM "classroom_students"
         WHERE "student_id" = $1 AND "classroom_id" IN (
           SELECT "id" FROM "classrooms" WHERE "organization_id" = $2
         )
-      `, [userId, organizationId]).catch(() => {});
+      `, [userId, organizationId]);
 
-      // 2. Remove classroom teacher assignments
+      // 2. Remove classroom teacher assignments for this organization
       await manager.query(`
         DELETE FROM "classroom_teachers"
         WHERE "teacher_id" = $1 AND "classroom_id" IN (
           SELECT "id" FROM "classrooms" WHERE "organization_id" = $2
         )
-      `, [userId, organizationId]).catch(() => {});
+      `, [userId, organizationId]);
 
-      // 3. Remove quiz assignments
+      // 3. Remove student quiz assignment recipient entries in this organization
       await manager.query(`
-        DELETE FROM "quiz_assignments"
-        WHERE "user_id" = $1 AND "organization_id" = $2
-      `, [userId, organizationId]).catch(() => {});
+        DELETE FROM "quiz_assignment_recipients"
+        WHERE "student_id" = $1 AND "assignment_id" IN (
+          SELECT "id" FROM "quiz_assignments" WHERE "organization_id" = $2
+        )
+      `, [userId, organizationId]);
 
       // 4. Delete the organization member entry
       await manager.delete(OrganizationMember, { id: member.id });
+
+      // 5. Permanently delete the user from the database if they belong to no other organization
+      const remainingRows = await manager.query(
+        `SELECT COUNT(*)::int AS count FROM "organization_members" WHERE "user_id" = $1`,
+        [userId],
+      );
+      const remainingMemberships = Number(remainingRows?.[0]?.count ?? 0);
+      if (remainingMemberships === 0) {
+        await permanentlyDeleteUserInTransaction(manager, userId, user.userId);
+        deletedUserFromDb = true;
+      }
     });
 
-    return { success: true, message: 'Member successfully removed from organization' };
+    return {
+      success: true,
+      deletedUser: deletedUserFromDb,
+      message: deletedUserFromDb
+        ? 'User permanently deleted from database'
+        : 'Member removed from organization',
+    };
   }
 }

@@ -102,6 +102,12 @@ export const billingApi = {
     planName: string;
     status: string;
     bonusAiCredits: number;
+    effectiveLimits?: {
+      maxStudents: number;
+      maxTeachers: number;
+      monthlyAiGenerations: number;
+      hasCustomLimits: boolean;
+    };
   }> => {
     const res = await apiClient.patch<{
       updated: boolean;
@@ -111,6 +117,12 @@ export const billingApi = {
       planName: string;
       status: string;
       bonusAiCredits: number;
+      effectiveLimits?: {
+        maxStudents: number;
+        maxTeachers: number;
+        monthlyAiGenerations: number;
+        hasCustomLimits: boolean;
+      };
     }>(`/admin/organizations/${organizationId}/plan`, data);
     return res.data;
   },

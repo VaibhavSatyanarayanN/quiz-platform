@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router';
 import { useAuth } from '@/features/auth/hooks/use-auth';
+import { useAdminOrganizations } from '@/features/admin/hooks/use-admin';
 import {
   useCancelSubscription,
   useCreateTopUpOrder,
@@ -39,6 +41,9 @@ export const OrganizationBillingPage: React.FC = () => {
   const canManageBilling = isPlatformAdmin || orgRole === 'admin' || user?.role === 'admin';
 
   const { data: billing, isLoading, error, refetch } = useOrganizationBilling(organizationId);
+  const { data: adminOrgsData, isLoading: isAdminOrgsLoading } = useAdminOrganizations(
+    Boolean(isPlatformAdmin && !organizationId),
+  );
   const subscribeMutation = useSubscribeOrganization();
   const verifyMutation = useVerifyCheckout();
   const createTopUpMutation = useCreateTopUpOrder();
@@ -55,6 +60,57 @@ export const OrganizationBillingPage: React.FC = () => {
   const [sandboxTopUp, setSandboxTopUp] = useState<CreateTopUpOrderResponse | null>(null);
 
   if (!organizationId) {
+    if (isPlatformAdmin) {
+      const orgs = adminOrgsData?.items ?? [];
+      return (
+        <div className={styles.page}>
+          <header className={styles.header}>
+            <div>
+              <h1 className={styles.title}>Organization Plans & Billing</h1>
+              <p className={styles.subtitle}>
+                Select an organization to inspect live usage meters, switch plans, configure custom Enterprise quotas, or grant rollover AI credits.
+              </p>
+            </div>
+            <Link to="/admin/organizations">
+              <Button variant="outline" size="sm">
+                Manage Organizations
+              </Button>
+            </Link>
+          </header>
+
+          {isAdminOrgsLoading ? (
+            <LoadingSpinner message="Loading organizations..." />
+          ) : orgs.length === 0 ? (
+            <Alert variant="warning">
+              No organizations exist yet. Create an organization first to assign a subscription plan.
+            </Alert>
+          ) : (
+            <div className={styles.topUpGrid}>
+              {orgs.map((org) => (
+                <div key={org.id} className={styles.topUpCard}>
+                  <div className={styles.topUpHeader}>
+                    <h2 className={styles.topUpTitle}>{org.name}</h2>
+                    <Badge variant={org.isActive ? 'success' : 'neutral'} size="sm">
+                      {org.isActive ? 'Active' : 'Inactive'}
+                    </Badge>
+                  </div>
+                  <p className={styles.planDesc}>
+                    {org.creatorsCount} {org.creatorsCount === 1 ? 'creator' : 'creators'} · Created{' '}
+                    {formatDate(org.createdAt)}
+                  </p>
+                  <Link to={`/admin/organizations/${org.id}/plan`}>
+                    <Button variant="primary" size="sm" style={{ width: '100%' }}>
+                      Edit Plan & Quotas
+                    </Button>
+                  </Link>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      );
+    }
+
     return (
       <div className={styles.page}>
         <Alert variant="warning">
@@ -415,7 +471,9 @@ export const OrganizationBillingPage: React.FC = () => {
           <div className={styles.statusPlanRow}>
             <span className={styles.statusPlanName}>{billing.plan.name}</span>
             <span className={styles.statusPrice}>
-              {formatInrFromPaise(billing.plan.priceInrPaise)} / month
+              {billing.plan.code === 'custom'
+                ? 'Custom Contract'
+                : `${formatInrFromPaise(billing.plan.priceInrPaise)} / month`}
             </span>
             <Badge variant={statusBadgeVariant} size="sm">
               {formatBillingStatusLabel(
@@ -572,7 +630,9 @@ export const OrganizationBillingPage: React.FC = () => {
         </div>
 
         <div className={styles.plansGrid}>
-          {billing.availablePlans.map((plan) => {
+          {billing.availablePlans
+            .filter((p) => p.code !== 'custom')
+            .map((plan) => {
             const isCurrent =
               plan.code === billing.plan.code &&
               billing.subscription.status !== 'cancelled' &&
