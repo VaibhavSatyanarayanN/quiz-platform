@@ -18,18 +18,63 @@ export interface WorkflowStage {
   sizeClass: 'small' | 'medium' | 'large';
 }
 
-export interface FeatureFolder {
+export interface CapabilityRow {
   id: string;
   title: string;
-  summary: string;
-  detail: string;
+  points: string[];
   image: string;
   imageAlt: string;
   width: number;
   height: number;
-  bg: string;
-  ink: string;
-  mutedInk: string;
+}
+
+export interface CustomPlanPreset {
+  id: string;
+  label: string;
+  summary: string;
+}
+
+export const CUSTOM_PLAN_EMAIL =
+  (typeof import.meta !== 'undefined' &&
+    (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_CUSTOM_PLAN_EMAIL?.trim()) ||
+  'sales@inquizia.ai';
+
+export const CUSTOM_PLAN_PRESETS: CustomPlanPreset[] = [
+  {
+    id: '2000-5000',
+    label: '2,000–5,000 seats',
+    summary: '2,000–5,000 active students across multiple coaching batches',
+  },
+  {
+    id: 'multi-branch',
+    label: 'Multi-branch',
+    summary: '5,000+ students across multiple institute branches',
+  },
+  {
+    id: 'high-ai',
+    label: '600+ AI runs',
+    summary: 'high-volume monthly AI quiz generation and dedicated quotas',
+  },
+];
+
+export function buildCustomPlanMailtoUrl(preset: CustomPlanPreset): string {
+  const subject = `Inquizia AI Custom Plan Inquiry — ${preset.label}`;
+  const body = [
+    'Hi Inquizia AI team,',
+    '',
+    `We would like to discuss a custom plan for ${preset.summary}.`,
+    '',
+    'Institute / School Name:',
+    'City & Number of Branches:',
+    'Estimated Students:',
+    'Estimated Monthly AI Runs:',
+    'Preferred Billing (Annual NEFT / UPI / GST Invoice):',
+    'Contact Phone / WhatsApp:',
+    '',
+    'Thank you!',
+  ].join('\n');
+
+  return `mailto:${CUSTOM_PLAN_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
 export interface LandingPlan {
@@ -138,51 +183,66 @@ export const WORKFLOW_STAGES: WorkflowStage[] = [
   },
 ];
 
-export const FEATURE_FOLDERS: FeatureFolder[] = [
+export const CAPABILITY_ROWS: CapabilityRow[] = [
   {
-    id: 'live-and-android',
-    title: 'Live PIN exams',
-    summary:
-      'Project a 6-digit classroom PIN so every student joins straight from a phone browser with zero app downloads. Run teacher-paced accuracy checks or self-paced leaderboard races, or switch to server-enforced timers with automatic local answer queueing when mobile data drops.',
-    detail: 'Works on budget Android browsers, supports 7 question formats, and locks published versions.',
+    id: 'live-pin-exams',
+    title: 'Live 6-digit PIN exams',
+    points: [
+      'Project one 6-digit classroom PIN so students join straight from any mobile browser',
+      'Run teacher-paced accuracy checks or self-paced leaderboard sprints',
+      'Queue answers locally when weak 4G drops so student progress never disappears',
+      'Zero app store downloads required on budget Android handsets',
+    ],
     image: '/images/landing/feature-live-classroom.jpg',
     imageAlt:
       'Educator leading an interactive live quiz session in a sunlit classroom while students respond on phones and tablets',
     width: 1280,
     height: 960,
-    bg: '#183f4b',
-    ink: '#f4f6f7',
-    mutedInk: '#c5dce3',
   },
   {
-    id: 'bulk-and-whatsapp',
-    title: 'CSV and WhatsApp',
-    summary:
-      'Register an entire coaching batch in a single CSV upload with roll numbers, student phones, and parent WhatsApp contacts. Once a test closes, dispatch individualized English or Hindi score reports to parents with one click or download a full broadcast sheet.',
-    detail: 'Multi-tenant organization classrooms keep every batch and teacher cleanly separated.',
+    id: 'csv-and-whatsapp',
+    title: 'Batch CSV and WhatsApp',
+    points: [
+      'Import an entire coaching batch from one CSV with roll numbers and parent phones',
+      'Generate formatted English or Hindi scorecards with +4 / -1 deductions included',
+      'Open individualized parent WhatsApp links in one click or export a broadcast sheet',
+      'Keep every branch, teacher, and classroom strictly isolated by organization',
+    ],
     image: '/images/landing/feature-parent-whatsapp.jpg',
     imageAlt:
       'Parent and teenage student smiling together at a sunlit oak table while checking a quiz result on a smartphone',
     width: 1280,
     height: 960,
-    bg: '#d5e4d6',
-    ink: '#122116',
-    mutedInk: '#2f4935',
   },
   {
     id: 'print-and-proctor',
-    title: 'Print and proctor',
-    summary:
-      'Need offline Sunday tests alongside online practice? Export clean A4 printable question papers with student header lines and optional answer keys in one click. For remote online exams, log tab switches and keep answer keys isolated on the server until submission.',
-    detail: 'Turn any quiz or chapter into flip flashcards and reading passages for revision between tests.',
+    title: 'Print papers and proctoring',
+    points: [
+      'Export clean A4 printable question papers for Sunday offline coaching tests',
+      'Include student header lines and optional answer keys for invigilators',
+      'Track tab switches during remote exams and lock answer keys on the server',
+      'Freeze published quiz versions so every historical attempt stays verifiable',
+    ],
     image: '/images/landing/feature-print-exam.jpg',
     imageAlt:
       'Overhead view of cream ruled exam booklets, brushed steel pencil, brass ruler, and matte lamp on a slate-teal desk',
     width: 1280,
     height: 960,
-    bg: '#1c262b',
-    ink: '#f4f6f7',
-    mutedInk: '#c1cfd6',
+  },
+  {
+    id: 'flashcards-and-revision',
+    title: 'Flashcards and revision decks',
+    points: [
+      'Turn any published quiz or chapter notes into flip flashcard decks for revision',
+      'Assign short reading passages alongside weekly mock tests in the same classroom',
+      'Render KaTeX physics formulas and native Devanagari Hindi across every mode',
+      'Inspect question-level accuracy across batches to pinpoint weak chapters fast',
+    ],
+    image: '/images/landing/feature-study-flashcards.jpg',
+    imageAlt:
+      'Blank textured cream study flashcards beside an open linen notebook, steel pen, and dark-teal mug on a sunlit oak desk',
+    width: 1280,
+    height: 960,
   },
 ];
 

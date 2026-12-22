@@ -862,120 +862,145 @@
 }
 
 /* ==========================================================================
-   CHAPTER 3: Features: Stacking colour sheets
+   CHAPTER 3: Capabilities: Pinned heading, passing rows
    ========================================================================== */
 .chapterFeatures {
   background-color: var(--lp-parchment);
   color: #171614;
+  padding-block: 112px 124px;
 }
 
-.featuresIntroBand {
-  padding-block: 104px 52px;
-}
-
-.featuresHeaderGrid {
+.capabilitiesGrid {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   gap: 24px;
-  align-items: end;
+  align-items: start;
 }
 
-.featuresMainHeading {
-  grid-column: 1 / 7;
-  margin: 0;
-  font-family: var(--lp-display);
-  font-size: var(--step-head);
-  font-weight: 700;
-  line-height: 1.02;
-  letter-spacing: -0.03em;
-  text-wrap: balance;
-}
-
-.featuresIntroCopy {
-  grid-column: 8 / 13;
-  margin: 0;
-  font-size: var(--step-body);
-  color: #3a3731;
-  max-width: 44ch;
-  text-wrap: pretty;
-}
-
-.stickyStackWrap {
-  position: relative;
-}
-
-.stickySheet {
-  position: sticky;
-  top: calc(64px + var(--sheet-index, 0) * 68px);
-  min-height: 62svh;
-  border-radius: 12px 12px 0 0;
-  overflow: clip;
-}
-
-.stickySheetInner {
-  max-width: 1360px;
-  margin-inline: auto;
-  min-height: 62svh;
-  padding: 0 var(--lp-margin);
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 24px;
-}
-
-.stickyTextCol {
+.capabilitiesStickyCol {
   grid-column: 1 / 6;
+  position: sticky;
+  top: 108px;
+  align-self: start;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  padding: 18px 0 40px 0;
+  gap: 22px;
 }
 
-.stickySheetTitle {
+.capabilitiesHeading {
   margin: 0;
   font-family: var(--lp-display);
-  font-size: var(--step-head);
+  font-size: var(--step-display);
   font-weight: 700;
-  line-height: 1.04;
-  letter-spacing: -0.025em;
-  color: inherit;
+  line-height: 0.94;
+  letter-spacing: -0.035em;
+  color: #171614;
 }
 
-.stickyBottomCopy {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  max-width: 40ch;
-}
-
-.stickySummary {
+.capabilitiesIntro {
   margin: 0;
   font-size: var(--step-body);
   line-height: 1.55;
-  color: inherit;
+  color: #3d3932;
+  max-width: 36ch;
   text-wrap: pretty;
 }
 
-.stickyDetail {
+.capabilitiesIndex {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.capabilitiesIndexLink {
+  font-family: var(--lp-display);
+  font-size: var(--step-body);
+  font-weight: 600;
+  color: #554f45;
+  text-decoration: none;
+  transition: color 180ms ease, transform 180ms var(--lp-ease-out);
+}
+
+.capabilitiesIndexLinkActive {
+  color: #171614;
+  font-weight: 700;
+  transform: translateX(6px);
+}
+
+.capabilitiesRowsCol {
+  grid-column: 6 / 13;
+  display: flex;
+  flex-direction: column;
+  gap: 56px;
+}
+
+.capabilityBlock {
+  scroll-margin-top: 96px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.capabilityTitle {
   margin: 0;
   font-family: var(--lp-display);
-  font-size: var(--step-small);
-  font-weight: 600;
+  font-size: var(--step-lead);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: #171614;
 }
 
-.stickyMediaCol {
-  grid-column: 7 / 13;
-  padding-top: 68px;
-  display: flex;
-  align-items: stretch;
+.capabilityRowBody {
+  display: grid;
+  grid-template-columns: 272px minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
 }
 
-.stickyPhoto {
+.capabilityRowReversed {
+  grid-template-columns: minmax(0, 1fr) 272px;
+}
+
+.capabilityRowReversed .capabilityMediaWrap {
+  order: 2;
+}
+
+.capabilityRowReversed .capabilityPoints {
+  order: 1;
+}
+
+.capabilityMediaWrap {
+  border-radius: 12px;
+  overflow: clip;
+  background-color: #d7cebc;
+}
+
+.capabilityPhoto {
   display: block;
   width: 100%;
-  height: 100%;
-  min-height: 440px;
+  height: auto;
+  aspect-ratio: 4 / 3;
   object-fit: cover;
-  border-radius: 12px 12px 0 0;
+  transition: transform 640ms var(--lp-ease-expo);
+}
+
+.capabilityPoints {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.capabilityPointItem {
+  font-size: var(--step-body);
+  line-height: 1.48;
+  color: #171614;
+  text-wrap: pretty;
 }
 
 /* ==========================================================================
@@ -1186,6 +1211,43 @@
   color: #b4d1da;
 }
 
+.customPresetRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.customPresetBtn {
+  border: none;
+  background-color: #1b4754;
+  color: #e2eff3;
+  padding: 9px 14px;
+  font-family: var(--lp-display);
+  font-size: var(--step-small);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease, transform 140ms var(--lp-ease-out);
+}
+
+.customPresetBtn:active {
+  transform: scale(0.97);
+}
+
+.customPresetBtnActive {
+  background-color: #f4f6f7;
+  color: #111619;
+  font-weight: 700;
+}
+
+.enterpriseActionRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 6px;
+}
+
 .enterpriseBtn {
   display: inline-flex;
   align-items: center;
@@ -1198,12 +1260,21 @@
   font-size: var(--step-body);
   font-weight: 700;
   text-decoration: none;
-  margin-top: 6px;
   transition: background-color 180ms ease, transform 140ms var(--lp-ease-out);
 }
 
 .enterpriseBtn:active {
   transform: scale(0.97);
+}
+
+.enterpriseMailLink {
+  font-family: var(--lp-display);
+  font-size: var(--step-small);
+  font-weight: 600;
+  color: #93d9eb;
+  text-decoration: underline;
+  text-underline-offset: 0.24em;
+  text-decoration-thickness: 0.08em;
 }
 
 /* ==========================================================================
@@ -1460,6 +1531,19 @@
 
   .enterpriseBtn:hover {
     background-color: #ffffff;
+  }
+
+  .customPresetBtn:hover:not(.customPresetBtnActive) {
+    background-color: #245968;
+    color: #ffffff;
+  }
+
+  .capabilitiesIndexLink:hover {
+    color: #171614;
+  }
+
+  .capabilityBlock:hover .capabilityPhoto {
+    transform: scale(1.03);
   }
 
   .swatchBlock:hover .swatchLabel {
@@ -1729,42 +1813,51 @@
     padding: 20px 18px 28px 18px;
   }
 
-  /* Chapter 3: Sticky sheets compact on phone/tablet */
-  .featuresIntroBand {
-    padding-block: 64px 36px;
+  /* Chapter 3: Capabilities tablet/mobile */
+  .chapterFeatures {
+    padding-block: 72px 84px;
   }
 
-  .stickySheet {
-    position: static;
-    min-height: 0;
-  }
-
-  .stickySheetInner {
+  .capabilitiesGrid {
     grid-template-columns: 1fr;
-    min-height: 0;
-    padding: 28px var(--lp-margin) 36px var(--lp-margin);
+    gap: 44px;
+  }
+
+  .capabilitiesStickyCol {
+    grid-column: 1 / -1;
+    position: static;
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
     gap: 20px;
+    align-items: end;
   }
 
-  .stickyTextCol {
+  .capabilitiesHeading {
+    grid-column: 1 / 7;
+    font-size: var(--step-head);
+  }
+
+  .capabilitiesIntro {
+    grid-column: 7 / 13;
+    max-width: none;
+  }
+
+  .capabilitiesIndex {
+    display: none;
+  }
+
+  .capabilitiesRowsCol {
     grid-column: 1 / -1;
-    padding: 0;
-    gap: 16px;
+    gap: 56px;
   }
 
-  .stickySheetTitle {
-    font-size: var(--step-lead);
+  .capabilityRowBody {
+    grid-template-columns: 260px minmax(0, 1fr);
+    gap: 24px;
   }
 
-  .stickyMediaCol {
-    grid-column: 1 / -1;
-    padding-top: 0;
-  }
-
-  .stickyPhoto {
-    min-height: 220px;
-    aspect-ratio: 4 / 3;
-    border-radius: 10px;
+  .capabilityRowReversed {
+    grid-template-columns: minmax(0, 1fr) 260px;
   }
 
   /* Chapter 4: Pricing */
@@ -1868,7 +1961,7 @@
   }
 
   .workflowHeaderArea,
-  .featuresHeaderGrid,
+  .capabilitiesStickyCol,
   .pricingHeaderArea {
     grid-template-columns: 1fr;
     gap: 12px;
@@ -1876,10 +1969,25 @@
 
   .sectionHeading,
   .workflowIntro,
-  .featuresMainHeading,
-  .featuresIntroCopy,
+  .capabilitiesHeading,
+  .capabilitiesIntro,
   .pricingHeading,
   .pricingSub {
     grid-column: 1 / -1;
+  }
+
+  .capabilityRowBody,
+  .capabilityRowReversed {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .capabilityRowReversed .capabilityMediaWrap,
+  .capabilityRowReversed .capabilityPoints {
+    order: 0;
+  }
+
+  .enterpriseBtn {
+    width: 100%;
   }
 }

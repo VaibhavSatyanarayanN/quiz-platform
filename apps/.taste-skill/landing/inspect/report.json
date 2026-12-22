@@ -1,6 +1,6 @@
 {
- "url": "http://127.0.0.1:60426/",
- "at": "2026-12-22T16:40:37.521Z",
+ "url": "http://127.0.0.1:63172/",
+ "at": "2026-12-22T17:17:42.294Z",
  "allow": [],
  "viewports": [
   {
@@ -12,8 +12,8 @@
     1,
     1,
     1,
-    1,
-    1,
+    0.9,
+    0.98,
     1,
     1,
     1,
@@ -34,10 +34,10 @@
      "h": 900
     },
     "page": {
-     "height": 8479,
-     "screens": 9.4,
-     "words": 1077,
-     "img": 7,
+     "height": 8222,
+     "screens": 9.1,
+     "words": 1139,
+     "img": 8,
      "video": 0,
      "canvas": 0,
      "svg": 5,
@@ -46,7 +46,7 @@
      "overflowCulprits": [],
      "uiFragments": 1,
      "uiAbuse": false,
-     "realPictures": 7,
+     "realPictures": 8,
      "videoCount": 0,
      "uiPictures": 1,
      "pictureSamples": [
@@ -56,7 +56,8 @@
       "stage-graded.jpg",
       "feature-live-classroom.jpg",
       "feature-parent-whatsapp.jpg",
-      "feature-print-exam.jpg"
+      "feature-print-exam.jpg",
+      "feature-study-flashcards.jpg"
      ],
      "blendText": 0,
      "sideScrollers": 0,
@@ -244,84 +245,21 @@
       "text": "Built for coaching",
       "words": 3,
       "chars": 18,
-      "lines": 1,
-      "size": 52,
-      "vw": 3.6,
+      "lines": 2,
+      "size": 92,
+      "vw": 6.4,
       "font": "Libre Franklin",
       "weight": 700,
-      "tracking": -0.03,
-      "leading": 1.02,
+      "tracking": -0.035,
+      "leading": 0.94,
       "upper": false,
       "italic": false,
       "mono": false,
       "align": "left",
       "position": "left",
-      "widthRatio": 0.44,
-      "top": 2916,
+      "widthRatio": 0.36,
+      "top": 2872,
       "tag": "h2",
-      "kind": "heading"
-     },
-     {
-      "text": "Live PIN exams",
-      "words": 3,
-      "chars": 14,
-      "lines": 1,
-      "size": 52,
-      "vw": 3.6,
-      "font": "Libre Franklin",
-      "weight": 700,
-      "tracking": -0.025,
-      "leading": 1.04,
-      "upper": false,
-      "italic": false,
-      "mono": false,
-      "align": "left",
-      "position": "left",
-      "widthRatio": 0.36,
-      "top": 3039,
-      "tag": "h3",
-      "kind": "heading"
-     },
-     {
-      "text": "CSV and WhatsApp",
-      "words": 3,
-      "chars": 16,
-      "lines": 1,
-      "size": 52,
-      "vw": 3.6,
-      "font": "Libre Franklin",
-      "weight": 700,
-      "tracking": -0.025,
-      "leading": 1.04,
-      "upper": false,
-      "italic": false,
-      "mono": false,
-      "align": "left",
-      "position": "left",
-      "widthRatio": 0.36,
-      "top": 3597,
-      "tag": "h3",
-      "kind": "heading"
-     },
-     {
-      "text": "Print and proctor",
-      "words": 3,
-      "chars": 17,
-      "lines": 1,
-      "size": 52,
-      "vw": 3.6,
-      "font": "Libre Franklin",
-      "weight": 700,
-      "tracking": -0.025,
-      "leading": 1.04,
-      "upper": false,
-      "italic": false,
-      "mono": false,
-      "align": "left",
-      "position": "left",
-      "widthRatio": 0.36,
-      "top": 4155,
-      "tag": "h3",
       "kind": "heading"
      },
      {
@@ -341,7 +279,7 @@
       "align": "left",
       "position": "left",
       "widthRatio": 0.44,
-      "top": 4841,
+      "top": 4478,
       "tag": "h2",
       "kind": "heading"
      },
@@ -362,7 +300,7 @@
       "align": "left",
       "position": "right",
       "widthRatio": 0.12,
-      "top": 5022,
+      "top": 4659,
       "tag": "span",
       "kind": "heading"
      },
@@ -383,7 +321,7 @@
       "align": "left",
       "position": "right",
       "widthRatio": 0.12,
-      "top": 5069,
+      "top": 4706,
       "tag": "span",
       "kind": "heading"
      },
@@ -404,7 +342,7 @@
       "align": "left",
       "position": "left",
       "widthRatio": 0.12,
-      "top": 5125,
+      "top": 4762,
       "tag": "span",
       "kind": "heading"
      },
@@ -425,7 +363,7 @@
       "align": "left",
       "position": "left",
       "widthRatio": 0.05,
-      "top": 5182,
+      "top": 4819,
       "tag": "span",
       "kind": "heading"
      },
@@ -446,7 +384,7 @@
       "align": "left",
       "position": "center",
       "widthRatio": 0.89,
-      "top": 6189,
+      "top": 5886,
       "tag": "h2",
       "kind": "heading"
      },
@@ -467,7 +405,7 @@
       "align": "left",
       "position": "center",
       "widthRatio": 0.89,
-      "top": 7505,
+      "top": 7202,
       "tag": "h2",
       "kind": "heading"
      },
@@ -488,13 +426,13 @@
       "align": "left",
       "position": "center",
       "widthRatio": 0.89,
-      "top": 8033,
+      "top": 7730,
       "tag": "div",
       "kind": "heading"
      }
     ],
     "headingSummary": {
-     "count": 19,
+     "count": 16,
      "maxLines": 2,
      "over2Lines": 0,
      "statements": 0,
@@ -506,12 +444,12 @@
      "families": [
       {
        "family": "Source Serif 4",
-       "share": 0.69,
+       "share": 0.72,
        "mono": false
       },
       {
        "family": "Libre Franklin",
-       "share": 0.3,
+       "share": 0.28,
        "mono": false
       },
       {
@@ -543,7 +481,7 @@
       "tracking": 0,
       "contrast": 12.5
      },
-     "measureChars": 42,
+     "measureChars": 61,
      "max": {
       "size": 92,
       "vw": 6.4,
@@ -619,7 +557,7 @@
       },
       {
        "color": "#183f4b",
-       "top": 3021,
+       "top": 4332,
        "hsl": {
         "h": 194,
         "s": 0.52,
@@ -627,26 +565,8 @@
        }
       },
       {
-       "color": "#d5e4d6",
-       "top": 3579,
-       "hsl": {
-        "h": 124,
-        "s": 0.22,
-        "l": 0.86
-       }
-      },
-      {
-       "color": "#1c262b",
-       "top": 4137,
-       "hsl": {
-        "h": 200,
-        "s": 0.21,
-        "l": 0.14
-       }
-      },
-      {
        "color": "#1b6c80",
-       "top": 6001,
+       "top": 5698,
        "hsl": {
         "h": 192,
         "s": 0.65,
@@ -655,34 +575,43 @@
       },
       {
        "color": "#111619",
-       "top": 7425,
+       "top": 7122,
        "hsl": {
         "h": 203,
         "s": 0.19,
         "l": 0.08
        }
+      },
+      {
+       "color": "#0b0f12",
+       "top": 7662,
+       "hsl": {
+        "h": 206,
+        "s": 0.24,
+        "l": 0.06
+       }
       }
      ],
      "textColors": [
       {
-       "color": "#5d5f60",
-       "share": 0.22
+       "color": "#171614",
+       "share": 0.24
       },
       {
-       "color": "#f4f6f7",
-       "share": 0.12
+       "color": "#5d5f60",
+       "share": 0.21
       },
       {
        "color": "#425057",
-       "share": 0.1
-      },
-      {
-       "color": "#122116",
-       "share": 0.08
+       "share": 0.09
       },
       {
        "color": "#c9dfe6",
        "share": 0.07
+      },
+      {
+       "color": "#131416",
+       "share": 0.06
       }
      ],
      "button": {
@@ -697,10 +626,10 @@
      "lowContrast": []
     },
     "buttons": {
-     "count": 12,
+     "count": 15,
      "inHero": 2,
      "radius": 0,
-     "height": 52,
+     "height": 40,
      "withShadow": 0,
      "withGradient": 0,
      "mono": 0,
@@ -723,10 +652,10 @@
      "outlinedBoxes": 0,
      "dashed": 0,
      "blurred": 0,
-     "roundedBoxes": 15,
+     "roundedBoxes": 16,
      "boxRadius": 12,
      "squareMedia": 0,
-     "roundedMedia": 7,
+     "roundedMedia": 8,
      "mediaRadius": 12,
      "textShadow": 0,
      "cardRows": [
@@ -734,7 +663,7 @@
        "count": 4,
        "iconTopped": false,
        "rounded": true,
-       "top": 5110
+       "top": 4747
       }
      ]
     },
@@ -764,14 +693,14 @@
      "w": 1440,
      "h": 900
     },
-    "pageH": 8479,
+    "pageH": 8222,
     "margins": {
      "left": 80,
-     "right": 80
+     "right": 86
     },
     "sections": [
      {
-      "sel": "header._heroFrame_e17w7_154",
+      "sel": "header._heroFrame_oi38f_154",
       "tag": "header",
       "top": 0,
       "height": 900,
@@ -794,7 +723,7 @@
       "pinned": false
      },
      {
-      "sel": "section#workflow._chapterWorkflow_e17w7_345",
+      "sel": "section#workflow._chapterWorkflow_oi38f_345",
       "tag": "section",
       "top": 900,
       "height": 1024,
@@ -817,7 +746,7 @@
       "pinned": false
      },
      {
-      "sel": "section#live-paper._chapterShowcase_e17w7_458",
+      "sel": "section#live-paper._chapterShowcase_oi38f_458",
       "tag": "section",
       "top": 1924,
       "height": 837,
@@ -840,45 +769,22 @@
       "pinned": false
      },
      {
-      "sel": "div._featuresIntroBand_e17w7_872",
-      "tag": "div",
+      "sel": "section#features._chapterFeatures_oi38f_867",
+      "tag": "section",
       "top": 2760,
-      "height": 261,
-      "words": 24,
-      "media": 0,
-      "middle": 349,
+      "height": 1572,
+      "words": 250,
+      "media": 4,
+      "middle": 169,
       "heading": {
-       "text": "Built for coaching",
-       "size": 52,
+       "text": "Built for",
+       "size": 92,
        "tag": "h2"
-      },
-      "left": 80,
-      "right": 224,
-      "textLeft": 80,
-      "textRight": 224,
-      "fullBleed": false,
-      "footer": false,
-      "hero": false,
-      "continues": true,
-      "pinned": false
-     },
-     {
-      "sel": "div._stickyStackWrap_e17w7_903",
-      "tag": "div",
-      "top": 3021,
-      "height": 1674,
-      "words": 187,
-      "media": 3,
-      "middle": 181,
-      "heading": {
-       "text": "Live PIN exams",
-       "size": 52,
-       "tag": "h3"
       },
       "left": 80,
       "right": 80,
       "textLeft": 80,
-      "textRight": 889,
+      "textRight": 86,
       "fullBleed": false,
       "footer": false,
       "hero": false,
@@ -886,11 +792,11 @@
       "pinned": true
      },
      {
-      "sel": "section#pricing._chapterPricing_e17w7_984",
+      "sel": "section#pricing._chapterPricing_oi38f_1009",
       "tag": "section",
-      "top": 4695,
-      "height": 1306,
-      "words": 248,
+      "top": 4332,
+      "height": 1366,
+      "words": 258,
       "media": 0,
       "middle": 0,
       "heading": {
@@ -909,9 +815,9 @@
       "pinned": false
      },
      {
-      "sel": "section#faq._chapterFaq_e17w7_1212",
+      "sel": "section#faq._chapterFaq_oi38f_1283",
       "tag": "section",
-      "top": 6001,
+      "top": 5698,
       "height": 1424,
       "words": 246,
       "media": 0,
@@ -932,9 +838,9 @@
       "pinned": false
      },
      {
-      "sel": "section._chapterCta_e17w7_1278",
+      "sel": "section._chapterCta_oi38f_1349",
       "tag": "section",
-      "top": 7425,
+      "top": 7122,
       "height": 540,
       "words": 21,
       "media": 0,
@@ -955,11 +861,11 @@
       "pinned": false
      },
      {
-      "sel": "footer._chapterFooter_e17w7_1351",
+      "sel": "footer._chapterFooter_oi38f_1422",
       "tag": "footer",
-      "top": 7965,
-      "height": 514,
-      "words": 49,
+      "top": 7662,
+      "height": 561,
+      "words": 56,
       "media": 0,
       "middle": 150,
       "heading": {
@@ -980,7 +886,7 @@
     ],
     "gaps": [
      {
-      "top": 5836,
+      "top": 5532,
       "height": 340
      }
     ],
@@ -996,15 +902,19 @@
     "edges": [
      {
       "x": 80,
-      "n": 25
+      "n": 18
      },
      {
       "x": 732,
       "n": 5
      },
      {
+      "x": 623,
+      "n": 4
+     },
+     {
       "x": 835,
-      "n": 5
+      "n": 4
      },
      {
       "x": 104,
@@ -1035,7 +945,7 @@
       "n": 1
      }
     ],
-    "leftBlocks": 46,
+    "leftBlocks": 42,
     "bodySize": 17,
     "stage": false,
     "explains": false,
@@ -1055,15 +965,14 @@
    "width": 768,
    "height": 1024,
    "load": "load",
-   "screens": 12,
+   "screens": 11,
    "filled": [
     1,
     1,
     1,
     1,
-    1,
-    1,
-    1,
+    0.91,
+    0.98,
     1,
     1,
     1,
@@ -1071,9 +980,9 @@
     1
    ],
    "motion": {
-    "elements": 28,
+    "elements": 26,
     "css": 11,
-    "transitions": 17,
+    "transitions": 15,
     "scripted": 0,
     "videos": 0,
     "playingVideos": 0
@@ -1084,10 +993,10 @@
      "h": 1024
     },
     "page": {
-     "height": 12383,
-     "screens": 12.1,
-     "words": 1073,
-     "img": 7,
+     "height": 11201,
+     "screens": 10.9,
+     "words": 1119,
+     "img": 8,
      "video": 0,
      "canvas": 0,
      "svg": 5,
@@ -1096,7 +1005,7 @@
      "overflowCulprits": [],
      "uiFragments": 1,
      "uiAbuse": false,
-     "realPictures": 7,
+     "realPictures": 8,
      "videoCount": 0,
      "uiPictures": 1,
      "pictureSamples": [
@@ -1106,7 +1015,8 @@
       "stage-graded.jpg",
       "feature-live-classroom.jpg",
       "feature-parent-whatsapp.jpg",
-      "feature-print-exam.jpg"
+      "feature-print-exam.jpg",
+      "feature-study-flashcards.jpg"
      ],
      "blendText": 0,
      "sideScrollers": 0,
@@ -1210,20 +1120,20 @@
       "text": "Built for coaching",
       "words": 3,
       "chars": 18,
-      "lines": 1,
+      "lines": 2,
       "size": 39.3,
       "vw": 5.1,
       "font": "Libre Franklin",
       "weight": 700,
-      "tracking": -0.03,
-      "leading": 1.02,
+      "tracking": -0.035,
+      "leading": 0.94,
       "upper": false,
       "italic": false,
       "mono": false,
       "align": "left",
       "position": "left",
-      "widthRatio": 0.45,
-      "top": 4332,
+      "widthRatio": 0.46,
+      "top": 4280,
       "tag": "h2",
       "kind": "heading"
      },
@@ -1244,7 +1154,7 @@
       "align": "left",
       "position": "left",
       "widthRatio": 0.45,
-      "top": 7250,
+      "top": 5929,
       "tag": "h2",
       "kind": "heading"
      },
@@ -1265,7 +1175,7 @@
       "align": "left",
       "position": "left",
       "widthRatio": 0.07,
-      "top": 7418,
+      "top": 6097,
       "tag": "span",
       "kind": "heading"
      },
@@ -1286,7 +1196,7 @@
       "align": "left",
       "position": "left",
       "widthRatio": 0.17,
-      "top": 7771,
+      "top": 6451,
       "tag": "span",
       "kind": "heading"
      },
@@ -1307,7 +1217,7 @@
       "align": "left",
       "position": "left",
       "widthRatio": 0.18,
-      "top": 8158,
+      "top": 6837,
       "tag": "span",
       "kind": "heading"
      },
@@ -1328,7 +1238,7 @@
       "align": "left",
       "position": "left",
       "widthRatio": 0.17,
-      "top": 8577,
+      "top": 7256,
       "tag": "span",
       "kind": "heading"
      },
@@ -1349,7 +1259,7 @@
       "align": "left",
       "position": "center",
       "widthRatio": 0.94,
-      "top": 10012,
+      "top": 8751,
       "tag": "h2",
       "kind": "heading"
      },
@@ -1370,7 +1280,7 @@
       "align": "left",
       "position": "center",
       "widthRatio": 0.94,
-      "top": 11319,
+      "top": 10058,
       "tag": "h2",
       "kind": "heading"
      },
@@ -1391,7 +1301,7 @@
       "align": "left",
       "position": "center",
       "widthRatio": 0.94,
-      "top": 11743,
+      "top": 10482,
       "tag": "div",
       "kind": "heading"
      }
@@ -1409,12 +1319,12 @@
      "families": [
       {
        "family": "Source Serif 4",
-       "share": 0.7,
+       "share": 0.73,
        "mono": false
       },
       {
        "family": "Libre Franklin",
-       "share": 0.29,
+       "share": 0.26,
        "mono": false
       },
       {
@@ -1447,7 +1357,7 @@
       "tracking": 0,
       "contrast": 7.7
      },
-     "measureChars": 42,
+     "measureChars": 61,
      "max": {
       "size": 63.9,
       "vw": 8.3,
@@ -1550,7 +1460,7 @@
       },
       {
        "color": "#d5e4d6",
-       "top": 5319,
+       "top": 6765,
        "hsl": {
         "h": 124,
         "s": 0.22,
@@ -1558,35 +1468,35 @@
        }
       },
       {
-       "color": "#1c262b",
-       "top": 6229,
+       "color": "#11313b",
+       "top": 7680,
        "hsl": {
-        "h": 200,
-        "s": 0.21,
-        "l": 0.14
+        "h": 194,
+        "s": 0.55,
+        "l": 0.15
        }
       }
      ],
      "textColors": [
       {
+       "color": "#171614",
+       "share": 0.24
+      },
+      {
        "color": "#5d5f60",
-       "share": 0.22
+       "share": 0.21
       },
       {
        "color": "#425057",
-       "share": 0.12
-      },
-      {
-       "color": "#f4f6f7",
-       "share": 0.1
-      },
-      {
-       "color": "#122116",
-       "share": 0.09
+       "share": 0.11
       },
       {
        "color": "#c9dfe6",
        "share": 0.07
+      },
+      {
+       "color": "#131416",
+       "share": 0.06
       }
      ],
      "button": {
@@ -1601,10 +1511,10 @@
      "lowContrast": []
     },
     "buttons": {
-     "count": 13,
+     "count": 16,
      "inHero": 2,
      "radius": 0,
-     "height": 52,
+     "height": 40,
      "withShadow": 0,
      "withGradient": 0,
      "mono": 0,
@@ -1627,10 +1537,10 @@
      "outlinedBoxes": 0,
      "dashed": 0,
      "blurred": 0,
-     "roundedBoxes": 15,
+     "roundedBoxes": 16,
      "boxRadius": 12,
      "squareMedia": 0,
-     "roundedMedia": 7,
+     "roundedMedia": 8,
      "mediaRadius": 12,
      "textShadow": 0,
      "cardRows": []
@@ -1661,14 +1571,14 @@
      "w": 768,
      "h": 1024
     },
-    "pageH": 12383,
+    "pageH": 11201,
     "margins": {
      "left": 23,
      "right": 23
     },
     "sections": [
      {
-      "sel": "header._heroFrame_e17w7_154",
+      "sel": "header._heroFrame_oi38f_154",
       "tag": "header",
       "top": 0,
       "height": 980,
@@ -1691,7 +1601,7 @@
       "pinned": false
      },
      {
-      "sel": "section#workflow._chapterWorkflow_e17w7_345",
+      "sel": "section#workflow._chapterWorkflow_oi38f_345",
       "tag": "section",
       "top": 980,
       "height": 2165,
@@ -1714,7 +1624,7 @@
       "pinned": false
      },
      {
-      "sel": "section#live-paper._chapterShowcase_e17w7_458",
+      "sel": "section#live-paper._chapterShowcase_oi38f_458",
       "tag": "section",
       "top": 3146,
       "height": 1031,
@@ -1737,45 +1647,22 @@
       "pinned": false
      },
      {
-      "sel": "div._featuresIntroBand_e17w7_872",
-      "tag": "div",
+      "sel": "section#features._chapterFeatures_oi38f_867",
+      "tag": "section",
       "top": 4177,
-      "height": 232,
-      "words": 24,
-      "media": 0,
-      "middle": 125,
+      "height": 1642,
+      "words": 234,
+      "media": 4,
+      "middle": 0,
       "heading": {
-       "text": "Built for coaching",
+       "text": "Built for",
        "size": 39,
        "tag": "h2"
       },
       "left": 23,
-      "right": 55,
-      "textLeft": 23,
-      "textRight": 55,
-      "fullBleed": false,
-      "footer": false,
-      "hero": false,
-      "continues": true,
-      "pinned": false
-     },
-     {
-      "sel": "div._stickyStackWrap_e17w7_903",
-      "tag": "div",
-      "top": 4408,
-      "height": 2731,
-      "words": 187,
-      "media": 3,
-      "middle": 0,
-      "heading": {
-       "text": "Live PIN exams",
-       "size": 24,
-       "tag": "h3"
-      },
-      "left": 23,
       "right": 23,
       "textLeft": 23,
-      "textRight": 388,
+      "textRight": 23,
       "fullBleed": false,
       "footer": false,
       "hero": false,
@@ -1783,11 +1670,11 @@
       "pinned": false
      },
      {
-      "sel": "section#pricing._chapterPricing_e17w7_984",
+      "sel": "section#pricing._chapterPricing_oi38f_1009",
       "tag": "section",
-      "top": 7139,
-      "height": 2721,
-      "words": 248,
+      "top": 5818,
+      "height": 2781,
+      "words": 258,
       "media": 0,
       "middle": 0,
       "heading": {
@@ -1806,9 +1693,9 @@
       "pinned": false
      },
      {
-      "sel": "section#faq._chapterFaq_e17w7_1212",
+      "sel": "section#faq._chapterFaq_oi38f_1283",
       "tag": "section",
-      "top": 9860,
+      "top": 8599,
       "height": 1395,
       "words": 246,
       "media": 0,
@@ -1829,9 +1716,9 @@
       "pinned": false
      },
      {
-      "sel": "section._chapterCta_e17w7_1278",
+      "sel": "section._chapterCta_oi38f_1349",
       "tag": "section",
-      "top": 11255,
+      "top": 9994,
       "height": 424,
       "words": 21,
       "media": 0,
@@ -1852,13 +1739,13 @@
       "pinned": false
      },
      {
-      "sel": "footer._chapterFooter_e17w7_1351",
+      "sel": "footer._chapterFooter_oi38f_1422",
       "tag": "footer",
-      "top": 11679,
-      "height": 704,
-      "words": 49,
+      "top": 10418,
+      "height": 783,
+      "words": 56,
       "media": 0,
-      "middle": 143,
+      "middle": 141,
       "heading": {
        "text": "INQUIZIA AI",
        "size": 64,
@@ -1888,7 +1775,7 @@
     "edges": [
      {
       "x": 23,
-      "n": 35
+      "n": 31
      },
      {
       "x": 47,
@@ -1896,10 +1783,14 @@
      },
      {
       "x": 458,
-      "n": 3
+      "n": 2
+     },
+     {
+      "x": 394,
+      "n": 1
      }
     ],
-    "leftBlocks": 46,
+    "leftBlocks": 42,
     "bodySize": 17,
     "stage": false,
     "explains": false,
@@ -1921,18 +1812,18 @@
     1,
     1,
     1,
-    1,
-    1,
-    1,
+    0.97,
+    0.91,
+    0.98,
     1,
     1,
     1,
     1
    ],
    "motion": {
-    "elements": 28,
+    "elements": 26,
     "css": 11,
-    "transitions": 17,
+    "transitions": 15,
     "scripted": 0,
     "videos": 0,
     "playingVideos": 0
@@ -1943,10 +1834,10 @@
      "h": 844
     },
     "page": {
-     "height": 11908,
-     "screens": 14.1,
-     "words": 1071,
-     "img": 7,
+     "height": 12840,
+     "screens": 15.2,
+     "words": 1117,
+     "img": 8,
      "video": 0,
      "canvas": 0,
      "svg": 5,
@@ -1955,7 +1846,7 @@
      "overflowCulprits": [],
      "uiFragments": 1,
      "uiAbuse": false,
-     "realPictures": 7,
+     "realPictures": 8,
      "videoCount": 0,
      "uiPictures": 1,
      "pictureSamples": [
@@ -1965,7 +1856,8 @@
       "stage-graded.jpg",
       "feature-live-classroom.jpg",
       "feature-parent-whatsapp.jpg",
-      "feature-print-exam.jpg"
+      "feature-print-exam.jpg",
+      "feature-study-flashcards.jpg"
      ],
      "blendText": 0,
      "sideScrollers": 0,
@@ -2153,83 +2045,104 @@
       "text": "Built for coaching",
       "words": 3,
       "chars": 18,
-      "lines": 1,
+      "lines": 2,
       "size": 32,
       "vw": 8.2,
       "font": "Libre Franklin",
       "weight": 700,
-      "tracking": -0.03,
-      "leading": 1.02,
+      "tracking": -0.035,
+      "leading": 0.94,
       "upper": false,
       "italic": false,
       "mono": false,
       "align": "left",
       "position": "center",
       "widthRatio": 0.9,
-      "top": 3867,
+      "top": 3875,
       "tag": "h2",
       "kind": "heading"
      },
      {
-      "text": "Live PIN exams",
-      "words": 3,
-      "chars": 14,
+      "text": "Live 6-digit PIN exams",
+      "words": 4,
+      "chars": 22,
       "lines": 1,
       "size": 24,
       "vw": 6.2,
       "font": "Libre Franklin",
       "weight": 700,
-      "tracking": -0.025,
-      "leading": 1.04,
+      "tracking": -0.02,
+      "leading": 1.2,
       "upper": false,
       "italic": false,
       "mono": false,
       "align": "left",
       "position": "center",
       "widthRatio": 0.9,
-      "top": 4081,
+      "top": 4097,
       "tag": "h3",
       "kind": "heading"
      },
      {
-      "text": "CSV and WhatsApp",
-      "words": 3,
-      "chars": 16,
+      "text": "Batch CSV and WhatsApp",
+      "words": 4,
+      "chars": 22,
       "lines": 1,
       "size": 24,
       "vw": 6.2,
       "font": "Libre Franklin",
       "weight": 700,
-      "tracking": -0.025,
-      "leading": 1.04,
+      "tracking": -0.02,
+      "leading": 1.2,
       "upper": false,
       "italic": false,
       "mono": false,
       "align": "left",
       "position": "center",
       "widthRatio": 0.9,
-      "top": 4739,
+      "top": 4749,
       "tag": "h3",
       "kind": "heading"
      },
      {
-      "text": "Print and proctor",
-      "words": 3,
-      "chars": 17,
+      "text": "Print papers and proctoring",
+      "words": 4,
+      "chars": 27,
       "lines": 1,
       "size": 24,
       "vw": 6.2,
       "font": "Libre Franklin",
       "weight": 700,
-      "tracking": -0.025,
-      "leading": 1.04,
+      "tracking": -0.02,
+      "leading": 1.2,
       "upper": false,
       "italic": false,
       "mono": false,
       "align": "left",
       "position": "center",
       "widthRatio": 0.9,
-      "top": 5370,
+      "top": 5400,
+      "tag": "h3",
+      "kind": "heading"
+     },
+     {
+      "text": "Flashcards and revision decks",
+      "words": 4,
+      "chars": 29,
+      "lines": 1,
+      "size": 24,
+      "vw": 6.2,
+      "font": "Libre Franklin",
+      "weight": 700,
+      "tracking": -0.02,
+      "leading": 1.2,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.9,
+      "top": 6027,
       "tag": "h3",
       "kind": "heading"
      },
@@ -2250,7 +2163,7 @@
       "align": "left",
       "position": "center",
       "widthRatio": 0.9,
-      "top": 6045,
+      "top": 6753,
       "tag": "h2",
       "kind": "heading"
      },
@@ -2271,7 +2184,7 @@
       "align": "left",
       "position": "center",
       "widthRatio": 0.77,
-      "top": 6253,
+      "top": 6961,
       "tag": "h3",
       "kind": "heading"
      },
@@ -2292,7 +2205,7 @@
       "align": "left",
       "position": "left",
       "widthRatio": 0.11,
-      "top": 6297,
+      "top": 7005,
       "tag": "span",
       "kind": "heading"
      },
@@ -2313,7 +2226,7 @@
       "align": "left",
       "position": "center",
       "widthRatio": 0.77,
-      "top": 6648,
+      "top": 7356,
       "tag": "h3",
       "kind": "heading"
      },
@@ -2334,7 +2247,7 @@
       "align": "left",
       "position": "left",
       "widthRatio": 0.27,
-      "top": 6692,
+      "top": 7400,
       "tag": "span",
       "kind": "heading"
      },
@@ -2355,7 +2268,7 @@
       "align": "left",
       "position": "center",
       "widthRatio": 0.77,
-      "top": 7051,
+      "top": 7759,
       "tag": "h3",
       "kind": "heading"
      },
@@ -2376,7 +2289,7 @@
       "align": "left",
       "position": "left",
       "widthRatio": 0.28,
-      "top": 7095,
+      "top": 7803,
       "tag": "span",
       "kind": "heading"
      },
@@ -2397,7 +2310,7 @@
       "align": "left",
       "position": "center",
       "widthRatio": 0.77,
-      "top": 7535,
+      "top": 8243,
       "tag": "h3",
       "kind": "heading"
      },
@@ -2418,7 +2331,7 @@
       "align": "left",
       "position": "left",
       "widthRatio": 0.28,
-      "top": 7579,
+      "top": 8287,
       "tag": "span",
       "kind": "heading"
      },
@@ -2439,7 +2352,7 @@
       "align": "left",
       "position": "center",
       "widthRatio": 0.74,
-      "top": 8052,
+      "top": 8760,
       "tag": "h3",
       "kind": "heading"
      },
@@ -2460,7 +2373,7 @@
       "align": "left",
       "position": "center",
       "widthRatio": 0.74,
-      "top": 8242,
+      "top": 8950,
       "tag": "strong",
       "kind": "heading"
      },
@@ -2481,7 +2394,7 @@
       "align": "left",
       "position": "center",
       "widthRatio": 0.74,
-      "top": 8354,
+      "top": 9062,
       "tag": "strong",
       "kind": "heading"
      },
@@ -2502,12 +2415,12 @@
       "align": "left",
       "position": "center",
       "widthRatio": 0.74,
-      "top": 8467,
+      "top": 9175,
       "tag": "strong",
       "kind": "heading"
      },
      {
-      "text": "Multi-branch custom plans",
+      "text": "Custom multi-branch plans",
       "words": 3,
       "chars": 25,
       "lines": 2,
@@ -2523,7 +2436,7 @@
       "align": "left",
       "position": "center",
       "widthRatio": 0.74,
-      "top": 8626,
+      "top": 9334,
       "tag": "h3",
       "kind": "heading"
      },
@@ -2544,7 +2457,7 @@
       "align": "left",
       "position": "center",
       "widthRatio": 0.9,
-      "top": 9122,
+      "top": 9975,
       "tag": "h2",
       "kind": "heading"
      },
@@ -2565,7 +2478,7 @@
       "align": "left",
       "position": "center",
       "widthRatio": 0.9,
-      "top": 9275,
+      "top": 10128,
       "tag": "h3",
       "kind": "heading"
      },
@@ -2586,7 +2499,7 @@
       "align": "left",
       "position": "center",
       "widthRatio": 0.9,
-      "top": 9577,
+      "top": 10430,
       "tag": "h3",
       "kind": "heading"
      },
@@ -2607,7 +2520,7 @@
       "align": "left",
       "position": "center",
       "widthRatio": 0.9,
-      "top": 9879,
+      "top": 10732,
       "tag": "h3",
       "kind": "heading"
      },
@@ -2628,7 +2541,7 @@
       "align": "left",
       "position": "center",
       "widthRatio": 0.9,
-      "top": 10181,
+      "top": 11034,
       "tag": "h3",
       "kind": "heading"
      },
@@ -2649,7 +2562,7 @@
       "align": "left",
       "position": "center",
       "widthRatio": 0.9,
-      "top": 10483,
+      "top": 11336,
       "tag": "h3",
       "kind": "heading"
      },
@@ -2670,7 +2583,7 @@
       "align": "left",
       "position": "center",
       "widthRatio": 0.9,
-      "top": 10840,
+      "top": 11693,
       "tag": "h2",
       "kind": "heading"
      },
@@ -2691,7 +2604,7 @@
       "align": "left",
       "position": "center",
       "widthRatio": 0.9,
-      "top": 11227,
+      "top": 12080,
       "tag": "div",
       "kind": "heading"
      },
@@ -2712,7 +2625,7 @@
       "align": "left",
       "position": "left",
       "widthRatio": 0.28,
-      "top": 11309,
+      "top": 12163,
       "tag": "a",
       "kind": "heading"
      },
@@ -2733,7 +2646,7 @@
       "align": "left",
       "position": "left",
       "widthRatio": 0.38,
-      "top": 11357,
+      "top": 12210,
       "tag": "a",
       "kind": "heading"
      },
@@ -2754,13 +2667,34 @@
       "align": "left",
       "position": "left",
       "widthRatio": 0.19,
-      "top": 11404,
+      "top": 12257,
+      "tag": "a",
+      "kind": "heading"
+     },
+     {
+      "text": "Contact for custom plans",
+      "words": 4,
+      "chars": 24,
+      "lines": 1,
+      "size": 24,
+      "vw": 6.2,
+      "font": "Libre Franklin",
+      "weight": 700,
+      "tracking": -0.02,
+      "leading": 1.55,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.71,
+      "top": 12304,
       "tag": "a",
       "kind": "heading"
      }
     ],
     "headingSummary": {
-     "count": 36,
+     "count": 38,
      "maxLines": 2,
      "over2Lines": 0,
      "statements": 0,
@@ -2772,12 +2706,12 @@
      "families": [
       {
        "family": "Source Serif 4",
-       "share": 0.7,
+       "share": 0.73,
        "mono": false
       },
       {
        "family": "Libre Franklin",
-       "share": 0.29,
+       "share": 0.26,
        "mono": false
       },
       {
@@ -2904,7 +2838,7 @@
       },
       {
        "color": "#d5e4d6",
-       "top": 4711,
+       "top": 7731,
        "hsl": {
         "h": 124,
         "s": 0.22,
@@ -2912,44 +2846,44 @@
        }
       },
       {
-       "color": "#1c262b",
-       "top": 5342,
-       "hsl": {
-        "h": 200,
-        "s": 0.21,
-        "l": 0.14
-       }
-      },
-      {
        "color": "#11313b",
-       "top": 8020,
+       "top": 8728,
        "hsl": {
         "h": 194,
         "s": 0.55,
         "l": 0.15
        }
+      },
+      {
+       "color": "#111619",
+       "top": 11629,
+       "hsl": {
+        "h": 203,
+        "s": 0.19,
+        "l": 0.08
+       }
       }
      ],
      "textColors": [
       {
+       "color": "#171614",
+       "share": 0.24
+      },
+      {
        "color": "#5d5f60",
-       "share": 0.22
+       "share": 0.21
       },
       {
        "color": "#425057",
-       "share": 0.12
-      },
-      {
-       "color": "#f4f6f7",
-       "share": 0.09
-      },
-      {
-       "color": "#122116",
-       "share": 0.09
+       "share": 0.11
       },
       {
        "color": "#c9dfe6",
        "share": 0.07
+      },
+      {
+       "color": "#131416",
+       "share": 0.06
       }
      ],
      "button": {
@@ -2964,7 +2898,7 @@
      "lowContrast": []
     },
     "buttons": {
-     "count": 18,
+     "count": 21,
      "inHero": 7,
      "radius": 0,
      "height": 52,
@@ -2993,10 +2927,10 @@
      "outlinedBoxes": 0,
      "dashed": 0,
      "blurred": 0,
-     "roundedBoxes": 16,
+     "roundedBoxes": 17,
      "boxRadius": 12,
      "squareMedia": 0,
-     "roundedMedia": 7,
+     "roundedMedia": 8,
      "mediaRadius": 12,
      "textShadow": 0,
      "cardRows": [
@@ -3004,7 +2938,7 @@
        "count": 4,
        "iconTopped": false,
        "rounded": true,
-       "top": 6225
+       "top": 6933
       }
      ]
     },
@@ -3034,14 +2968,14 @@
      "w": 390,
      "h": 844
     },
-    "pageH": 11908,
+    "pageH": 12840,
     "margins": {
      "left": 20,
      "right": 20
     },
     "sections": [
      {
-      "sel": "header._heroFrame_e17w7_154",
+      "sel": "header._heroFrame_oi38f_154",
       "tag": "header",
       "top": 0,
       "height": 858,
@@ -3064,7 +2998,7 @@
       "pinned": false
      },
      {
-      "sel": "section#workflow._chapterWorkflow_e17w7_345",
+      "sel": "section#workflow._chapterWorkflow_oi38f_345",
       "tag": "section",
       "top": 858,
       "height": 1737,
@@ -3087,7 +3021,7 @@
       "pinned": false
      },
      {
-      "sel": "section#live-paper._chapterShowcase_e17w7_458",
+      "sel": "section#live-paper._chapterShowcase_oi38f_458",
       "tag": "section",
       "top": 2595,
       "height": 1209,
@@ -3110,45 +3044,22 @@
       "pinned": false
      },
      {
-      "sel": "div._featuresIntroBand_e17w7_872",
-      "tag": "div",
+      "sel": "section#features._chapterFeatures_oi38f_867",
+      "tag": "section",
       "top": 3803,
-      "height": 250,
-      "words": 24,
-      "media": 0,
+      "height": 2878,
+      "words": 234,
+      "media": 4,
       "middle": 0,
       "heading": {
-       "text": "Built for coaching",
+       "text": "Built for",
        "size": 32,
        "tag": "h2"
       },
       "left": 20,
-      "right": 40,
-      "textLeft": 20,
-      "textRight": 40,
-      "fullBleed": false,
-      "footer": false,
-      "hero": false,
-      "continues": true,
-      "pinned": false
-     },
-     {
-      "sel": "div._stickyStackWrap_e17w7_903",
-      "tag": "div",
-      "top": 4053,
-      "height": 1920,
-      "words": 187,
-      "media": 3,
-      "middle": 0,
-      "heading": {
-       "text": "Live PIN exams",
-       "size": 24,
-       "tag": "h3"
-      },
-      "left": 20,
       "right": 20,
       "textLeft": 20,
-      "textRight": 28,
+      "textRight": 21,
       "fullBleed": false,
       "footer": false,
       "hero": false,
@@ -3156,11 +3067,11 @@
       "pinned": false
      },
      {
-      "sel": "section#pricing._chapterPricing_e17w7_984",
+      "sel": "section#pricing._chapterPricing_oi38f_1009",
       "tag": "section",
-      "top": 5973,
-      "height": 3063,
-      "words": 248,
+      "top": 6681,
+      "height": 3208,
+      "words": 258,
       "media": 0,
       "middle": 0,
       "heading": {
@@ -3179,9 +3090,9 @@
       "pinned": false
      },
      {
-      "sel": "div._faqHeadingBand_e17w7_1217",
+      "sel": "div._faqHeadingBand_oi38f_1288",
       "tag": "div",
-      "top": 9037,
+      "top": 9890,
       "height": 203,
       "words": 2,
       "media": 0,
@@ -3202,9 +3113,9 @@
       "pinned": false
      },
      {
-      "sel": "div._faqBandEven_e17w7_1236",
+      "sel": "div._faqBandEven_oi38f_1307",
       "tag": "div",
-      "top": 9239,
+      "top": 10092,
       "height": 302,
       "words": 48,
       "media": 0,
@@ -3225,9 +3136,9 @@
       "pinned": false
      },
      {
-      "sel": "div._faqBandOdd_e17w7_1242",
+      "sel": "div._faqBandOdd_oi38f_1313",
       "tag": "div",
-      "top": 9541,
+      "top": 10394,
       "height": 302,
       "words": 45,
       "media": 0,
@@ -3248,9 +3159,9 @@
       "pinned": false
      },
      {
-      "sel": "div._faqBandEven_e17w7_1236",
+      "sel": "div._faqBandEven_oi38f_1307",
       "tag": "div",
-      "top": 9843,
+      "top": 10696,
       "height": 302,
       "words": 50,
       "media": 0,
@@ -3271,9 +3182,9 @@
       "pinned": false
      },
      {
-      "sel": "div._faqBandOdd_e17w7_1242",
+      "sel": "div._faqBandOdd_oi38f_1313",
       "tag": "div",
-      "top": 10145,
+      "top": 10998,
       "height": 302,
       "words": 51,
       "media": 0,
@@ -3294,9 +3205,9 @@
       "pinned": false
      },
      {
-      "sel": "div._faqBandEven_e17w7_1236",
+      "sel": "div._faqBandEven_oi38f_1307",
       "tag": "div",
-      "top": 10447,
+      "top": 11300,
       "height": 328,
       "words": 50,
       "media": 0,
@@ -3317,9 +3228,9 @@
       "pinned": false
      },
      {
-      "sel": "section._chapterCta_e17w7_1278",
+      "sel": "section._chapterCta_oi38f_1349",
       "tag": "section",
-      "top": 10776,
+      "top": 11629,
       "height": 387,
       "words": 21,
       "media": 0,
@@ -3340,11 +3251,11 @@
       "pinned": false
      },
      {
-      "sel": "footer._chapterFooter_e17w7_1351",
+      "sel": "footer._chapterFooter_oi38f_1422",
       "tag": "footer",
-      "top": 11163,
-      "height": 745,
-      "words": 49,
+      "top": 12016,
+      "height": 824,
+      "words": 56,
       "media": 0,
       "middle": 0,
       "heading": {
@@ -3376,14 +3287,14 @@
     "edges": [
      {
       "x": 20,
-      "n": 38
+      "n": 34
      },
      {
       "x": 44,
       "n": 8
      }
     ],
-    "leftBlocks": 46,
+    "leftBlocks": 42,
     "bodySize": 17,
     "stage": false,
     "explains": false,

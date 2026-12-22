@@ -3,7 +3,10 @@ import { Link } from 'react-router';
 import { InquiziaMark } from '@/components/brand/InquiziaLogo';
 import { LivePaperShowcase } from '../components/LivePaperShowcase';
 import {
-  FEATURE_FOLDERS,
+  buildCustomPlanMailtoUrl,
+  CAPABILITY_ROWS,
+  CUSTOM_PLAN_EMAIL,
+  CUSTOM_PLAN_PRESETS,
   HERO_SWATCHES,
   LANDING_FAQS,
   LANDING_PLANS,
@@ -29,6 +32,14 @@ const CHAPTER_THEMES: Record<string, ChapterTheme> = {
 export const LandingPage: React.FC = () => {
   const [showChapterBar, setShowChapterBar] = useState(false);
   const [activeChapter, setActiveChapter] = useState<string>('workflow');
+  const [activeCapabilityId, setActiveCapabilityId] = useState<string>(CAPABILITY_ROWS[0].id);
+  const [selectedCustomPresetId, setSelectedCustomPresetId] = useState<string>(
+    CUSTOM_PLAN_PRESETS[0].id,
+  );
+
+  const selectedCustomPreset =
+    CUSTOM_PLAN_PRESETS.find((p) => p.id === selectedCustomPresetId) ?? CUSTOM_PLAN_PRESETS[0];
+  const customPlanMailtoHref = buildCustomPlanMailtoUrl(selectedCustomPreset);
 
   useEffect(() => {
     // 1. Choreographed one-time scroll reveals (transform + opacity only)
@@ -68,6 +79,21 @@ export const LandingPage: React.FC = () => {
       );
       chapters.forEach((ch) => chapterObserver.observe(ch));
 
+      // 3. Highlight active capability anchor inside Pinned heading, passing rows
+      const capBlocks = Array.from(document.querySelectorAll<HTMLElement>('[data-capability-id]'));
+      const capObserver = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting) {
+              const capId = entry.target.getAttribute('data-capability-id');
+              if (capId) setActiveCapabilityId(capId);
+            }
+          }
+        },
+        { rootMargin: '-25% 0px -55% 0px', threshold: 0 },
+      );
+      capBlocks.forEach((b) => capObserver.observe(b));
+
       const revealVisible = () => {
         const threshold = window.innerHeight + 120;
         for (const el of revealEls) {
@@ -88,6 +114,7 @@ export const LandingPage: React.FC = () => {
       return () => {
         revealObserver.disconnect();
         chapterObserver.disconnect();
+        capObserver.disconnect();
         window.removeEventListener('scroll', onScroll);
       };
     }
@@ -291,65 +318,80 @@ export const LandingPage: React.FC = () => {
         </section>
 
         {/* ==================================================================
-            CHAPTER 3: Features: Stacking colour sheets
+            CHAPTER 3: Capabilities: Pinned heading, passing rows
             ================================================================== */}
         <section
           id="features"
           data-chapter="features"
           className={styles.chapterFeatures}
         >
-          <div className={styles.featuresIntroBand}>
-            <div className={styles.container}>
-              <div className={styles.featuresHeaderGrid} data-reveal="">
-                <h2 className={styles.featuresMainHeading}>Built for coaching</h2>
-                <p className={styles.featuresIntroCopy}>
-                  Designed around real Indian classrooms: budget Android phones, weak 4G signal, parent WhatsApp updates, and printed Sunday mock tests.
+          <div className={styles.container}>
+            <div className={styles.capabilitiesGrid}>
+              <div className={styles.capabilitiesStickyCol}>
+                <h2 className={styles.capabilitiesHeading}>
+                  Built for
+                  <br />
+                  coaching
+                </h2>
+                <p className={styles.capabilitiesIntro}>
+                  Designed around real Indian classrooms: budget Android phones, weak 4G signal, parent WhatsApp updates, and Sunday mock tests.
                 </p>
+                <nav className={styles.capabilitiesIndex} aria-label="Capability list">
+                  {CAPABILITY_ROWS.map((item) => (
+                    <a
+                      key={item.id}
+                      href={`#cap-${item.id}`}
+                      className={`${styles.capabilitiesIndexLink} ${
+                        activeCapabilityId === item.id ? styles.capabilitiesIndexLinkActive : ''
+                      }`}
+                    >
+                      {item.title}
+                    </a>
+                  ))}
+                </nav>
+              </div>
+
+              <div className={styles.capabilitiesRowsCol}>
+                {CAPABILITY_ROWS.map((item, idx) => {
+                  const isReversed = idx % 2 === 1;
+                  return (
+                    <article
+                      key={item.id}
+                      id={`cap-${item.id}`}
+                      data-capability-id={item.id}
+                      className={styles.capabilityBlock}
+                      data-reveal=""
+                    >
+                      <h3 className={styles.capabilityTitle}>{item.title}</h3>
+                      <div
+                        className={`${styles.capabilityRowBody} ${
+                          isReversed ? styles.capabilityRowReversed : ''
+                        }`}
+                      >
+                        <div className={styles.capabilityMediaWrap}>
+                          <img
+                            src={item.image}
+                            width={item.width}
+                            height={item.height}
+                            loading="lazy"
+                            decoding="async"
+                            alt={item.imageAlt}
+                            className={styles.capabilityPhoto}
+                          />
+                        </div>
+                        <ul className={styles.capabilityPoints}>
+                          {item.points.map((point) => (
+                            <li key={point} className={styles.capabilityPointItem}>
+                              {point}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </article>
+                  );
+                })}
               </div>
             </div>
-          </div>
-
-          <div className={styles.stickyStackWrap}>
-            {FEATURE_FOLDERS.map((folder, index) => (
-              <article
-                key={folder.id}
-                className={styles.stickySheet}
-                style={
-                  {
-                    backgroundColor: folder.bg,
-                    color: folder.ink,
-                    '--sheet-index': index,
-                  } as React.CSSProperties
-                }
-              >
-                <div className={styles.stickySheetInner}>
-                  <div className={styles.stickyTextCol}>
-                    <h3 className={styles.stickySheetTitle}>{folder.title}</h3>
-                    <div className={styles.stickyBottomCopy}>
-                      <p className={styles.stickySummary}>{folder.summary}</p>
-                      <p
-                        className={styles.stickyDetail}
-                        style={{ color: folder.mutedInk }}
-                      >
-                        {folder.detail}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className={styles.stickyMediaCol}>
-                    <img
-                      src={folder.image}
-                      width={folder.width}
-                      height={folder.height}
-                      loading="lazy"
-                      decoding="async"
-                      alt={folder.imageAlt}
-                      className={styles.stickyPhoto}
-                    />
-                  </div>
-                </div>
-              </article>
-            ))}
           </div>
         </section>
 
@@ -370,18 +412,14 @@ export const LandingPage: React.FC = () => {
             </div>
 
             <div className={styles.pricingBarGrid}>
-              {LANDING_PLANS.map((plan, idx) => (
+              {LANDING_PLANS.map((plan) => (
                 <article
                   key={plan.code}
                   className={`${styles.pricingTile} ${styles[plan.stepHeight]}`}
-                  style={
-                    {
-                      backgroundColor: plan.tileBg,
-                      color: plan.tileInk,
-                      '--stagger-i': idx,
-                    } as React.CSSProperties
-                  }
-                  data-reveal=""
+                  style={{
+                    backgroundColor: plan.tileBg,
+                    color: plan.tileInk,
+                  }}
                 >
                   <div className={styles.pricingTileBody}>
                     <h3 className={styles.planName}>{plan.name}</h3>
@@ -410,7 +448,7 @@ export const LandingPage: React.FC = () => {
               ))}
             </div>
 
-            <div className={styles.pricingExtras} data-reveal="">
+            <div className={styles.pricingExtras}>
               <div className={styles.topUpBand}>
                 <h3 className={styles.extrasTitle}>Rollover AI credit top-ups</h3>
                 <p className={styles.extrasSub}>
@@ -428,13 +466,42 @@ export const LandingPage: React.FC = () => {
               </div>
 
               <div className={styles.enterpriseBand}>
-                <h3 className={styles.extrasTitle}>Multi-branch custom plans</h3>
+                <h3 className={styles.extrasTitle}>Custom multi-branch plans</h3>
                 <p className={styles.extrasSub}>
-                  Running 2,000+ students or needing 600+ monthly AI generations? We configure custom student caps, dedicated quotas, and annual NEFT or UPI invoicing per organization.
+                  Running 2,000+ students or needing 600+ monthly AI runs? Select your scale and email us directly for custom student caps, dedicated quotas, and annual NEFT or UPI invoicing.
                 </p>
-                <Link to="/register" className={styles.enterpriseBtn}>
-                  Create organization account
-                </Link>
+
+                <div
+                  className={styles.customPresetRow}
+                  role="group"
+                  aria-label="Select institute scale for custom plan email"
+                >
+                  {CUSTOM_PLAN_PRESETS.map((preset) => {
+                    const isSelected = preset.id === selectedCustomPreset.id;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        aria-pressed={isSelected}
+                        onClick={() => setSelectedCustomPresetId(preset.id)}
+                        className={`${styles.customPresetBtn} ${
+                          isSelected ? styles.customPresetBtnActive : ''
+                        }`}
+                      >
+                        {preset.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className={styles.enterpriseActionRow}>
+                  <a href={customPlanMailtoHref} className={styles.enterpriseBtn}>
+                    Email for custom plan
+                  </a>
+                  <a href={customPlanMailtoHref} className={styles.enterpriseMailLink}>
+                    {CUSTOM_PLAN_EMAIL}
+                  </a>
+                </div>
               </div>
             </div>
           </div>
@@ -512,6 +579,9 @@ export const LandingPage: React.FC = () => {
               <Link to="/login" className={styles.footerBigLink}>
                 Sign in
               </Link>
+              <a href={customPlanMailtoHref} className={styles.footerBigLink}>
+                Contact for custom plans
+              </a>
             </div>
 
             <div className={styles.footerNavGrid}>
@@ -535,6 +605,9 @@ export const LandingPage: React.FC = () => {
                 </a>
                 <a href="#pricing" className={styles.footerSmallLink}>
                   AI credit top-ups
+                </a>
+                <a href={customPlanMailtoHref} className={styles.footerSmallLink}>
+                  Custom plan inquiry
                 </a>
                 <a href="#faq" className={styles.footerSmallLink}>
                   Common questions
