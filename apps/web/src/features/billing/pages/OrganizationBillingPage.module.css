@@ -26,9 +26,9 @@
 
 .title {
   margin: 0;
-  font-size: 1.5rem;
-  font-weight: 700;
-  letter-spacing: -0.025em;
+  font-size: 1.375rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
   color: var(--color-text-primary);
 }
 
@@ -64,10 +64,8 @@
 }
 
 .statusLabel {
-  font-size: 0.6875rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-size: 0.75rem;
+  font-weight: 500;
   color: var(--color-text-muted);
 }
 
@@ -100,7 +98,11 @@
 .usageGrid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 14px;
+  gap: 1px;
+  background: var(--color-border);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  overflow: hidden;
 }
 
 @media (min-width: 768px) {
@@ -111,9 +113,7 @@
 
 .usageCard {
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md, 10px);
-  padding: 18px 20px;
+  padding: 20px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -127,23 +127,22 @@
 }
 
 .usageLabel {
-  font-size: 0.75rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--color-text-secondary);
 }
 
 .usagePct {
   font-size: 0.75rem;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--color-text-secondary);
   font-variant-numeric: tabular-nums;
 }
 
 .usageFigure {
-  font-size: 1.5rem;
-  font-weight: 700;
+  font-size: 1.75rem;
+  font-weight: 400;
+  letter-spacing: -0.025em;
   color: var(--color-text-primary);
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
@@ -151,12 +150,12 @@
 
 .usageLimit {
   font-size: 0.875rem;
-  font-weight: 500;
+  font-weight: 400;
   color: var(--color-text-muted);
 }
 
 .meterTrack {
-  height: 7px;
+  height: 6px;
   width: 100%;
   border-radius: 999px;
   background: var(--color-bg-subtle);
@@ -165,19 +164,19 @@
 
 .meterFillNormal {
   height: 100%;
-  background: var(--brand-600, #4f46e5);
+  background: var(--accent);
   border-radius: 999px;
 }
 
 .meterFillWarning {
   height: 100%;
-  background: #d97706;
+  background: var(--warning-accent);
   border-radius: 999px;
 }
 
 .meterFillDanger {
   height: 100%;
-  background: #dc2626;
+  background: var(--negative);
   border-radius: 999px;
 }
 
@@ -236,8 +235,8 @@
 }
 
 .planCardActive {
-  border-color: var(--brand-600, #4f46e5);
-  box-shadow: inset 0 0 0 1px var(--brand-600, #4f46e5);
+  border-color: var(--accent);
+  outline: 1px solid var(--accent);
 }
 
 .planTop {
@@ -262,10 +261,10 @@
 
 .planPrice {
   font-size: 1.75rem;
-  font-weight: 800;
+  font-weight: 500;
   color: var(--color-text-primary);
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
 }
 
 .planInterval {
@@ -327,9 +326,8 @@
 .eventsTable th {
   text-align: left;
   padding: 10px 16px;
-  font-size: 0.6875rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-size: 0.75rem;
+  font-weight: 500;
   color: var(--color-text-muted);
   background: var(--color-bg-subtle);
   border-bottom: 1px solid var(--color-border);
@@ -346,7 +344,7 @@
 }
 
 .mono {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: var(--font-mono); /* taste-skill-ignore */
   font-size: 0.75rem;
   color: var(--color-text-secondary);
 }
@@ -370,8 +368,8 @@
 }
 
 .bonusValue {
-  font-weight: 700;
-  color: var(--brand-600, #4f46e5);
+  font-weight: 600;
+  color: var(--accent);
   font-variant-numeric: tabular-nums;
 }
 

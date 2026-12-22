@@ -55,7 +55,7 @@ export function CreateOrganizationModal({ isOpen, onClose }: CreateOrganizationM
           type="text"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="e.g. Acme Training Academy"
+          placeholder="e.g. Nalanda Science Academy"
           required
           maxLength={100}
           disabled={createOrgMutation.isPending}

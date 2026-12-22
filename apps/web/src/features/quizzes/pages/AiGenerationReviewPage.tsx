@@ -1002,12 +1002,11 @@ export default function AiGenerationReviewPage() {
                     setDraggedIndex(null);
                   }}
                   style={{
-                    borderRadius: '10px',
+                    borderRadius: '8px',
                     border: hasCardErrors
-                      ? '2px solid var(--color-danger, #ef4444)'
-                      : '1px solid var(--color-border, #e2e8f0)',
-                    background: 'var(--color-surface, #ffffff)',
-                    boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
+                      ? '2px solid var(--negative)'
+                      : '1px solid var(--color-border)',
+                    background: 'var(--color-surface)',
                     padding: '20px',
                     display: 'flex',
                     flexDirection: 'column',
@@ -1305,11 +1304,13 @@ export default function AiGenerationReviewPage() {
                             cursor: isEditable ? 'pointer' : 'default',
                             fontWeight: 700,
                             fontSize: '0.75rem',
-                            background: opt.isCorrect ? '#16a34a' : '#e2e8f0',
-                            color: opt.isCorrect ? '#ffffff' : '#334155',
+                            background: opt.isCorrect
+                              ? 'var(--positive)'
+                              : 'var(--color-surface-active)',
+                            color: opt.isCorrect ? '#ffffff' : 'var(--color-text-secondary)',
                           }}
                         >
-                          {opt.isCorrect ? '✓ Correct' : String.fromCharCode(65 + optIdx)}
+                          {opt.isCorrect ? 'Correct' : String.fromCharCode(65 + optIdx)}
                         </button>
 
                         <input
@@ -1339,8 +1340,9 @@ export default function AiGenerationReviewPage() {
                               variant="ghost"
                               size="sm"
                               onClick={() => handleRemoveOption(qIdx, optIdx)}
+                              aria-label={`Remove option ${optIdx + 1}`}
                             >
-                              ✕
+                              Remove
                             </Button>
                           )}
                       </div>
@@ -1638,10 +1640,10 @@ export default function AiGenerationReviewPage() {
                       padding: '8px 12px',
                       borderRadius: '8px',
                       border: checked
-                        ? '1.5px solid var(--brand-600, #4f46e5)'
+                        ? '1.5px solid var(--accent)'
                         : '1px solid var(--color-border)',
                       background: checked
-                        ? 'var(--brand-50, rgba(79, 70, 229, 0.08))'
+                        ? 'var(--brand-50)'
                         : 'var(--color-surface)',
                       color: 'var(--color-text-primary)',
                       fontSize: '0.84rem',

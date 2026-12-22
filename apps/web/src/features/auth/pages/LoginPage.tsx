@@ -3,6 +3,7 @@ import { useLogin } from '../hooks/use-auth';
 import { LoginForm } from '../components/LoginForm';
 import { AuthShowcase } from '../components/AuthShowcase';
 import { ThemeToggle } from '@/components/ui/ThemeToggle/ThemeToggle';
+import { InquiziaLogo } from '@/components/brand/InquiziaLogo';
 import { Alert } from '@/components/feedback/Alert';
 import { extractErrorMessage } from '@/lib/api/errors';
 import type { LoginRequest } from '../types/auth.types';
@@ -39,6 +40,11 @@ export default function LoginPage() {
       {/* Right: Auth Form Panel */}
       <div className={styles.formColumn}>
         <div className={styles.topBarActions}>
+          <ThemeToggle />
+        </div>
+
+        <div className={styles.mobileBrandBar}>
+          <InquiziaLogo size={24} showWordmark />
           <ThemeToggle />
         </div>
 

@@ -823,7 +823,15 @@ export function QuestionEditor({
                                     : 'Click to mark this option as correct'
                                 }
                               >
-                                {option.isCorrect ? '✓ Correct' : String.fromCharCode(65 + optIdx)}
+                                {option.isCorrect ? (
+                                  <>
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                      <polyline points="20 6 9 17 4 12" />
+                                    </svg> Correct
+                                  </>
+                                ) : (
+                                  String.fromCharCode(65 + optIdx)
+                                )}
                               </button>
 
                               <input
@@ -849,7 +857,10 @@ export function QuestionEditor({
                                   title="Remove this option"
                                   aria-label={`Remove option ${String.fromCharCode(65 + optIdx)}`}
                                 >
-                                  ✕
+                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                    <line x1="18" y1="6" x2="6" y2="18" />
+                                    <line x1="6" y1="6" x2="18" y2="18" />
+                                  </svg>
                                 </button>
                               )}
                             </div>
@@ -911,7 +922,10 @@ export function QuestionEditor({
                                           })
                                         }
                                       >
-                                        ✕
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                          <line x1="18" y1="6" x2="6" y2="18" />
+                                          <line x1="6" y1="6" x2="18" y2="18" />
+                                        </svg>
                                       </button>
                                     )}
                                   </div>
@@ -1018,7 +1032,10 @@ export function QuestionEditor({
                                         handleConfigPatch(qIdx, { items: next });
                                       }}
                                     >
-                                      ✕
+                                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                        <line x1="18" y1="6" x2="6" y2="18" />
+                                        <line x1="6" y1="6" x2="18" y2="18" />
+                                      </svg>
                                     </button>
                                   </div>
                                 ))}
@@ -1103,7 +1120,10 @@ export function QuestionEditor({
                                         })
                                       }
                                     >
-                                      ✕
+                                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                        <line x1="18" y1="6" x2="6" y2="18" />
+                                        <line x1="6" y1="6" x2="18" y2="18" />
+                                      </svg>
                                     </button>
                                   </div>
                                 ))}

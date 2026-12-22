@@ -46,7 +46,7 @@ export function QuestionPalette({
       <div className="palette-header">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
           <h4 style={{ margin: 0 }}>Question Navigator</h4>
-          <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--brand-600, #2563eb)' }}>
+          <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--accent)', fontVariantNumeric: 'tabular-nums' }}>
             {progressPercent}%
           </span>
         </div>
@@ -74,14 +74,14 @@ export function QuestionPalette({
             <span className="dot dot-unanswered" /> {unansweredCount} Left
           </span>
           {markedCount > 0 && (
-            <span className="summary-item" style={{ color: 'var(--warning-text, #b45309)' }}>
+            <span className="summary-item" style={{ color: 'var(--warning-text)' }}>
               <span className="dot dot-marked" /> {markedCount} Review
             </span>
           )}
           {errorCount > 0 && (
             <span
               className="summary-item"
-              style={{ color: 'var(--danger-accent, #dc2626)' }}
+              style={{ color: 'var(--negative)' }}
             >
               {errorCount} Unsaved
             </span>

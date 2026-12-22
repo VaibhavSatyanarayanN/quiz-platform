@@ -32,7 +32,7 @@ export function LoginForm({ onSubmit, isLoading, error }: LoginFormProps) {
         onChange={(e) => setEmail(e.target.value)}
         required
         disabled={isLoading}
-        placeholder="name@example.com"
+        placeholder="ananya@nalandaacademy.in"
         autoComplete="email"
       />
 

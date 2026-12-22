@@ -244,7 +244,7 @@ export default function FlashcardDeckStudyPage() {
                   style={{
                     border: 'none',
                     background: 'transparent',
-                    color: 'var(--brand-600, #4f46e5)',
+                    color: 'var(--accent)',
                     fontWeight: 600,
                     fontSize: '0.8rem',
                     cursor: 'pointer',

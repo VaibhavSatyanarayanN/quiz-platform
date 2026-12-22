@@ -296,7 +296,7 @@ export const QuestionAnalyticsList: React.FC<Props> = ({ questions }) => {
                             <span className={styles.optionPrompt}>{opt.optionText}</span>
                             {opt.isCorrect && (
                               <span className={styles.correctIndicatorPill}>
-                                ✓ Correct Option
+                                Correct Option
                               </span>
                             )}
                           </div>

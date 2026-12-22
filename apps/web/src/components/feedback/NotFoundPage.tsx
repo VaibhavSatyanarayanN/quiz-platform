@@ -16,24 +16,26 @@ export default function NotFoundPage() {
     >
       <h1
         style={{
-          fontSize: '4rem',
-          fontWeight: 900,
-          color: 'var(--brand-600, #4f46e5)',
+          fontSize: '2.5rem',
+          fontWeight: 600,
+          color: 'var(--accent)',
           margin: 0,
           lineHeight: 1,
+          fontVariantNumeric: 'tabular-nums',
         }}
       >
         404
       </h1>
-      <h2 style={{ fontSize: '1.5rem', fontWeight: 700, margin: '16px 0 8px 0' }}>
-        Page Not Found
+      <h2 style={{ fontSize: '1.25rem', fontWeight: 600, margin: '14px 0 8px 0', color: 'var(--color-text-primary)' }}>
+        Page not found
       </h2>
       <p
         style={{
-          color: 'var(--color-text-secondary, #6b7280)',
-          maxWidth: '440px',
+          color: 'var(--color-text-secondary)',
+          maxWidth: '420px',
           margin: '0 0 24px 0',
           lineHeight: 1.5,
+          fontSize: '0.875rem',
         }}
       >
         The page or resource you requested could not be found. It may have been moved, deleted, or does not exist.

@@ -42,15 +42,14 @@ function getUserInitials(name?: string, email?: string, username?: string): stri
   return source.slice(0, 1).toUpperCase() || 'U';
 }
 
-/* Identity-preserving pale tone steps (taste-skill v2) */
+/* Identity-preserving pale tone steps (60+ degrees apart, tasteskill v2) */
 const AVATAR_TONES = [
-  { bg: 'var(--brand-50, #e0e7ff)', text: 'var(--brand-700, #3730a3)' },
-  { bg: '#ede9fe', text: '#5b21b6' },
-  { bg: '#e0f2fe', text: '#0369a1' },
-  { bg: '#dcfce7', text: '#166534' },
-  { bg: '#fef3c7', text: '#92400e' },
-  { bg: '#fee2e2', text: '#991b1b' },
-  { bg: 'var(--color-surface-active, #e2e8f0)', text: 'var(--color-text-primary, #0f172a)' },
+  { bg: '#e6f2f5', text: '#145363' },
+  { bg: '#e7f0fb', text: '#1d4c85' },
+  { bg: '#dcfae5', text: '#04250e' },
+  { bg: '#fef3c7', text: '#854d0e' },
+  { bg: '#ffedea', text: '#831c1e' },
+  { bg: '#ebedee', text: '#27292c' },
 ];
 
 function getToneForString(str: string = 'user') {

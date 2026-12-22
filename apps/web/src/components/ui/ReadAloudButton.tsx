@@ -73,14 +73,14 @@ export function ReadAloudButton({
         minHeight: size === 'sm' ? '32px' : '40px',
         borderRadius: '6px',
         border: isSpeaking
-          ? '1px solid var(--brand-600, #4f46e5)'
-          : '1px solid var(--color-border, #d1d5db)',
+          ? '1px solid var(--accent)'
+          : '1px solid var(--color-border-strong)',
         background: isSpeaking
-          ? 'var(--brand-50, #eef2ff)'
-          : 'var(--color-surface, #ffffff)',
+          ? 'var(--brand-50)'
+          : 'var(--color-surface)',
         color: isSpeaking
-          ? 'var(--brand-700, #4338ca)'
-          : 'var(--color-text-secondary, #475569)',
+          ? 'var(--brand-700)'
+          : 'var(--color-text-secondary)',
         fontSize: size === 'sm' ? '0.75rem' : '0.875rem',
         fontWeight: 600,
         cursor: 'pointer',

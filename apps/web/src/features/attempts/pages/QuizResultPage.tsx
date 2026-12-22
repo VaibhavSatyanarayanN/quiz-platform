@@ -126,7 +126,7 @@ export default function QuizResultPage() {
               border: '1px solid var(--color-border, #e2e8f0)',
             }}
           >
-            <span style={{ fontSize: '3rem', fontWeight: 800, color: 'var(--brand-600, #4f46e5)', lineHeight: 1 }}>
+            <span style={{ fontSize: '3rem', fontWeight: 500, color: 'var(--accent)', lineHeight: 1, fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.03em' }}>
               {percentageDisplay}
             </span>
             <span style={{ fontSize: '1.125rem', fontWeight: 600, color: 'var(--color-text-secondary)', marginTop: '8px' }}>
@@ -368,14 +368,14 @@ export default function QuizResultPage() {
                         const isSelected = q.selectedOptionIds.includes(opt.id);
                         const isCorrectOption = opt.isCorrect;
 
-                        let borderColor = 'var(--color-border, #e2e8f0)';
-                        let bg = 'var(--color-bg-base, #ffffff)';
+                        let borderColor = 'var(--color-border)';
+                        let bg = 'var(--color-surface)';
                         if (isCorrectOption) {
-                          borderColor = 'var(--success-border, #10b981)';
-                          bg = 'rgba(16, 185, 129, 0.08)';
+                          borderColor = 'var(--success-border)';
+                          bg = 'var(--success-bg)';
                         } else if (isSelected && !isCorrectOption) {
-                          borderColor = 'var(--danger-accent, #ef4444)';
-                          bg = 'rgba(239, 68, 68, 0.08)';
+                          borderColor = 'var(--danger-border)';
+                          bg = 'var(--danger-bg)';
                         }
 
                         return (
@@ -408,8 +408,8 @@ export default function QuizResultPage() {
                                 </Badge>
                               )}
                               {isCorrectOption && (
-                                <Badge variant="neutral" size="sm">
-                                  ✓ Correct Answer
+                                <Badge variant="success" size="sm">
+                                  Correct Answer
                                 </Badge>
                               )}
                             </div>
@@ -473,8 +473,8 @@ export default function QuizResultPage() {
                         style={{
                           padding: '10px 14px',
                           borderRadius: '6px',
-                          border: '1px solid var(--success-border, #10b981)',
-                          background: 'rgba(16, 185, 129, 0.08)',
+                          border: '1px solid var(--success-border)',
+                          background: 'var(--success-bg)',
                         }}
                       >
                         <strong>Expected Answer Key: </strong>

@@ -33,7 +33,7 @@ export function RegisterForm({ onSubmit, isLoading, error }: RegisterFormProps) 
         onChange={(e) => setEmail(e.target.value)}
         required
         disabled={isLoading}
-        placeholder="name@example.com"
+        placeholder="ananya@nalandaacademy.in"
         autoComplete="email"
       />
 
@@ -49,7 +49,7 @@ export function RegisterForm({ onSubmit, isLoading, error }: RegisterFormProps) 
         maxLength={30}
         pattern="^[a-zA-Z0-9_]+$"
         helperText="3-30 alphanumeric characters or underscores"
-        placeholder="johndoe"
+        placeholder="ananya_verma"
         autoComplete="username"
       />
 

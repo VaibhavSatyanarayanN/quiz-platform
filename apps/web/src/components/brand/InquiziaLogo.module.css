@@ -1,6 +1,6 @@
 /* ==========================================================================
-   InquiziaLogo.module.css — Inquizia AI Neural Nova Brand Architecture
-   Linear / Frontier AI Precision Aesthetic · Token-Driven · Zero Slop
+   InquiziaLogo.module.css — Inquizia AI Neural Nova Brand Mark
+   Framed Sheet Direction · Deep Ocean Teal Accent · Flat Precision
    ========================================================================== */
 
 .logoContainer {
@@ -14,50 +14,48 @@
 .markSvg {
   display: block;
   flex-shrink: 0;
-  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .logoContainer:hover .markSvg {
-  transform: scale(1.05);
+  transform: scale(1.04);
 }
 
-/* Optional Tile Carrier (when variant="tile" is requested) */
+/* Optional Tile Carrier (flat surface + 1px border, zero resting shadow) */
 .logoTile {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   border-radius: 8px;
-  background-color: var(--color-surface, #ffffff);
-  border: 1px solid var(--color-border, #e2e8f0);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
   flex-shrink: 0;
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
 :global([data-theme="dark"]) .logoTile {
-  background-color: var(--color-surface-subtle, #1e293b);
-  border-color: var(--color-border, #334155);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  background-color: var(--color-surface-subtle);
+  border-color: var(--color-border);
 }
 
-/* Neural Nova Vector Facets */
+/* Neural Nova Vector Facets — Dealt Deep Ocean Teal */
 .primaryRay {
-  fill: var(--brand-600, #4f46e5);
+  fill: var(--brand-600);
   transition: fill 0.15s ease;
 }
 
 :global([data-theme="dark"]) .primaryRay {
-  fill: var(--brand-500, #6366f1);
+  fill: var(--brand-500);
 }
 
 .secondaryRay {
-  fill: var(--brand-400, #818cf8);
+  fill: var(--brand-400);
   opacity: 0.92;
   transition: fill 0.15s ease;
 }
 
 :global([data-theme="dark"]) .secondaryRay {
-  fill: var(--brand-300, #a5b4fc);
+  fill: var(--brand-300);
   opacity: 0.95;
 }
 
@@ -65,11 +63,7 @@
   fill: #ffffff;
 }
 
-:global([data-theme="dark"]) .coreSpark {
-  fill: #ffffff;
-}
-
-/* Wordmark Typography & AI Pill Badge */
+/* Wordmark Typography & AI Chip */
 .textGroup {
   display: flex;
   flex-direction: column;
@@ -84,26 +78,21 @@
 }
 
 .brandName {
-  font-weight: 750;
+  font-weight: 600;
   letter-spacing: -0.025em;
-  color: var(--color-text-primary, #0f172a);
+  color: var(--color-text-primary);
   line-height: 1.15;
 }
 
-:global([data-theme="dark"]) .brandName {
-  color: var(--color-text-primary, #f8fafc);
-}
-
 .aiBadge {
-  font-size: 0.625rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
   padding: 1px 5px;
   border-radius: 4px;
-  background-color: var(--brand-50, rgba(79, 70, 229, 0.08));
-  color: var(--brand-600, #4f46e5);
-  border: 1px solid var(--brand-200, rgba(79, 70, 229, 0.25));
+  background-color: var(--brand-50);
+  color: var(--brand-700);
+  border: 1px solid var(--brand-200);
   line-height: 1.25;
   display: inline-flex;
   align-items: center;
@@ -111,15 +100,15 @@
 }
 
 :global([data-theme="dark"]) .aiBadge {
-  background-color: var(--brand-100, rgba(99, 102, 241, 0.15));
-  color: var(--brand-400, #818cf8);
-  border-color: rgba(99, 102, 241, 0.35);
+  background-color: var(--brand-100);
+  color: var(--brand-300);
+  border-color: var(--brand-200);
 }
 
 .subtitle {
-  font-size: 0.6875rem;
-  font-weight: 500;
-  color: var(--color-text-muted, #64748b);
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--color-text-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

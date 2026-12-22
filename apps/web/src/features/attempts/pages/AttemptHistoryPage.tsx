@@ -110,12 +110,11 @@ export default function AttemptHistoryPage() {
           <CardBody style={{ padding: 0 }}>
             {data.items.length === 0 ? (
               <div style={{ padding: '48px 24px', textAlign: 'center', color: 'var(--color-text-secondary)' }}>
-                <div style={{ fontSize: '2.5rem', marginBottom: '8px' }}>📝</div>
-                <h3 style={{ margin: '0 0 8px 0', fontSize: '1.125rem', fontWeight: 600 }}>No Attempts Found</h3>
-                <p style={{ margin: '0 0 16px 0', fontSize: '0.875rem' }}>
+                <h3 style={{ margin: '0 0 8px 0', fontSize: '1rem', fontWeight: 600, color: 'var(--color-text-primary)' }}>No attempts recorded yet</h3>
+                <p style={{ margin: '0 0 18px 0', fontSize: '0.875rem' }}>
                   {quizId
                     ? 'You have not taken this quiz yet.'
-                    : 'You have not started any quiz attempts yet.'}
+                    : 'Start an assessment from your dashboard to see your score history here.'}
                 </p>
                 <Link to="/dashboard">
                   <Button variant="primary" size="sm">

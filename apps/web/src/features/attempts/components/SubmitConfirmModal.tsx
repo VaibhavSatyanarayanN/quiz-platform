@@ -86,12 +86,12 @@ export function SubmitConfirmModal({
             <strong>{totalQuestions}</strong>
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem' }}>
-            <span>Answered:</span>
-            <strong style={{ color: 'var(--success-text, #047857)' }}>{answeredCount}</strong>
+            <span>Answered</span>
+            <strong style={{ color: 'var(--positive)', fontVariantNumeric: 'tabular-nums' }}>{answeredCount}</strong>
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem' }}>
-            <span>Unanswered:</span>
-            <strong style={{ color: unansweredCount > 0 ? 'var(--danger-accent, #dc2626)' : 'inherit' }}>
+            <span>Unanswered</span>
+            <strong style={{ color: unansweredCount > 0 ? 'var(--negative)' : 'inherit', fontVariantNumeric: 'tabular-nums' }}>
               {unansweredCount}
             </strong>
           </div>
@@ -101,16 +101,16 @@ export function SubmitConfirmModal({
           <div
             role="status"
             style={{
-              background: 'var(--warning-bg, #fffbeb)',
-              border: '1px solid var(--warning-border, #fde68a)',
-              color: 'var(--warning-text, #b45309)',
-              padding: '12px 16px',
+              background: 'var(--warning-bg)',
+              border: '1px solid var(--warning-border)',
+              color: 'var(--warning-text)',
+              padding: '12px 14px',
               borderRadius: '8px',
               fontSize: '0.8125rem',
-              fontWeight: 600,
+              fontWeight: 500,
             }}
           >
-            ⏳ Saving {savingCount} answer{savingCount > 1 ? 's' : ''}... Please wait a moment before confirming submission.
+            Saving {savingCount} answer{savingCount > 1 ? 's' : ''}... Please wait a moment before confirming submission.
           </div>
         )}
 
@@ -118,32 +118,32 @@ export function SubmitConfirmModal({
           <div
             role="alert"
             style={{
-              background: 'var(--danger-bg, #fef2f2)',
-              border: '1px solid var(--danger-border, #fecaca)',
-              color: 'var(--danger-text, #b91c1c)',
-              padding: '12px 16px',
+              background: 'var(--danger-bg)',
+              border: '1px solid var(--danger-border)',
+              color: 'var(--danger-text)',
+              padding: '12px 14px',
               borderRadius: '8px',
               fontSize: '0.8125rem',
-              fontWeight: 600,
+              fontWeight: 500,
             }}
           >
-            ⚠️ You have <strong>{unsavedCount}</strong> answer{unsavedCount > 1 ? 's' : ''} that failed to save to the server. Click <strong>Retry Unsaved</strong> so your latest choices are recorded before submitting.
+            You have <strong>{unsavedCount}</strong> answer{unsavedCount > 1 ? 's' : ''} that failed to save to the server. Click <strong>Retry Unsaved</strong> so your latest choices are recorded before submitting.
           </div>
         )}
 
         {unansweredCount > 0 && (
           <div
             style={{
-              background: 'var(--warning-bg, #fffbeb)',
-              border: '1px solid var(--warning-border, #fde68a)',
-              color: 'var(--warning-text, #b45309)',
-              padding: '12px 16px',
+              background: 'var(--warning-bg)',
+              border: '1px solid var(--warning-border)',
+              color: 'var(--warning-text)',
+              padding: '12px 14px',
               borderRadius: '8px',
-              fontSize: '0.75rem',
-              fontWeight: 600,
+              fontSize: '0.8125rem',
+              fontWeight: 500,
             }}
           >
-            ⚠️ You have <strong>{unansweredCount}</strong> unanswered question
+            You have <strong>{unansweredCount}</strong> unanswered question
             {unansweredCount > 1 ? 's' : ''}. Unanswered questions will receive 0 marks.
           </div>
         )}

@@ -248,7 +248,7 @@ export const OverridePlanModal: React.FC<OverridePlanModalProps> = ({
             padding: '12px',
             borderRadius: '8px',
             border: isCustomPlan
-              ? '1.5px solid var(--brand-600, #4f46e5)'
+              ? '1.5px solid var(--accent)'
               : '1px solid var(--color-border)',
             background: 'var(--color-bg-subtle)',
             display: 'flex',
@@ -257,7 +257,7 @@ export const OverridePlanModal: React.FC<OverridePlanModalProps> = ({
             opacity: isCustomPlan ? 1 : 0.7,
           }}
         >
-          <div style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: isCustomPlan ? 'var(--brand-600, #4f46e5)' : 'var(--color-text-muted)' }}>
+          <div style={{ fontSize: '0.75rem', fontWeight: 600, color: isCustomPlan ? 'var(--accent)' : 'var(--color-text-muted)' }}>
             {isCustomPlan
               ? 'Custom / Enterprise Quotas & Bonus Credits'
               : 'Bonus AI Credits (Select Custom / Enterprise above to edit custom quotas)'}

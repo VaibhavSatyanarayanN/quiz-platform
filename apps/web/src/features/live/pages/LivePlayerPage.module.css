@@ -50,13 +50,13 @@
 }
 
 .scorePill {
-  padding: 5px 10px;
-  border-radius: 999px;
-  background: var(--brand-50, #eef2ff);
-  color: var(--brand-700, #4338ca);
-  border: 1px solid var(--brand-200, #c7d2fe);
+  padding: 4px 10px;
+  border-radius: 4px;
+  background: var(--brand-50);
+  color: var(--brand-700);
+  border: 1px solid var(--brand-200);
   font-size: 0.8125rem;
-  font-weight: 750;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
@@ -133,7 +133,7 @@
 }
 
 .optionBtn:hover:not(:disabled) {
-  border-color: var(--brand-500, #6366f1);
+  border-color: var(--accent);
   background: var(--color-surface-hover);
 }
 
@@ -142,18 +142,18 @@
 }
 
 .optionSelected {
-  border-color: var(--brand-600, #4f46e5);
-  background: var(--brand-50, rgba(79, 70, 229, 0.08));
+  border-color: var(--accent);
+  background: var(--brand-50);
 }
 
 .optionCorrect {
-  border-color: #10b981;
-  background: rgba(16, 185, 129, 0.12);
+  border-color: var(--positive);
+  background: var(--success-bg);
 }
 
 .optionWrong {
-  border-color: #ef4444;
-  background: rgba(239, 68, 68, 0.1);
+  border-color: var(--negative);
+  background: var(--danger-bg);
 }
 
 .optLetter {
@@ -180,15 +180,15 @@
 }
 
 .feedbackCorrect {
-  background: var(--success-bg, #ecfdf5);
-  border-color: var(--success-border, #a7f3d0);
-  color: var(--success-text, #065f46);
+  background: var(--success-bg);
+  border-color: var(--success-border);
+  color: var(--success-text);
 }
 
 .feedbackWrong {
-  background: var(--danger-bg, #fef2f2);
-  border-color: var(--danger-border, #fecaca);
-  color: var(--danger-text, #991b1b);
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+  color: var(--danger-text);
 }
 
 .submitMultiBtn {
@@ -229,20 +229,20 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 48px;
+  min-height: 44px;
   padding: 10px 18px;
-  border-radius: 10px;
-  border: 1px solid #15803d;
-  background: #16a34a;
+  border-radius: 6px;
+  border: 1px solid var(--positive);
+  background: var(--positive);
   color: #ffffff;
-  font-weight: 650;
+  font-weight: 500;
   font-size: 0.9375rem;
   text-decoration: none;
   width: 100%;
 }
 
 .whatsappBtn:hover {
-  background: #15803d;
+  opacity: 0.92;
 }
 
 .leaderboardCard {
@@ -270,6 +270,6 @@
 }
 
 .leaderboardRowSelf {
-  background: var(--brand-50, rgba(79, 70, 229, 0.08));
-  font-weight: 700;
+  background: var(--brand-50);
+  font-weight: 600;
 }

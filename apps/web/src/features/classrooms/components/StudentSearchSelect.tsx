@@ -41,7 +41,7 @@ export const StudentSearchSelect: React.FC<StudentSearchSelectProps> = ({
 
   if (isError) {
     return (
-      <div style={{ color: 'var(--color-danger, #ef4444)', fontSize: '0.875rem' }}>
+      <div style={{ color: 'var(--danger-text)', fontSize: '0.875rem' }}>
         Failed to load organization students.
       </div>
     );
@@ -90,14 +90,14 @@ export const StudentSearchSelect: React.FC<StudentSearchSelectProps> = ({
             alignItems: 'center',
             justifyContent: 'space-between',
             padding: '8px 12px',
-            backgroundColor: 'var(--color-brand-light, #eff6ff)',
-            border: '1px solid var(--color-brand-border, #bfdbfe)',
+            backgroundColor: 'var(--accent-soft)',
+            border: '1px solid var(--accent-border)',
             borderRadius: '6px',
             fontSize: '0.875rem',
           }}
         >
           <div>
-            <span style={{ fontWeight: 600, color: 'var(--color-brand-700, #1d4ed8)' }}>
+            <span style={{ fontWeight: 600, color: 'var(--accent)' }}>
               Selected: {selectedStudent.username}
             </span>{' '}
             <span style={{ color: 'var(--color-text-secondary)', fontSize: '0.75rem' }}>
@@ -129,9 +129,8 @@ export const StudentSearchSelect: React.FC<StudentSearchSelectProps> = ({
             maxHeight: '220px',
             overflowY: 'auto',
             borderRadius: '8px',
-            border: '1px solid var(--color-border, #e2e8f0)',
-            backgroundColor: 'var(--color-surface, #ffffff)',
-            boxShadow: 'var(--shadow-md, 0 4px 6px -1px rgba(0,0,0,0.1))',
+            border: '1px solid var(--color-border)',
+            backgroundColor: 'var(--color-surface)',
             marginTop: '4px',
           }}
         >
@@ -159,9 +158,9 @@ export const StudentSearchSelect: React.FC<StudentSearchSelectProps> = ({
                     justifyContent: 'space-between',
                     cursor: isEnrolled ? 'not-allowed' : 'pointer',
                     backgroundColor: isSelected
-                      ? 'var(--color-brand-light, #eff6ff)'
+                      ? 'var(--accent-soft)'
                       : 'transparent',
-                    borderBottom: '1px solid var(--color-border-subtle, #f1f5f9)',
+                    borderBottom: '1px solid var(--color-border-subtle)',
                     opacity: isEnrolled ? 0.6 : 1,
                     transition: 'background-color 0.15s ease',
                   }}
@@ -201,21 +200,26 @@ export const StudentSearchSelect: React.FC<StudentSearchSelectProps> = ({
                     ) : isSelected ? (
                       <span
                         style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px',
                           fontSize: '0.75rem',
                           fontWeight: 600,
                           padding: '2px 8px',
                           borderRadius: '12px',
-                          backgroundColor: 'var(--color-brand-100, #dbeafe)',
-                          color: 'var(--color-brand-700, #1d4ed8)',
+                          backgroundColor: 'var(--accent-soft)',
+                          color: 'var(--accent)',
                         }}
                       >
-                        ✓ Selected
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <polyline points="20 6 9 17 4 12" />
+                        </svg> Selected
                       </span>
                     ) : (
                       <span
                         style={{
                           fontSize: '0.75rem',
-                          color: 'var(--color-brand-600, #2563eb)',
+                          color: 'var(--accent)',
                           fontWeight: 500,
                         }}
                       >

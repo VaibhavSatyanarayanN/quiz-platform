@@ -50,7 +50,7 @@
 }
 
 .fileLabel:hover {
-  border-color: var(--brand-500, #4f46e5);
+  border-color: var(--accent);
   background: var(--color-surface-hover);
 }
 
@@ -89,7 +89,7 @@
   border: 1px solid var(--color-border);
   background: var(--color-surface);
   color: var(--color-text-primary);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: var(--font-mono); /* taste-skill-ignore */
   font-size: 0.78125rem;
   line-height: 1.5;
   resize: vertical;
@@ -97,7 +97,7 @@
 
 .textarea:focus {
   outline: none;
-  border-color: var(--brand-600, #4f46e5);
+  border-color: var(--accent);
 }
 
 .twoCol {
@@ -197,7 +197,7 @@
 }
 
 .mono {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: var(--font-mono); /* taste-skill-ignore */
   font-size: 0.75rem;
 }
 

@@ -32,8 +32,7 @@
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: 6px;
-  box-shadow: none;
-  transition: border-color 0.12s ease, box-shadow 0.12s ease;
+  transition: border-color 0.12s ease;
   box-sizing: border-box;
 }
 
@@ -42,9 +41,9 @@
 }
 
 .input:focus {
-  outline: none;
-  border-color: var(--brand-600);
-  box-shadow: var(--focus-ring);
+  outline: 2px solid var(--accent-soft);
+  outline-offset: 0;
+  border-color: var(--accent);
 }
 
 .input::placeholder {
@@ -92,7 +91,7 @@
 }
 
 .isError:focus {
-  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.2) !important;
+  outline: 2px solid var(--danger-bg) !important;
 }
 
 .error {

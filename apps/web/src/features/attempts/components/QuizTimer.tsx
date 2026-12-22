@@ -78,17 +78,17 @@ export function QuizTimer({
 
   const color =
     isExpired || isUrgent
-      ? 'var(--danger-accent, #dc2626)'
+      ? 'var(--negative)'
       : isWarning
-        ? 'var(--warning-text, #b45309)'
-        : 'var(--brand-600, #2563eb)';
+        ? 'var(--warning-text)'
+        : 'var(--accent)';
 
   const backgroundColor =
     isExpired || isUrgent
-      ? 'var(--danger-bg, #fef2f2)'
+      ? 'var(--danger-bg)'
       : isWarning
-        ? 'var(--warning-bg, #fffbeb)'
-        : 'var(--color-surface, #ffffff)';
+        ? 'var(--warning-bg)'
+        : 'var(--color-surface)';
 
   return (
     <div

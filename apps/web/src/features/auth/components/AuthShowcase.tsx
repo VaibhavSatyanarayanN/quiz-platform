@@ -31,7 +31,7 @@ export const AuthShowcase: React.FC<AuthShowcaseProps> = ({
           </div>
 
           {/* Authentic Quiz Interface Fragment */}
-          <div className={styles.artifactCard} aria-label="Assessment Preview">
+          <div className={styles.artifactCard} data-ui aria-label="Assessment Preview">
             <div className={styles.artifactHeader}>
               <div className={styles.artifactMeta}>
                 <span className={styles.artifactTitle}>Distributed Consensus & State Machines</span>

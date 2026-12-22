@@ -18,9 +18,9 @@ export const PwaInstallBanner: React.FC = () => {
         gap: '12px',
         flexWrap: 'wrap',
         padding: '12px 16px',
-        borderRadius: '10px',
-        background: 'var(--brand-50, rgba(79, 70, 229, 0.08))',
-        border: '1px solid var(--brand-200, #c7d2fe)',
+        borderRadius: '8px',
+        background: 'var(--brand-50)',
+        border: '1px solid var(--brand-200)',
       }}
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>

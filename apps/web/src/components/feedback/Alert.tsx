@@ -19,24 +19,24 @@ export const Alert: React.FC<AlertProps> = ({
 }) => {
   const stylesMap = {
     info: {
-      bg: 'var(--brand-50, #eef2ff)',
-      border: 'var(--brand-200, #c7d2fe)',
-      text: 'var(--brand-700, #3730a3)',
+      bg: 'var(--info-bg)',
+      border: 'var(--info-border)',
+      text: 'var(--info-text)',
     },
     success: {
-      bg: 'var(--success-bg, #ecfdf5)',
-      border: 'var(--success-border, #a7f3d0)',
-      text: 'var(--success-text, #047857)',
+      bg: 'var(--success-bg)',
+      border: 'var(--success-border)',
+      text: 'var(--success-text)',
     },
     warning: {
-      bg: 'var(--warning-bg, #fffbeb)',
-      border: 'var(--warning-border, #fde68a)',
-      text: 'var(--warning-text, #b45309)',
+      bg: 'var(--warning-bg)',
+      border: 'var(--warning-border)',
+      text: 'var(--warning-text)',
     },
     danger: {
-      bg: 'var(--danger-bg, #fef2f2)',
-      border: 'var(--danger-border, #fecaca)',
-      text: 'var(--danger-text, #b91c1c)',
+      bg: 'var(--danger-bg)',
+      border: 'var(--danger-border)',
+      text: 'var(--danger-text)',
     },
   };
 
@@ -47,7 +47,7 @@ export const Alert: React.FC<AlertProps> = ({
       role="alert"
       className={className}
       style={{
-        padding: '14px 16px',
+        padding: '12px 16px',
         borderRadius: '8px',
         backgroundColor: currentVariantStyle.bg,
         border: `1px solid ${currentVariantStyle.border}`,
@@ -57,7 +57,7 @@ export const Alert: React.FC<AlertProps> = ({
         justifyContent: 'space-between',
         gap: '12px',
         fontSize: '0.875rem',
-        lineHeight: '1.4',
+        lineHeight: '1.45',
         ...customStyle,
       }}
     >
@@ -78,9 +78,25 @@ export const Alert: React.FC<AlertProps> = ({
             cursor: 'pointer',
             padding: '2px',
             opacity: 0.8,
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
           }}
         >
-          ✕
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
         </button>
       )}
     </div>

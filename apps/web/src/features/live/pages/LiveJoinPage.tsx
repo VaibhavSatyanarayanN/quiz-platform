@@ -74,7 +74,7 @@ export const LiveJoinPage: React.FC = () => {
       <div className={styles.card}>
         <div className={styles.header}>
           <div className={styles.brandRow}>
-            <InquiziaLogo size={26} />
+            <InquiziaLogo size={24} showWordmark />
             <span className={styles.livePill}>
               <span className={styles.liveDot} aria-hidden="true" />
               Live Classroom
@@ -92,7 +92,7 @@ export const LiveJoinPage: React.FC = () => {
 
             <div>
               <label htmlFor="live-pin-input" className={styles.pinLabel}>
-                6-Digit Session PIN
+                6-digit session PIN
               </label>
               <input
                 id="live-pin-input"

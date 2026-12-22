@@ -1453,10 +1453,10 @@ export default function CreatorQuizDetailPage() {
                                 padding: '8px 12px',
                                 borderRadius: '8px',
                                 border: checked
-                                  ? '1.5px solid var(--brand-600, #4f46e5)'
+                                  ? '1.5px solid var(--accent)'
                                   : '1px solid var(--color-border)',
                                 background: checked
-                                  ? 'var(--brand-50, rgba(79, 70, 229, 0.08))'
+                                  ? 'var(--brand-50)'
                                   : 'var(--color-surface)',
                                 color: 'var(--color-text-primary)',
                                 fontSize: '0.84rem',
@@ -1900,7 +1900,7 @@ export default function CreatorQuizDetailPage() {
                                 className={`${styles.optionPillIndicator} ${opt.isCorrect ? styles.optionPillCorrect : ''
                                   }`}
                               >
-                                {opt.isCorrect ? '✓ Correct' : letter}
+                                {opt.isCorrect ? 'Correct' : letter}
                               </span>
                               <span className={styles.optionTextSpan}>
                                 <MathText text={opt.text} />

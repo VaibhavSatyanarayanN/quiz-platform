@@ -3,21 +3,23 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 6px;
+  width: 30px;
+  height: 30px;
+  padding: 0;
   background: transparent;
   color: var(--color-text-secondary);
   border: 1px solid transparent;
-  border-radius: var(--radius-md);
+  border-radius: 6px;
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
 }
 
 .toggleBtn:hover {
-  background: var(--color-surface-hover);
+  background: var(--color-surface-active);
   color: var(--color-text-primary);
 }
 
 .icon {
-  width: 1.125rem;
-  height: 1.125rem;
+  width: 1rem;
+  height: 1rem;
 }

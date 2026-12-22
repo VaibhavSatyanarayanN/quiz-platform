@@ -52,9 +52,9 @@ export interface StudentCredentialCsvRow {
 
 export const SAMPLE_STUDENTS_CSV = [
   'name,email,phone,parent_phone,roll_number,classroom',
-  'Aarav Sharma,aarav.sharma@example.com,9876543210,9811122233,R-101,Class 10A',
+  'Aarav Sharma,aarav.sharma@nalandaacademy.in,9876543210,9811122233,R-101,Class 10A',
   'Priya Verma,,9876543211,9811122244,R-102,Class 10A',
-  'Rohan Gupta,rohan.g@example.com,9876543212,9811122255,R-103,Class 10A',
+  'Rohan Gupta,rohan.g@nalandaacademy.in,9876543212,9811122255,R-103,Class 10A',
 ].join('\n');
 
 export function normalizeIndianPhone(rawPhone?: string | null): string {

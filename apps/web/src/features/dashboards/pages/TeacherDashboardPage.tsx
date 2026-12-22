@@ -32,7 +32,7 @@ export const TeacherDashboardPage: React.FC = () => {
       {/* Welcome & Action Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
         <div>
-          <h1 style={{ fontSize: '1.5rem', fontWeight: 650, margin: 0, color: 'var(--color-text-primary)', letterSpacing: '-0.02em' }}>
+          <h1 style={{ fontSize: '1.375rem', fontWeight: 600, margin: 0, color: 'var(--color-text-primary)', letterSpacing: '-0.02em' }}>
             Teacher Dashboard
           </h1>
           <p style={{ color: 'var(--color-text-secondary)', fontSize: '0.8125rem', margin: '4px 0 0 0' }}>
@@ -57,47 +57,53 @@ export const TeacherDashboardPage: React.FC = () => {
 
       {banner && <Alert variant="success">{banner}</Alert>}
 
-      {/* KPI Cards Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px' }}>
-        <Card variant="outlined">
-          <CardBody style={{ padding: '16px 20px' }}>
-            <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', fontWeight: 500 }}>My Classrooms</div>
-            <div style={{ fontSize: '1.75rem', fontWeight: 650, margin: '4px 0', fontVariantNumeric: 'tabular-nums' }}>{metrics.myClassrooms}</div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>Active batches</div>
-          </CardBody>
-        </Card>
-
-        <Card variant="outlined">
-          <CardBody style={{ padding: '16px 20px' }}>
-            <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', fontWeight: 500 }}>Enrolled Students</div>
-            <div style={{ fontSize: '1.75rem', fontWeight: 650, margin: '4px 0', fontVariantNumeric: 'tabular-nums' }}>{metrics.myStudents}</div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>Total unique students</div>
-          </CardBody>
-        </Card>
-
-        <Card variant="outlined">
-          <CardBody style={{ padding: '16px 20px' }}>
-            <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', fontWeight: 500 }}>My Quizzes</div>
-            <div style={{ fontSize: '1.75rem', fontWeight: 650, margin: '4px 0', fontVariantNumeric: 'tabular-nums' }}>{metrics.myQuizzes}</div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>{metrics.assignedQuizzes} Assigned</div>
-          </CardBody>
-        </Card>
-
-        <Card variant="outlined">
-          <CardBody style={{ padding: '16px 20px' }}>
-            <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', fontWeight: 500 }}>Completed Attempts</div>
-            <div style={{ fontSize: '1.75rem', fontWeight: 650, margin: '4px 0', fontVariantNumeric: 'tabular-nums' }}>{metrics.completedAttempts}</div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>Submitted attempts</div>
-          </CardBody>
-        </Card>
-
-        <Card variant="outlined">
-          <CardBody style={{ padding: '16px 20px' }}>
-            <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', fontWeight: 500 }}>Average Score</div>
-            <div style={{ fontSize: '1.75rem', fontWeight: 650, margin: '4px 0', fontVariantNumeric: 'tabular-nums' }}>{metrics.avgScorePercentage}%</div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>Class accuracy avg</div>
-          </CardBody>
-        </Card>
+      {/* KPI Strip — Unified Hairline-Divided Container (tasteskill v2 §5) */}
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+          gap: '1px',
+          background: 'var(--color-border)',
+          border: '1px solid var(--color-border)',
+          borderRadius: '8px',
+          overflow: 'hidden',
+        }}
+      >
+        {[
+          { label: 'My Classrooms', value: metrics.myClassrooms, sub: 'Active batches' },
+          { label: 'Enrolled Students', value: metrics.myStudents, sub: 'Total unique students' },
+          { label: 'My Quizzes', value: metrics.myQuizzes, sub: `${metrics.assignedQuizzes} assigned` },
+          { label: 'Completed Attempts', value: metrics.completedAttempts, sub: 'Submitted attempts' },
+          { label: 'Average Score', value: `${metrics.avgScorePercentage}%`, sub: 'Class accuracy avg', accent: true },
+        ].map((kpi) => (
+          <div
+            key={kpi.label}
+            style={{
+              background: 'var(--color-surface)',
+              padding: '18px 20px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '6px',
+            }}
+          >
+            <div style={{ fontSize: '0.8125rem', color: 'var(--color-text-muted)', fontWeight: 500 }}>
+              {kpi.label}
+            </div>
+            <div
+              style={{
+                fontSize: '1.75rem',
+                fontWeight: 400,
+                lineHeight: 1.1,
+                fontVariantNumeric: 'tabular-nums',
+                letterSpacing: '-0.02em',
+                color: kpi.accent ? 'var(--accent)' : 'var(--color-text-primary)',
+              }}
+            >
+              {kpi.value}
+            </div>
+            <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>{kpi.sub}</div>
+          </div>
+        ))}
       </div>
 
       {/* Recent Assignments Table */}

@@ -1,71 +1,70 @@
-/* Badge.module.css — Clean SaaS Badges (Slate & Indigo Palette) */
+/* Badge.module.css — Pale Semantic Status Pills (tasteskill v2 §7.6) */
 .badge {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
   white-space: nowrap;
-  font-weight: var(--font-weight-medium);
-  border-radius: 4px;
-  line-height: 1;
+  flex: none;
+  font-weight: 500;
+  border-radius: var(--radius-chip);
+  line-height: 1.2;
   border: 1px solid transparent;
+  font-variant-numeric: tabular-nums;
 }
 
-/* Sizes */
+/* Sizes (12px floor) */
 .sm {
-  padding: 2px 8px;
-  font-size: var(--font-size-xs);
+  padding: 2px 7px;
+  font-size: 0.75rem;
 }
+
 .md {
-  padding: 4px 10px;
-  font-size: var(--font-size-xs);
+  padding: 3px 9px;
+  font-size: 0.75rem;
 }
+
 .lg {
-  padding: 6px 12px;
-  font-size: var(--font-size-sm);
+  padding: 5px 11px;
+  font-size: 0.8125rem;
 }
 
 /* Variants */
-.brand {
+.brand,
+.coral {
   background: var(--brand-50);
   color: var(--brand-700);
   border-color: var(--brand-200);
 }
-:global([data-theme="dark"]) .brand {
+
+:global([data-theme="dark"]) .brand,
+:global([data-theme="dark"]) .coral {
   color: var(--brand-300);
 }
 
-.coral {
-  background: var(--brand-50);
-  color: var(--brand-600);
-  border-color: var(--brand-200);
-}
-:global([data-theme="dark"]) .coral {
-  color: var(--brand-400);
+.peach {
+  background: rgba(47, 112, 187, 0.1);
+  color: #1e4e85;
+  border-color: rgba(47, 112, 187, 0.24);
 }
 
-.peach {
-  background: rgba(14, 165, 233, 0.08);
-  color: #0369a1;
-  border-color: rgba(14, 165, 233, 0.2);
-}
 :global([data-theme="dark"]) .peach {
-  background: rgba(14, 165, 233, 0.15);
-  color: #38bdf8;
-  border-color: rgba(14, 165, 233, 0.3);
+  background: rgba(91, 151, 221, 0.16);
+  color: #8cc0f4;
+  border-color: rgba(91, 151, 221, 0.3);
 }
 
 .pink {
-  background: rgba(168, 85, 247, 0.08);
-  color: #7e22ce;
-  border-color: rgba(168, 85, 247, 0.2);
-}
-:global([data-theme="dark"]) .pink {
-  background: rgba(168, 85, 247, 0.15);
-  color: #c084fc;
-  border-color: rgba(168, 85, 247, 0.3);
+  background: var(--brand-50);
+  color: var(--brand-700);
+  border-color: var(--brand-200);
 }
 
-.mustard {
+:global([data-theme="dark"]) .pink {
+  color: var(--brand-300);
+}
+
+.mustard,
+.warning {
   background: var(--warning-bg);
   color: var(--warning-text);
   border-color: var(--warning-border);
@@ -77,12 +76,6 @@
   border-color: var(--success-border);
 }
 
-.warning {
-  background: var(--warning-bg);
-  color: var(--warning-text);
-  border-color: var(--warning-border);
-}
-
 .danger {
   background: var(--danger-bg);
   color: var(--danger-text);
@@ -90,7 +83,7 @@
 }
 
 .neutral {
-  background: var(--color-surface-subtle);
-  color: var(--color-text-secondary);
+  background: var(--pill-neutral-bg);
+  color: var(--pill-neutral-ink);
   border-color: var(--color-border);
 }

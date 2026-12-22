@@ -88,7 +88,7 @@ function EditUserForm({ user, onClose, onSuccess }: EditUserFormProps) {
         type="email"
         value={email}
         onChange={(e) => setEmail(e.target.value)}
-        placeholder="user@example.com"
+        placeholder="rahul@nalandaacademy.in"
         required
         disabled={updateUserMutation.isPending}
       />

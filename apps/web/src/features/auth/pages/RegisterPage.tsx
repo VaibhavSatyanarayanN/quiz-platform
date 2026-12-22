@@ -3,6 +3,7 @@ import { useRegister } from '../hooks/use-auth';
 import { RegisterForm } from '../components/RegisterForm';
 import { AuthShowcase } from '../components/AuthShowcase';
 import { ThemeToggle } from '@/components/ui/ThemeToggle/ThemeToggle';
+import { InquiziaLogo } from '@/components/brand/InquiziaLogo';
 import { extractErrorMessage } from '@/lib/api/errors';
 import type { RegisterRequest } from '../types/auth.types';
 import styles from '../styles/Auth.module.css';
@@ -37,6 +38,11 @@ export default function RegisterPage() {
       {/* Right: Auth Form Panel */}
       <div className={styles.formColumn}>
         <div className={styles.topBarActions}>
+          <ThemeToggle />
+        </div>
+
+        <div className={styles.mobileBrandBar}>
+          <InquiziaLogo size={24} showWordmark />
           <ThemeToggle />
         </div>
 

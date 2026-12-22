@@ -85,11 +85,11 @@ export const HostLiveModal: React.FC<HostLiveModalProps> = ({
               borderRadius: '10px',
               border:
                 mode === 'teacher_paced'
-                  ? '2px solid var(--brand-600, #4f46e5)'
+                  ? '2px solid var(--accent)'
                   : '1px solid var(--color-border)',
               background:
                 mode === 'teacher_paced'
-                  ? 'var(--brand-50, rgba(79,70,229,0.06))'
+                  ? 'var(--accent-soft)'
                   : 'var(--color-surface)',
               cursor: 'pointer',
             }}
@@ -111,11 +111,11 @@ export const HostLiveModal: React.FC<HostLiveModalProps> = ({
               borderRadius: '10px',
               border:
                 mode === 'classic_live'
-                  ? '2px solid var(--brand-600, #4f46e5)'
+                  ? '2px solid var(--accent)'
                   : '1px solid var(--color-border)',
               background:
                 mode === 'classic_live'
-                  ? 'var(--brand-50, rgba(79,70,229,0.06))'
+                  ? 'var(--accent-soft)'
                   : 'var(--color-surface)',
               cursor: 'pointer',
             }}

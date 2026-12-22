@@ -35,8 +35,8 @@
 
 .deckTitle {
   margin: 0;
-  font-size: 1.5rem;
-  font-weight: 800;
+  font-size: 1.375rem;
+  font-weight: 600;
   color: var(--color-text-primary);
 }
 
@@ -95,7 +95,7 @@
 
 .progressFill {
   height: 100%;
-  background: var(--brand-600, #4f46e5);
+  background: var(--accent);
   transition: width 220ms ease;
 }
 
@@ -115,12 +115,12 @@
 }
 
 .studyCard:hover {
-  border-color: var(--brand-500, #6366f1);
+  border-color: var(--accent);
 }
 
 .studyCardBack {
   background: var(--color-bg-subtle);
-  border-color: var(--brand-600, #4f46e5);
+  border-color: var(--accent);
 }
 
 .cardTopMeta {
@@ -197,14 +197,14 @@
 
 .reviewAgainBtn {
   background: var(--color-surface);
-  color: var(--warning-text, #92400e);
-  border-color: var(--warning-border, #f59e0b);
+  color: var(--warning-text);
+  border-color: var(--warning-border);
 }
 
 .masteredBtn {
-  background: #16a34a;
+  background: var(--positive);
   color: #ffffff;
-  border-color: #15803d;
+  border-color: var(--positive);
 }
 
 .navControls {

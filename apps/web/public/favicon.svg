@@ -1,13 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
   <!-- Rounded carrier surface -->
-  <rect width="64" height="64" rx="16" fill="#0f172a" />
-  <rect x="0.5" y="0.5" width="63" height="63" rx="15.5" stroke="#1e293b" stroke-width="1" />
+  <rect width="64" height="64" rx="16" fill="#111112" />
+  <rect x="0.5" y="0.5" width="63" height="63" rx="15.5" stroke="#26262a" stroke-width="1" />
 
   <!-- Primary Cardinal Ray Facets -->
-  <path d="M32 6L37.6 26.4L58 32L37.6 37.6L32 58L26.4 37.6L6 32L26.4 26.4L32 6Z" fill="#6366F1" />
+  <path d="M32 6L37.6 26.4L58 32L37.6 37.6L32 58L26.4 37.6L6 32L26.4 26.4L32 6Z" fill="#2b869d" />
 
   <!-- Secondary Diagonal Ray Facets -->
-  <path d="M32 27.6L45.4 18.6L36.4 32L45.4 45.4L32 36.4L18.6 45.4L27.6 32L18.6 18.6L32 27.6Z" fill="#A5B4FC" />
+  <path d="M32 27.6L45.4 18.6L36.4 32L45.4 45.4L32 36.4L18.6 45.4L27.6 32L18.6 18.6L32 27.6Z" fill="#7dd0e4" />
 
   <!-- Focal Aperture Nucleus -->
   <circle cx="32" cy="32" r="4.4" fill="#FFFFFF" />

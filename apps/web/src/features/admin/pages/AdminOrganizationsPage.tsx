@@ -11,15 +11,14 @@ import { Button } from '@/components/ui/Button/Button';
 import { formatDate } from '@/lib/utils/formatters';
 import styles from './AdminOrganizationsPage.module.css';
 
-// Stable palette tints for avatars (taste-skill v2 identity specification)
+// Stable palette tints for avatars (tasteskill v2 identity specification — 60+ deg apart)
 const AVATAR_PALETTES = [
-  { bg: 'rgba(79, 70, 229, 0.08)', color: '#4338ca', border: 'rgba(79, 70, 229, 0.2)' },
-  { bg: 'rgba(13, 148, 136, 0.08)', color: '#0f766e', border: 'rgba(13, 148, 136, 0.2)' },
-  { bg: 'rgba(217, 119, 6, 0.08)', color: '#b45309', border: 'rgba(217, 119, 6, 0.2)' },
-  { bg: 'rgba(225, 29, 72, 0.08)', color: '#be123c', border: 'rgba(225, 29, 72, 0.2)' },
-  { bg: 'rgba(2, 132, 199, 0.08)', color: '#0369a1', border: 'rgba(2, 132, 199, 0.2)' },
-  { bg: 'rgba(101, 163, 13, 0.08)', color: '#4d7c0f', border: 'rgba(101, 163, 13, 0.2)' },
-  { bg: 'rgba(147, 51, 234, 0.08)', color: '#7e22ce', border: 'rgba(147, 51, 234, 0.2)' },
+  { bg: 'rgba(27, 108, 128, 0.09)', color: '#145363', border: 'rgba(27, 108, 128, 0.22)' },
+  { bg: 'rgba(47, 112, 187, 0.09)', color: '#1d4c85', border: 'rgba(47, 112, 187, 0.22)' },
+  { bg: 'rgba(30, 123, 79, 0.09)', color: '#16603d', border: 'rgba(30, 123, 79, 0.22)' },
+  { bg: 'rgba(168, 111, 12, 0.09)', color: '#85560a', border: 'rgba(168, 111, 12, 0.22)' },
+  { bg: 'rgba(196, 36, 42, 0.09)', color: '#8f1b20', border: 'rgba(196, 36, 42, 0.22)' },
+  { bg: 'rgba(71, 85, 105, 0.09)', color: '#334155', border: 'rgba(71, 85, 105, 0.22)' },
 ];
 
 function getAvatarStyle(name: string) {

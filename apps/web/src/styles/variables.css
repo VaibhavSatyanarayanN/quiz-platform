@@ -1,101 +1,162 @@
 /* ==========================================================================
-   Design Tokens & Variable Engine — Modern Slate & Electric Indigo Theme
-   taste-skill v2 House Style · Full Light & Dark Mode Engine
+   Design Tokens & Variable Engine — Framed Sheet (tasteskill v2 · seed 1466423605)
+   Tinted L-Frame + Pure White Inset Sheet · Deep Ocean Teal Data Hue · True Neutral Dark
    ========================================================================== */
 
 :root {
   /* ------------------------------------------------------------------------
-     1. Brand Palette Tokens (Electric Indigo Scale)
+     1. Core Framed-Sheet Tokens (tasteskill v2 Direction Sheet)
      ------------------------------------------------------------------------ */
-  --brand-50: rgba(79, 70, 229, 0.08);
-  --brand-100: rgba(79, 70, 229, 0.15);
-  --brand-200: #c7d2fe;
-  --brand-300: #a5b4fc;
-  --brand-400: #818cf8;
-  --brand-500: #6366f1;
-  --brand-600: #4f46e5;
-  --brand-700: #4338ca;
-  --brand-800: #3730a3;
-  --brand-900: #312e81;
-  --brand-text: #ffffff;
+  --ground: #f4f7f9;
+  --surface: #ffffff;
+  --raised: #f4f6f8;
+  --active: #e8eef1;
+  --border: #e6eaed;
+  --rule: #eef1f3;
+  --control: #cdced1;
+  --text: #131416;
+  --muted: #5d5f60;
+  --faint: #6b6e70;
+  --primary: #131416;
+  --primary-hover: #26282b;
+  --primary-text: #ffffff;
+  --accent: #1b6c80;
+  --positive: #1e7b4f;
+  --negative: #c4242a;
+  --warning: #92400e;
 
-  /* Legacy aliases for backward compatibility */
-  --color-peach: #e0e7ff;
-  --color-pink: #ede9fe;
-  --color-coral: #6366f1;
-  --color-mustard: #fef3c7;
+  /* Data Visualization Palette (3 controlled hues max) */
+  --chart-1: #1b6c80;
+  --chart-2: #2f70bb;
+  --chart-3: #a86f0c;
+  --grid: #e5e8eb;
+  --chart-span: 0.08;
+
+  /* Pill Semantic Pairs (4.5:1+ contrast) */
+  --pill-positive-bg: #dcfae5;
+  --pill-positive-ink: #04250e;
+  --pill-negative-bg: #ffedea;
+  --pill-negative-ink: #831c1e;
+  --pill-warning-bg: #fffbeb;
+  --pill-warning-ink: #92400e;
+  --pill-neutral-bg: #ebedee;
+  --pill-neutral-ink: #353736;
+
+  /* Shell & Layout Geometry */
+  --radius-card: 8px;
+  --radius-control: 6px;
+  --radius-chip: 4px;
+  --radius-sheet: 16px;
+  --sheet-inset: 8px;
+  --sidebar-width: 228px;
+  --topbar-height: 48px;
+  --row-height: 48px;
+  --control-height: 32px;
+  --gap: 24px;
+  --pad: 24px;
 
   /* ------------------------------------------------------------------------
-     2. Neutral Surfaces & Backgrounds (Crisp Slate Light Mode)
+     2. Brand Accent Scale (Deep Ocean Teal — Data, Active Marks & Focus Only)
      ------------------------------------------------------------------------ */
-  --color-background: #f8fafc;
-  --color-bg: #f8fafc;
-  --color-bg-base: #f8fafc;
-  --color-bg-subtle: #f1f5f9;
+  --brand-50: rgba(27, 108, 128, 0.08);
+  --brand-100: rgba(27, 108, 128, 0.14);
+  --brand-200: #b8dce5;
+  --brand-300: #7cb9c9;
+  --brand-400: #3d95ab;
+  --brand-500: #237d94;
+  --brand-600: #1b6c80;
+  --brand-700: #145363;
+  --brand-800: #0f3f4c;
+  --brand-900: #0a2d37;
+  --brand-text: #ffffff;
+  --accent-soft: var(--brand-50);
+  --accent-border: var(--brand-200);
+  --btn-primary-bg: var(--primary);
+  --btn-primary-hover: var(--primary-hover);
+  --btn-primary-text: var(--primary-text);
 
-  --color-surface: #ffffff;
-  --color-surface-subtle: #f1f5f9;
-  --color-surface-hover: #f8fafc;
-  --color-surface-active: #e2e8f0;
-  --color-surface-raised: #ffffff;
+  /* Legacy aliases mapped to dealt palette */
+  --color-peach: #e6f2f5;
+  --color-pink: #edf4f7;
+  --color-coral: #1b6c80;
+  --color-mustard: #fffbeb;
 
-  /* Text Colors */
-  --color-text-primary: #0f172a;
-  --color-text-secondary: #475569;
-  --color-text-muted: #64748b;
+  /* ------------------------------------------------------------------------
+     3. Neutral Surfaces & Semantic Aliases
+     ------------------------------------------------------------------------ */
+  --color-background: var(--ground);
+  --color-bg: var(--ground);
+  --color-bg-base: var(--ground);
+  --color-bg-subtle: var(--raised);
+
+  --color-surface: var(--surface);
+  --color-surface-subtle: var(--raised);
+  --color-surface-hover: #f7f9fa;
+  --color-surface-active: var(--active);
+  --color-surface-raised: var(--surface);
+
+  /* Text Colors (3 tiers, all >= 4.5:1 on white & frame) */
+  --color-text-primary: var(--text);
+  --color-text-secondary: var(--muted);
+  --color-text-muted: var(--faint);
+  --color-text-tertiary: var(--faint);
   --color-text-inverse: #ffffff;
 
-  /* Borders */
-  --color-border: #e2e8f0;
-  --color-border-strong: #cbd5e1;
-  --color-border-hover: #94a3b8;
-  --color-border-focus: var(--brand-600);
-  --color-border-subtle: #edf2f7;
+  /* Borders (3 quiet steps: rule < border < control) */
+  --color-border: var(--border);
+  --color-border-strong: var(--control);
+  --color-border-hover: #adb1b6;
+  --color-border-focus: var(--accent);
+  --color-border-subtle: var(--rule);
 
   /* Semantic Feedback */
-  --color-success: #10b981;
-  --color-warning: #f59e0b;
-  --color-danger: #ef4444;
-  --color-info: #3b82f6;
+  --color-success: var(--positive);
+  --color-warning: var(--warning);
+  --color-danger: var(--negative);
+  --color-info: var(--accent);
 
-  --success-bg: rgba(16, 185, 129, 0.08);
-  --success-border: rgba(16, 185, 129, 0.2);
-  --success-text: #059669;
-  --success-accent: #10b981;
+  --success-bg: var(--pill-positive-bg);
+  --success-border: #a7e8be;
+  --success-text: var(--pill-positive-ink);
+  --success-accent: var(--positive);
 
-  --warning-bg: rgba(245, 158, 11, 0.08);
-  --warning-border: rgba(245, 158, 11, 0.25);
-  --warning-text: #b45309;
-  --warning-accent: #f59e0b;
+  --warning-bg: var(--pill-warning-bg);
+  --warning-border: #fde68a;
+  --warning-text: var(--pill-warning-ink);
+  --warning-accent: var(--chart-3);
 
-  --danger-bg: rgba(239, 68, 68, 0.08);
-  --danger-border: rgba(239, 68, 68, 0.2);
-  --danger-text: #dc2626;
-  --danger-accent: #ef4444;
+  --danger-bg: var(--pill-negative-bg);
+  --danger-border: #f8c4be;
+  --danger-text: var(--pill-negative-ink);
+  --danger-accent: var(--negative);
 
-  --info-bg: rgba(59, 130, 246, 0.08);
-  --info-border: rgba(59, 130, 246, 0.2);
-  --info-text: #2563eb;
-  --info-accent: #3b82f6;
+  --info-bg: var(--brand-50);
+  --info-border: var(--brand-200);
+  --info-text: var(--brand-700);
+  --info-accent: var(--accent);
+
+  /* Legacy alias variables used in inline fallbacks */
+  --color-success-bg: var(--success-bg);
+  --color-success-border: var(--success-border);
 
   /* ------------------------------------------------------------------------
-     3. Spatial 4px / 8px Grid System
+     4. Spatial 4px / 8px Grid System
      ------------------------------------------------------------------------ */
   --space-0: 0px;
-  --space-1: 4px;   /* 0.25rem */
-  --space-2: 8px;   /* 0.5rem */
-  --space-3: 12px;  /* 0.75rem */
-  --space-4: 16px;  /* 1rem */
-  --space-5: 20px;  /* 1.25rem */
-  --space-6: 24px;  /* 1.5rem */
-  --space-8: 32px;  /* 2rem */
-  --space-10: 40px; /* 2.5rem */
-  --space-12: 48px; /* 3rem */
-  --space-16: 64px; /* 4rem */
-  --space-20: 80px; /* 5rem */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-20: 80px;
 
   /* ------------------------------------------------------------------------
-     4. Radii Scale
+     5. Radii Scale (Tight 6/8px for controls & cards, 16px for workspace sheet)
      ------------------------------------------------------------------------ */
   --radius-none: 0px;
   --radius-xs: 4px;
@@ -108,59 +169,64 @@
   --radius-full: 9999px;
 
   /* ------------------------------------------------------------------------
-     5. Typography Tokens
+     6. Typography Tokens — IBM Plex Sans + IBM Plex Mono (Code/IDs only)
      ------------------------------------------------------------------------ */
-  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-sans: 'IBM Plex Sans', 'Noto Sans Devanagari', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; /* taste-skill-ignore */
+
+  --fs-title: 22px;
+  --fs-section: 16px;
+  --fs-kpi: 28px;
+  --fs-body: 14px;
+  --fs-small: 12px;
 
   --font-size-xs: 0.75rem;    /* 12px */
   --font-size-sm: 0.875rem;   /* 14px */
   --font-size-base: 1rem;     /* 16px */
   --font-size-lg: 1.125rem;   /* 18px */
   --font-size-xl: 1.25rem;    /* 20px */
-  --font-size-2xl: 1.5rem;    /* 24px */
-  --font-size-3xl: 1.875rem;  /* 30px */
-  --font-size-4xl: 2.25rem;   /* 36px */
-  --font-size-5xl: 2.75rem;   /* 44px */
+  --font-size-2xl: 1.375rem;  /* 22px */
+  --font-size-3xl: 1.75rem;   /* 28px */
+  --font-size-4xl: 2rem;      /* 32px */
+  --font-size-5xl: 2.25rem;   /* 36px */
 
   --font-weight-normal: 400;
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
   --font-weight-bold: 700;
-  --font-weight-extrabold: 800;
+  --font-weight-extrabold: 700;
 
   --line-height-tight: 1.25;
   --line-height-normal: 1.5;
   --line-height-relaxed: 1.6;
 
   /* ------------------------------------------------------------------------
-     6. Shadows & Elevations (Clean Modern SaaS)
+     7. Elevation (Zero shadows on resting elements; floating overlays only)
      ------------------------------------------------------------------------ */
-  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
-  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
-  --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
-  --shadow-lg: 0 10px 24px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.04);
-  --shadow-modal: 0 20px 40px rgba(15, 23, 42, 0.12);
+  --shadow-xs: none;
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: 0 8px 24px rgba(19, 20, 22, 0.08);
+  --shadow-modal: 0 16px 40px rgba(19, 20, 22, 0.14);
 
-  /* Fallback aliases for legacy neu references */
-  --shadow-neu-sm: var(--shadow-sm);
-  --shadow-neu-md: var(--shadow-md);
-  --shadow-neu-lg: var(--shadow-lg);
-  --shadow-neu-inset: inset 0 1px 2px rgba(15, 23, 42, 0.06);
-  --shadow-neu-inset-sm: inset 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-neu-sm: none;
+  --shadow-neu-md: none;
+  --shadow-neu-lg: none;
+  --shadow-neu-inset: none;
+  --shadow-neu-inset-sm: none;
 
-  /* Gradients */
-  --gradient-brand: linear-gradient(135deg, var(--brand-600) 0%, var(--brand-700) 100%);
-  --gradient-hero: linear-gradient(180deg, var(--color-surface) 0%, var(--color-background) 100%);
+  /* Flat surfaces (no gradients) */
+  --gradient-brand: var(--primary);
+  --gradient-hero: var(--surface);
   --gradient-card-border: none;
 
   /* Focus Ring */
-  --focus-ring: 0 0 0 3px rgba(79, 70, 229, 0.2);
-  --glass-bg: rgba(255, 255, 255, 0.85);
-  --glass-border: var(--color-border);
+  --focus-ring: 0 0 0 2px rgba(27, 108, 128, 0.28);
+  --glass-bg: var(--surface);
+  --glass-border: var(--border);
 
   /* ------------------------------------------------------------------------
-     7. Motion & Animations
+     8. Motion & Feedback
      ------------------------------------------------------------------------ */
   --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
   --ease-out: cubic-bezier(0, 0, 0.2, 1);
@@ -168,66 +234,125 @@
 
   --duration-fast: 120ms;
   --duration-normal: 180ms;
-  --duration-slow: 250ms;
+  --duration-slow: 240ms;
 
   --transition-fast: 120ms ease;
   --transition-normal: 180ms ease;
-  --transition-spring: 250ms ease;
+  --transition-spring: 240ms ease;
 }
 
 /* ==========================================================================
    Dark Mode Token Engine ([data-theme="dark"])
-   Obsidian Midnight & Electric Neon Indigo Aesthetic
+   True Neutral Obsidian Darks (Zero Navy / Zero Slate — tasteskill v2 §9.3)
    ========================================================================== */
 [data-theme="dark"] {
-  --color-background: #090d16;
-  --color-bg: #090d16;
-  --color-bg-base: #090d16;
-  --color-bg-subtle: #0f172a;
+  --ground: #0a0a0b;
+  --surface: #111113;
+  --raised: #18181b;
+  --active: #232327;
+  --border: #242429;
+  --rule: #1c1c20;
+  --control: #3e3e46;
+  --text: #f5f6f7;
+  --muted: #b4b4b9;
+  --faint: #94949b;
+  --primary: #f5f6f7;
+  --primary-hover: #e2e4e7;
+  --primary-text: #111113;
+  --accent: #389cb5;
+  --positive: #3fc07a;
+  --negative: #e5566f;
+  --warning: #eab349;
 
-  --color-surface: #131c31;
-  --color-surface-subtle: #0f172a;
-  --color-surface-hover: #1e293b;
-  --color-surface-active: #334155;
-  --color-surface-raised: #18223c;
+  --chart-1: #389cb5;
+  --chart-2: #5b97dd;
+  --chart-3: #d99b26;
+  --grid: #26262b;
+  --chart-span: 0.14;
 
-  --color-text-primary: #f8fafc;
-  --color-text-secondary: #94a3b8;
-  --color-text-muted: #64748b;
-  --color-text-inverse: #0f172a;
+  --pill-positive-bg: #172a1d;
+  --pill-positive-ink: #3fc07a;
+  --pill-negative-bg: #2c1a20;
+  --pill-negative-ink: #e5566f;
+  --pill-warning-bg: #2a2112;
+  --pill-warning-ink: #f0b44c;
+  --pill-neutral-bg: #232327;
+  --pill-neutral-ink: #d4d4d8;
 
-  --color-border: #1e293b;
-  --color-border-strong: #334155;
-  --color-border-hover: #475569;
-  --color-border-focus: #6366f1;
-  --color-border-subtle: #172239;
+  --color-background: var(--ground);
+  --color-bg: var(--ground);
+  --color-bg-base: var(--ground);
+  --color-bg-subtle: var(--raised);
 
-  --brand-50: rgba(99, 102, 241, 0.14);
-  --brand-100: rgba(99, 102, 241, 0.22);
-  --brand-200: rgba(99, 102, 241, 0.3);
-  --brand-300: #818cf8;
-  --brand-400: #a5b4fc;
-  --brand-500: #818cf8;
-  --brand-600: #6366f1;
-  --brand-700: #4f46e5;
+  --color-surface: var(--surface);
+  --color-surface-subtle: var(--raised);
+  --color-surface-hover: #1d1d21;
+  --color-surface-active: var(--active);
+  --color-surface-raised: var(--raised);
 
-  --color-peach: rgba(99, 102, 241, 0.18);
-  --color-coral: #818cf8;
+  --color-text-primary: var(--text);
+  --color-text-secondary: var(--muted);
+  --color-text-muted: var(--faint);
+  --color-text-tertiary: var(--faint);
+  --color-text-inverse: #111113;
 
-  --glass-bg: rgba(15, 23, 42, 0.85);
-  --focus-ring: 0 0 0 3px rgba(99, 102, 241, 0.35);
+  --color-border: var(--border);
+  --color-border-strong: var(--control);
+  --color-border-hover: #52525b;
+  --color-border-focus: var(--accent);
+  --color-border-subtle: var(--rule);
 
-  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.4), 0 1px 2px rgba(0, 0, 0, 0.3);
-  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.3);
-  --shadow-lg: 0 10px 24px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.3);
-  --shadow-modal: 0 20px 40px rgba(0, 0, 0, 0.7);
+  --brand-50: rgba(56, 156, 181, 0.14);
+  --brand-100: rgba(56, 156, 181, 0.22);
+  --brand-200: rgba(56, 156, 181, 0.34);
+  --brand-300: #7dd0e4;
+  --brand-400: #54b4cc;
+  --brand-500: #389cb5;
+  --brand-600: #2b869d;
+  --brand-700: #54b4cc;
+  --accent-soft: var(--brand-50);
+  --accent-border: var(--brand-200);
+  --btn-primary-bg: var(--primary);
+  --btn-primary-hover: var(--primary-hover);
+  --btn-primary-text: var(--primary-text);
+
+  --success-bg: var(--pill-positive-bg);
+  --success-border: #21422c;
+  --success-text: var(--pill-positive-ink);
+  --success-accent: var(--positive);
+
+  --warning-bg: var(--pill-warning-bg);
+  --warning-border: #4a371a;
+  --warning-text: var(--pill-warning-ink);
+  --warning-accent: var(--warning);
+
+  --danger-bg: var(--pill-negative-bg);
+  --danger-border: #4d2630;
+  --danger-text: var(--pill-negative-ink);
+  --danger-accent: var(--negative);
+
+  --info-bg: var(--brand-50);
+  --info-border: var(--brand-200);
+  --info-text: var(--brand-300);
+  --info-accent: var(--accent);
+
+  --color-peach: rgba(56, 156, 181, 0.16);
+  --color-coral: var(--accent);
+
+  --glass-bg: var(--surface);
+  --focus-ring: 0 0 0 2px rgba(56, 156, 181, 0.36);
+
+  --shadow-xs: none;
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: 0 10px 28px rgba(0, 0, 0, 0.45);
+  --shadow-modal: 0 20px 44px rgba(0, 0, 0, 0.65);
 }
 
 @keyframes modalPopIn {
   from {
     opacity: 0;
-    transform: scale(0.96) translateY(8px);
+    transform: scale(0.98) translateY(6px);
   }
   to {
     opacity: 1;
@@ -235,9 +360,9 @@
   }
 }
 
-@keyframes shimmerPulse {
-  0% { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
+@keyframes flatPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
 }
 
 @keyframes spin {

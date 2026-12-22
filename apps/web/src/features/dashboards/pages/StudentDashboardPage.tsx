@@ -27,7 +27,7 @@ export const StudentDashboardPage: React.FC = () => {
     <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
       {/* Welcome Banner */}
       <div>
-        <h1 style={{ fontSize: '1.5rem', fontWeight: 650, margin: 0, color: 'var(--color-text-primary)', letterSpacing: '-0.02em' }}>
+        <h1 style={{ fontSize: '1.375rem', fontWeight: 600, margin: 0, color: 'var(--color-text-primary)', letterSpacing: '-0.02em' }}>
           Student Dashboard
         </h1>
         <p style={{ color: 'var(--color-text-secondary)', fontSize: '0.8125rem', margin: '4px 0 0 0' }}>
@@ -37,47 +37,69 @@ export const StudentDashboardPage: React.FC = () => {
 
       <PwaInstallBanner />
 
-      {/* KPI Summary Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
-        <Card variant="outlined">
-          <CardBody style={{ padding: '16px 20px' }}>
-            <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', fontWeight: 500 }}>Assigned Quizzes</div>
-            <div style={{ fontSize: '1.75rem', fontWeight: 650, margin: '4px 0', fontVariantNumeric: 'tabular-nums' }}>{metrics.assignedQuizzes}</div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>
-              {metrics.completedQuizzes} completed · {metrics.pendingQuizzes} pending
+      {/* KPI Strip — Unified Hairline-Divided Container (tasteskill v2 §5) */}
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
+          gap: '1px',
+          background: 'var(--color-border)',
+          border: '1px solid var(--color-border)',
+          borderRadius: '8px',
+          overflow: 'hidden',
+        }}
+      >
+        {[
+          {
+            label: 'Assigned Quizzes',
+            value: metrics.assignedQuizzes,
+            sub: `${metrics.completedQuizzes} completed · ${metrics.pendingQuizzes} pending`,
+          },
+          {
+            label: 'Average Score',
+            value: `${metrics.avgPercentage}%`,
+            sub: `${metrics.avgScore} pts avg`,
+            accent: true,
+          },
+          {
+            label: 'Accuracy Rate',
+            value: `${metrics.accuracy}%`,
+            sub: `${metrics.correctAnswers} of ${metrics.totalQuestionsAnswered} answered`,
+          },
+          {
+            label: 'Questions Answered',
+            value: metrics.totalQuestionsAnswered,
+            sub: `${metrics.wrongAnswers} wrong · ${metrics.unansweredQuestions} unanswered`,
+          },
+        ].map((kpi) => (
+          <div
+            key={kpi.label}
+            style={{
+              background: 'var(--color-surface)',
+              padding: '18px 20px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '6px',
+            }}
+          >
+            <div style={{ fontSize: '0.8125rem', color: 'var(--color-text-muted)', fontWeight: 500 }}>
+              {kpi.label}
             </div>
-          </CardBody>
-        </Card>
-
-        <Card variant="outlined">
-          <CardBody style={{ padding: '16px 20px' }}>
-            <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', fontWeight: 500 }}>Average Score</div>
-            <div style={{ fontSize: '1.75rem', fontWeight: 650, margin: '4px 0', fontVariantNumeric: 'tabular-nums' }}>{metrics.avgPercentage}%</div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>
-              {metrics.avgScore} pts avg
+            <div
+              style={{
+                fontSize: '1.75rem',
+                fontWeight: 400,
+                lineHeight: 1.1,
+                fontVariantNumeric: 'tabular-nums',
+                letterSpacing: '-0.02em',
+                color: kpi.accent ? 'var(--accent)' : 'var(--color-text-primary)',
+              }}
+            >
+              {kpi.value}
             </div>
-          </CardBody>
-        </Card>
-
-        <Card variant="outlined">
-          <CardBody style={{ padding: '16px 20px' }}>
-            <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', fontWeight: 500 }}>Accuracy Rate</div>
-            <div style={{ fontSize: '1.75rem', fontWeight: 650, margin: '4px 0', fontVariantNumeric: 'tabular-nums' }}>{metrics.accuracy}%</div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>
-              {metrics.correctAnswers} of {metrics.totalQuestionsAnswered} answered
-            </div>
-          </CardBody>
-        </Card>
-
-        <Card variant="outlined">
-          <CardBody style={{ padding: '16px 20px' }}>
-            <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', fontWeight: 500 }}>Questions Answered</div>
-            <div style={{ fontSize: '1.75rem', fontWeight: 650, margin: '4px 0', fontVariantNumeric: 'tabular-nums' }}>{metrics.totalQuestionsAnswered}</div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>
-              {metrics.wrongAnswers} wrong · {metrics.unansweredQuestions} unanswered
-            </div>
-          </CardBody>
-        </Card>
+            <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>{kpi.sub}</div>
+          </div>
+        ))}
       </div>
 
       {/* Assigned Assessments Table */}
@@ -120,10 +142,10 @@ export const StudentDashboardPage: React.FC = () => {
                               size="sm"
                             >
                               {q.status === 'completed'
-                                ? '● Completed'
+                                ? 'Completed'
                                 : q.status === 'pending'
-                                ? '● Pending'
-                                : '● Missed'}
+                                ? 'Pending'
+                                : 'Missed'}
                             </Badge>
                           </Td>
                           <Td style={{ fontSize: '0.875rem', fontWeight: 600 }}>

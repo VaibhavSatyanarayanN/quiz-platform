@@ -1,9 +1,8 @@
 /* QuestionCard.module.css — Architectural Assessment Interface (taste-skill v2) */
 .card {
-  background: var(--color-surface, #ffffff);
-  border: 1px solid var(--color-border, #e2e8f0);
-  box-shadow: none;
-  border-radius: 8px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
   padding: 24px 28px;
   display: flex;
   flex-direction: column;

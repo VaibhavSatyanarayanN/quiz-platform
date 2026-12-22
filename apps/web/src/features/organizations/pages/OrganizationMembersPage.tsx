@@ -157,7 +157,7 @@ export const OrganizationMembersPage: React.FC = () => {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <h1 style={{ fontSize: '1.5rem', fontWeight: 650, margin: 0, color: 'var(--color-text-primary)', letterSpacing: '-0.02em' }}>
+            <h1 style={{ fontSize: '1.375rem', fontWeight: 600, margin: 0, color: 'var(--color-text-primary)', letterSpacing: '-0.02em' }}>
               Members & Roles
             </h1>
             <Badge variant="neutral" size="sm">
@@ -204,20 +204,19 @@ export const OrganizationMembersPage: React.FC = () => {
             </div>
 
             {/* Filter Tabs */}
-            <div style={{ display: 'flex', gap: '4px', backgroundColor: 'var(--color-bg-subtle, #f1f5f9)', padding: '4px', borderRadius: '8px' }}>
+            <div style={{ display: 'flex', gap: '4px', backgroundColor: 'var(--color-bg-subtle)', border: '1px solid var(--color-border)', padding: '3px', borderRadius: 'var(--radius-sm)' }}>
               <button
                 type="button"
                 onClick={() => setActiveTab('all')}
                 style={{
-                  padding: '6px 12px',
-                  borderRadius: '6px',
-                  border: 'none',
+                  padding: '5px 12px',
+                  borderRadius: 'var(--radius-xs)',
+                  border: activeTab === 'all' ? '1px solid var(--color-border)' : '1px solid transparent',
                   fontSize: '0.8125rem',
-                  fontWeight: 600,
+                  fontWeight: activeTab === 'all' ? 600 : 500,
                   cursor: 'pointer',
-                  backgroundColor: activeTab === 'all' ? 'var(--color-surface, #ffffff)' : 'transparent',
+                  backgroundColor: activeTab === 'all' ? 'var(--color-surface)' : 'transparent',
                   color: activeTab === 'all' ? 'var(--color-text-primary)' : 'var(--color-text-secondary)',
-                  boxShadow: activeTab === 'all' ? '0 1px 2px rgba(0,0,0,0.05)' : 'none',
                 }}
               >
                 All ({combinedMembers.length})
@@ -227,15 +226,14 @@ export const OrganizationMembersPage: React.FC = () => {
                 type="button"
                 onClick={() => setActiveTab('teachers')}
                 style={{
-                  padding: '6px 12px',
-                  borderRadius: '6px',
-                  border: 'none',
+                  padding: '5px 12px',
+                  borderRadius: 'var(--radius-xs)',
+                  border: activeTab === 'teachers' ? '1px solid var(--color-border)' : '1px solid transparent',
                   fontSize: '0.8125rem',
-                  fontWeight: 600,
+                  fontWeight: activeTab === 'teachers' ? 600 : 500,
                   cursor: 'pointer',
-                  backgroundColor: activeTab === 'teachers' ? 'var(--color-surface, #ffffff)' : 'transparent',
+                  backgroundColor: activeTab === 'teachers' ? 'var(--color-surface)' : 'transparent',
                   color: activeTab === 'teachers' ? 'var(--color-text-primary)' : 'var(--color-text-secondary)',
-                  boxShadow: activeTab === 'teachers' ? '0 1px 2px rgba(0,0,0,0.05)' : 'none',
                 }}
               >
                 Teachers / Admins ({combinedMembers.filter((m) => m.role !== 'student').length})
@@ -245,15 +243,14 @@ export const OrganizationMembersPage: React.FC = () => {
                 type="button"
                 onClick={() => setActiveTab('students')}
                 style={{
-                  padding: '6px 12px',
-                  borderRadius: '6px',
-                  border: 'none',
+                  padding: '5px 12px',
+                  borderRadius: 'var(--radius-xs)',
+                  border: activeTab === 'students' ? '1px solid var(--color-border)' : '1px solid transparent',
                   fontSize: '0.8125rem',
-                  fontWeight: 600,
+                  fontWeight: activeTab === 'students' ? 600 : 500,
                   cursor: 'pointer',
-                  backgroundColor: activeTab === 'students' ? 'var(--color-surface, #ffffff)' : 'transparent',
+                  backgroundColor: activeTab === 'students' ? 'var(--color-surface)' : 'transparent',
                   color: activeTab === 'students' ? 'var(--color-text-primary)' : 'var(--color-text-secondary)',
-                  boxShadow: activeTab === 'students' ? '0 1px 2px rgba(0,0,0,0.05)' : 'none',
                 }}
               >
                 Students ({students.length})

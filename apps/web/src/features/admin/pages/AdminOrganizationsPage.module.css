@@ -7,16 +7,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
-  max-width: 1240px;
-  margin: 0 auto;
-  padding: var(--space-6) var(--space-4);
   width: 100%;
-}
-
-@media (min-width: 768px) {
-  .pageContainer {
-    padding: var(--space-8) var(--space-6);
-  }
 }
 
 /* --------------------------------------------------------------------------
@@ -78,18 +69,12 @@
 }
 
 .pageTitle {
-  font-size: 1.5rem;
-  font-weight: 700;
+  font-size: 1.375rem;
+  font-weight: 600;
   color: var(--color-text-primary);
-  letter-spacing: -0.025em;
+  letter-spacing: -0.02em;
   line-height: 1.25;
   margin: 2px 0 0 0;
-}
-
-@media (min-width: 768px) {
-  .pageTitle {
-    font-size: 1.75rem;
-  }
 }
 
 .pageSubtitle {
@@ -113,7 +98,11 @@
 .kpiStrip {
   display: grid;
   grid-template-columns: 1fr;
-  gap: var(--space-3);
+  gap: 1px;
+  background: var(--color-border);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  overflow: hidden;
 }
 
 @media (min-width: 640px) {
@@ -130,29 +119,25 @@
 
 .kpiCard {
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  padding: 16px 20px;
+  padding: 18px 20px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  box-shadow: none;
+  gap: 6px;
 }
 
 .kpiLabel {
-  font-size: 0.6875rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--color-text-secondary);
 }
 
 .kpiValue {
-  font-size: 1.5rem;
-  font-weight: 700;
+  font-size: 1.75rem;
+  font-weight: 400;
+  letter-spacing: -0.025em;
   color: var(--color-text-primary);
   font-variant-numeric: tabular-nums;
-  line-height: 1.2;
+  line-height: 1.15;
 }
 
 .kpiValueSuccess {
@@ -171,11 +156,10 @@
 .tableCard {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-card);
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  box-shadow: none;
 }
 
 /* --------------------------------------------------------------------------
@@ -252,7 +236,7 @@
   font-weight: 550;
   color: var(--color-text-muted);
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: color var(--transition-fast), background-color var(--transition-fast);
 }
 
 .filterTab:hover {
@@ -282,10 +266,8 @@
 
 .dataTable th {
   padding: 10px 16px;
-  font-size: 0.6875rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-size: 0.75rem;
+  font-weight: 500;
   color: var(--color-text-muted);
   background: var(--color-bg-subtle);
   border-bottom: 1px solid var(--color-border);
@@ -353,7 +335,6 @@
 }
 
 .orgSlug {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 0.75rem;
   color: var(--color-text-muted);
 }

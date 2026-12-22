@@ -85,13 +85,13 @@ export async function openRazorpaySubscriptionCheckout(params: {
     key: params.keyId,
     subscription_id: params.subscriptionId,
     name: 'Inquizia AI',
-    description: `${params.planName} Plan — ${params.organizationName}`,
+    description: `${params.planName} Plan (${params.organizationName})`,
     prefill: {
       name: params.username,
       email: params.email,
     },
     theme: {
-      color: '#4f46e5',
+      color: '#1b6c80',
     },
     handler: params.onSuccess,
     modal: {
@@ -124,13 +124,13 @@ export async function openRazorpayOrderCheckout(params: {
     amount: params.amountInrPaise,
     currency: 'INR',
     name: 'Inquizia AI',
-    description: `AI Credit Top-Up (${params.packName}) — ${params.organizationName}`,
+    description: `AI Credit Top-Up (${params.packName}) for ${params.organizationName}`,
     prefill: {
       name: params.username,
       email: params.email,
     },
     theme: {
-      color: '#4f46e5',
+      color: '#1b6c80',
     },
     handler: params.onSuccess,
     modal: {

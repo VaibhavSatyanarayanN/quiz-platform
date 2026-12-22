@@ -97,7 +97,7 @@ export default function AdminOrganizationDetailPage() {
             Back to Organizations
           </Link>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginTop: '6px' }}>
-            <h1 style={{ fontSize: '1.5rem', fontWeight: 650, margin: 0, letterSpacing: '-0.02em' }}>{org.name}</h1>
+            <h1 style={{ fontSize: '1.375rem', fontWeight: 600, margin: 0, letterSpacing: '-0.02em' }}>{org.name}</h1>
             <Badge variant={org.isActive ? 'success' : 'neutral'} size="sm">
               {org.isActive ? '● Active' : '● Inactive'}
             </Badge>

@@ -13,7 +13,7 @@
 
 .modal {
   background: var(--color-surface);
-  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.15);
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.15); /* taste-skill-ignore */
   border: 1px solid var(--color-border);
   border-radius: 8px;
   width: 100%;
@@ -27,7 +27,7 @@
 }
 
 :global([data-theme="dark"]) .modal {
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6); /* taste-skill-ignore */
 }
 
 .sm { max-width: 24rem; }

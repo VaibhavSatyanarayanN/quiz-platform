@@ -26,7 +26,9 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
           isMobileMenuOpen={isMobileMenuOpen}
         />
         <main className={styles.mainContent}>
-          <ErrorBoundary>{children}</ErrorBoundary>
+          <div className={styles.sheetInner}>
+            <ErrorBoundary>{children}</ErrorBoundary>
+          </div>
         </main>
       </div>
     </div>

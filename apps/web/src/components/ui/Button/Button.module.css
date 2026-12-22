@@ -1,15 +1,15 @@
-/* Button.module.css — Architectural, Tactile Anti-Slop Buttons (taste-skill v2) */
+/* Button.module.css — Framed Sheet Tactile Flat Controls (tasteskill v2) */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
   font-family: var(--font-sans);
-  font-weight: 550;
+  font-weight: 500;
   line-height: 1;
-  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease, transform 0.05s ease;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease, transform 0.06s ease;
   cursor: pointer;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   border: 1px solid transparent;
   outline: none;
   user-select: none;
@@ -17,76 +17,56 @@
   box-sizing: border-box;
   font-variant-numeric: tabular-nums;
   text-decoration: none;
+}
 
-  span {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-  }
+.btn span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .btn:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .btn:disabled {
-  background: var(--color-surface-active) !important;
+  background: var(--color-surface-subtle) !important;
   color: var(--color-text-muted) !important;
   border-color: var(--color-border) !important;
-  box-shadow: none !important;
-  opacity: 0.6;
+  opacity: 0.72;
   cursor: not-allowed;
   pointer-events: none;
 }
 
-/* Primary Variant — Solid Ink / Slate (Light) & Crisp Inverted White (Dark) */
+/* Primary Variant — Near-Black Ink (Light) & Crisp Inverted White (Dark) */
 .primary {
-  background: #0f172a;
-  color: #ffffff;
-  border: 1px solid rgba(0, 0, 0, 0.12);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+  background: var(--primary);
+  color: var(--primary-text);
+  border-color: var(--primary);
 }
 
 .primary:hover {
-  background: #1e293b;
-  border-color: rgba(0, 0, 0, 0.2);
+  background: var(--primary-hover);
+  border-color: var(--primary-hover);
 }
 
 .primary:active {
-  background: #090d16;
   transform: scale(0.99);
 }
 
-:global([data-theme="dark"]) .primary {
-  background: #f8fafc;
-  color: #0f172a;
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
-}
-
-:global([data-theme="dark"]) .primary:hover {
-  background: #e2e8f0;
-}
-
-:global([data-theme="dark"]) .primary:active {
-  background: #cbd5e1;
-  transform: scale(0.99);
-}
-
-/* Secondary / Outline Variant — Quiet Tone Step & Crisp 1px Hairline */
+/* Secondary / Outline Variant — Clean Flat Surface + 1px Control Rule */
 .secondary,
 .outline {
   background: var(--color-surface);
   color: var(--color-text-primary);
-  border: 1px solid var(--color-border);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  border-color: var(--color-border-strong);
 }
 
 .secondary:hover,
 .outline:hover {
-  background: var(--color-surface-hover);
-  border-color: var(--color-border-strong);
+  background: var(--color-surface-subtle);
+  border-color: var(--color-border-hover);
   color: var(--color-text-primary);
 }
 
@@ -96,16 +76,15 @@
   transform: scale(0.99);
 }
 
-/* Ghost Variant — Minimal Zero-Chrome Affordance */
+/* Ghost Variant — Quiet Zero-Chrome Affordance */
 .ghost {
   background: transparent;
   color: var(--color-text-secondary);
   border-color: transparent;
-  box-shadow: none;
 }
 
 .ghost:hover {
-  background: var(--color-surface-hover);
+  background: var(--color-surface-subtle);
   color: var(--color-text-primary);
 }
 
@@ -116,42 +95,51 @@
 
 /* Danger Variant — Controlled Signal Red */
 .danger {
-  background: #dc2626;
+  background: var(--negative);
   color: #ffffff;
-  border: 1px solid #b91c1c;
-  box-shadow: 0 1px 2px rgba(220, 38, 38, 0.15);
+  border-color: var(--negative);
 }
 
 .danger:hover {
-  background: #b91c1c;
-  border-color: #991b1b;
+  background: #a51d22;
+  border-color: #a51d22;
 }
 
 .danger:active {
-  background: #991b1b;
   transform: scale(0.99);
 }
 
-/* Compact, Architectural Control Heights */
+:global([data-theme="dark"]) .danger {
+  background: #c93b4f;
+  border-color: #c93b4f;
+  color: #ffffff;
+}
+
+:global([data-theme="dark"]) .danger:hover {
+  background: #b53043;
+  border-color: #b53043;
+}
+
+/* Consistent Control Heights (32 / 36 / 42px) */
 .sm {
-  height: 30px;
-  padding: 0 10px;
+  height: 32px;
+  padding: 0 12px;
   font-size: 0.8125rem;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
 }
 
 .md {
   height: 36px;
   padding: 0 14px;
   font-size: 0.875rem;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
 }
 
 .lg {
   height: 42px;
   padding: 0 18px;
   font-size: 0.9375rem;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
 }
 
 .spinner {
@@ -160,5 +148,5 @@
   border: 2px solid currentColor;
   border-right-color: transparent;
   border-radius: 50%;
-  animation: spin 0.6s linear infinite;
+  animation: spin 0.65s linear infinite;
 }
