@@ -1,0 +1,1885 @@
+/* ==========================================================================
+   Inquizia AI Public Marketing Page: Colour chapters (tasteskill v2)
+   Seed 817824894 · Libre Franklin + Source Serif 4 · Deep Ocean Teal & Study Hall Fields
+   ========================================================================== */
+
+.landingRoot {
+  --lp-display: 'Libre Franklin', sans-serif;
+  --lp-body: 'Source Serif 4', 'Noto Sans Devanagari', Georgia, serif;
+  --lp-ui: 'Libre Franklin', 'Noto Sans Devanagari', sans-serif;
+
+  /* 5 strict type steps (body >= 16px, nothing under 13px) */
+  --step-small: 0.875rem;
+  --step-body: 1.0625rem;
+  --step-lead: 1.5rem;
+  --step-head: clamp(2rem, 1.35rem + 2.3vw, 3.25rem);
+  --step-display: clamp(2.45rem, 1.5rem + 5.2vw, 5.75rem);
+
+  /* Palette sampled from the hero study hall photograph + Inquizia Deep Ocean Teal */
+  --lp-paper: #f4f6f7;
+  --lp-glacier: #d2e4e9;
+  --lp-glacier-deep: #bdd4db;
+  --lp-parchment: #e6dfd1;
+  --lp-board: #183f4b;
+  --lp-obsidian: #111619;
+  --lp-ink: #111619;
+  --lp-muted: #425057;
+  --lp-accent: #1b6c80;
+  --lp-accent-hover: #145363;
+  --lp-accent-ink: #ffffff;
+
+  /* Motion tokens */
+  --lp-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --lp-ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --lp-ease-soft: cubic-bezier(0.33, 1, 0.68, 1);
+
+  /* Consistent outer frame margin */
+  --lp-margin: clamp(20px, 3vw, 40px);
+
+  font-family: var(--lp-body);
+  font-size: var(--step-body);
+  line-height: 1.55;
+  color: var(--lp-ink);
+  background-color: var(--lp-paper);
+  overflow-x: clip;
+}
+
+.landingRoot :global(math) {
+  font-family: var(--lp-body);
+}
+
+.container {
+  width: 100%;
+  max-width: 1360px;
+  margin-inline: auto;
+  padding-inline: var(--lp-margin);
+}
+
+/* ==========================================================================
+   Signature Move: Colour-by-Chapter Scroll Bar
+   ========================================================================== */
+.chapterBar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 60;
+  transform: translateY(-100%);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 320ms var(--lp-ease-out),
+    opacity 260ms ease,
+    background-color 300ms ease,
+    color 300ms ease;
+}
+
+.chapterBarVisible {
+  transform: translateY(0);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.chapterBarInner {
+  max-width: 1360px;
+  margin-inline: auto;
+  padding: 12px var(--lp-margin);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.chapterBrand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.chapterBrandName {
+  font-family: var(--lp-display);
+  font-size: var(--step-body);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  white-space: nowrap;
+}
+
+.chapterLinks {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  flex-shrink: 0;
+}
+
+.chapterLink {
+  font-family: var(--lp-display);
+  font-size: var(--step-small);
+  font-weight: 600;
+  color: inherit;
+  white-space: nowrap;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 0.25em;
+  text-decoration-thickness: 0.08em;
+  transition: text-decoration-color 180ms ease;
+}
+
+.chapterNavCta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  padding: 0 20px;
+  background-color: var(--lp-accent);
+  color: var(--lp-accent-ink);
+  font-family: var(--lp-display);
+  font-size: var(--step-small);
+  font-weight: 700;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: background-color 180ms ease, transform 140ms var(--lp-ease-out);
+}
+
+.chapterNavCta:active {
+  transform: scale(0.97);
+}
+
+/* ==========================================================================
+   HERO: Swatch column beside the view
+   ========================================================================== */
+.heroFrame {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 10px;
+  padding: 10px;
+  min-height: 100svh;
+  background-color: var(--lp-paper);
+  view-timeline-name: --lp-hero;
+}
+
+.heroPanel {
+  grid-column: 1 / 11;
+  position: relative;
+  border-radius: 12px;
+  overflow: clip;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 28px 36px 36px 36px;
+  background-color: #1c3138;
+  color: #ffffff;
+  min-height: calc(100svh - 20px);
+}
+
+.heroImage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 55%;
+  z-index: 0;
+}
+
+.heroScrim {
+  position: absolute;
+  inset: 0;
+  background-color: rgba(14, 24, 28, 0.4);
+  z-index: 1;
+  pointer-events: none;
+}
+
+.heroTopRow {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.heroWordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.heroWordmarkText {
+  font-family: var(--lp-display);
+  font-size: var(--step-lead);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: #ffffff;
+}
+
+.heroTopLinks {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.heroTopLink {
+  font-family: var(--lp-display);
+  font-size: var(--step-body);
+  font-weight: 600;
+  color: #ffffff;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 0.25em;
+  text-decoration-thickness: 0.08em;
+  transition: text-decoration-color 180ms ease;
+}
+
+.heroHeadlineWrap {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  margin-block: 4svh auto;
+  padding-top: 2svh;
+}
+
+.heroHeadline {
+  margin: 0 auto;
+  font-family: var(--lp-display);
+  font-size: var(--step-display);
+  font-weight: 700;
+  line-height: 0.96;
+  letter-spacing: -0.035em;
+  color: #ffffff;
+  max-width: 16ch;
+  text-wrap: balance;
+}
+
+.lineMask {
+  display: block;
+  overflow: clip;
+  padding-bottom: 0.1em;
+  margin-bottom: -0.1em;
+}
+
+.lineReveal {
+  display: block;
+}
+
+.heroBottomRow {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(0, 3fr);
+  align-items: end;
+  gap: 24px;
+}
+
+.heroSupport {
+  margin: 0;
+  font-family: var(--lp-body);
+  font-size: var(--step-body);
+  line-height: 1.5;
+  color: #f4f6f7;
+  max-width: 38ch;
+  text-wrap: pretty;
+}
+
+.heroActionWrap {
+  display: flex;
+  justify-content: center;
+}
+
+.heroPrimaryBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 184px;
+  height: 54px;
+  padding: 0 32px;
+  background-color: var(--lp-accent);
+  color: var(--lp-accent-ink);
+  font-family: var(--lp-display);
+  font-size: var(--step-body);
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color 180ms ease, transform 140ms var(--lp-ease-out);
+}
+
+.heroPrimaryBtn:active {
+  transform: scale(0.97);
+}
+
+/* Columns 11-12: Full-height 5-swatch chapter navigation */
+.swatchColumn {
+  grid-column: 11 / 13;
+  display: grid;
+  grid-template-rows: repeat(5, minmax(0, 1fr));
+  border-radius: 12px;
+  overflow: clip;
+  min-height: calc(100svh - 20px);
+}
+
+.swatchBlock {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: 20px;
+  text-decoration: none;
+  font-family: var(--lp-display);
+  font-size: var(--step-body);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  transition: transform 200ms var(--lp-ease-out), opacity 180ms ease;
+}
+
+.swatchLabel {
+  display: inline-block;
+  transition: transform 200ms var(--lp-ease-out);
+}
+
+/* ==========================================================================
+   CHAPTER 1: How it works: Tiles that grow
+   ========================================================================== */
+.chapterWorkflow {
+  background-color: var(--lp-paper);
+  color: var(--lp-ink);
+  padding-block: 112px 128px;
+}
+
+.mobileLeadNote {
+  display: none;
+}
+
+.workflowHeaderArea {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 24px;
+  margin-bottom: 48px;
+  align-items: end;
+}
+
+.sectionHeading {
+  grid-column: 1 / 7;
+  margin: 0;
+  font-family: var(--lp-display);
+  font-size: var(--step-head);
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  color: inherit;
+  text-wrap: balance;
+}
+
+.workflowIntro {
+  grid-column: 8 / 13;
+  margin: 0;
+  font-size: var(--step-body);
+  color: var(--lp-muted);
+  max-width: 44ch;
+  text-wrap: pretty;
+}
+
+.growingTilesGrid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 14px;
+  align-items: end;
+}
+
+.growingTileCol {
+  display: flex;
+  flex-direction: column;
+}
+
+.tileSpanSmall {
+  grid-column: 1 / 4;
+}
+
+.tileSpanMedium {
+  grid-column: 4 / 8;
+}
+
+.tileSpanLarge {
+  grid-column: 8 / 13;
+}
+
+.growingTileFrame {
+  width: 100%;
+  border-radius: 12px;
+  overflow: clip;
+  margin-bottom: 20px;
+}
+
+.tileHeightSmall {
+  height: 32svh;
+  min-height: 240px;
+}
+
+.tileHeightMedium {
+  height: 45svh;
+  min-height: 340px;
+}
+
+.tileHeightLarge {
+  height: 58svh;
+  min-height: 440px;
+}
+
+.tileImage {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 600ms var(--lp-ease-soft);
+}
+
+.tileTitle {
+  margin: 0 0 8px 0;
+  font-family: var(--lp-display);
+  font-size: var(--step-lead);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--lp-ink);
+}
+
+.tileSummary {
+  margin: 0;
+  font-size: var(--step-body);
+  color: var(--lp-muted);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+/* ==========================================================================
+   CHAPTER 2: Showcase: Output index, live sheet (THE ONE LIVE THING)
+   ========================================================================== */
+.chapterShowcase {
+  background-color: var(--lp-glacier);
+  color: #0f2329;
+  padding-block: 112px 0;
+  overflow: clip;
+}
+
+.showcaseGrid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 24px;
+  align-items: start;
+}
+
+.showcaseIndexCol {
+  grid-column: 1 / 6;
+  padding-bottom: 96px;
+}
+
+.showcaseIndexCol .sectionHeading {
+  grid-column: auto;
+  margin-bottom: 18px;
+}
+
+.showcaseLead {
+  margin: 0 0 40px 0;
+  font-size: var(--step-body);
+  color: #21404a;
+  max-width: 40ch;
+  text-wrap: pretty;
+}
+
+.outputButtons {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.outputBtn {
+  background: transparent;
+  border: none;
+  padding: 6px 0;
+  text-align: left;
+  font-family: var(--lp-display);
+  font-size: var(--step-head);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  color: rgba(15, 35, 41, 0.42);
+  cursor: pointer;
+  transition: color 180ms ease, transform 180ms var(--lp-ease-out);
+}
+
+.outputBtnActive {
+  color: #0f2329;
+  transform: translateX(8px);
+}
+
+.showcaseStage {
+  grid-column: 7 / 13;
+  background-color: var(--lp-glacier-deep);
+  min-height: 76svh;
+  padding: 56px 36px 0 48px;
+  border-radius: 12px 12px 0 0;
+  overflow: clip;
+  display: flex;
+  align-items: flex-start;
+}
+
+/* ==========================================================================
+   Cropped Real Product Fragment ([data-ui] keeps authentic app borders/UI)
+   ========================================================================== */
+[data-ui] .uiInner,
+.uiSheet[data-ui] {
+  font-family: var(--lp-ui);
+}
+
+.uiSheet[data-ui] {
+  width: 100%;
+  max-width: 560px;
+  background-color: #ffffff;
+  color: #131416;
+  border: 1px solid #d5dfe3;
+  border-bottom: none;
+  border-radius: 12px 12px 0 0;
+  padding: 28px 28px 40px 28px;
+  animation: sheetFade 220ms var(--lp-ease-out);
+}
+
+.uiSheetNarrow[data-ui] {
+  max-width: 460px;
+}
+
+@keyframes sheetFade {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+[data-ui] .uiInner {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+[data-ui] .uiTopRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #e6eaed;
+}
+
+[data-ui] .uiTitle {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #131416;
+  line-height: 1.3;
+}
+
+[data-ui] .uiMeta {
+  font-size: 0.875rem;
+  color: #5d5f60;
+  margin-top: 3px;
+}
+
+[data-ui] .uiMarksBadge {
+  padding: 4px 10px;
+  border-radius: 6px;
+  background-color: #e6f2f5;
+  color: #145363;
+  border: 1px solid #b8dce5;
+  font-size: 0.875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+[data-ui] .uiPinCode {
+  padding: 6px 12px;
+  border-radius: 6px;
+  background-color: #f4f7f9;
+  color: #1b6c80;
+  border: 1px solid #b8dce5;
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+}
+
+[data-ui] .uiPromptBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+[data-ui] .uiMetaRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.875rem;
+  color: #5d5f60;
+}
+
+[data-ui] .uiPromptText {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 500;
+  line-height: 1.5;
+  color: #131416;
+}
+
+[data-ui] .uiOptionsList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+[data-ui] .uiOptionBtn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 8px;
+  border: 1px solid #e6eaed;
+  background-color: #ffffff;
+  color: #131416;
+  font-family: var(--lp-ui);
+  font-size: 0.9375rem;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+[data-ui] .uiOptionBtn:hover {
+  background-color: #f4f7f9;
+  border-color: #b8dce5;
+}
+
+[data-ui] .uiOptionCorrect {
+  background-color: #eaf8ee;
+  border-color: #1e7b4f;
+  color: #09351f;
+}
+
+[data-ui] .uiOptionWrong {
+  background-color: #fff0ee;
+  border-color: #c4242a;
+  color: #7c181c;
+}
+
+[data-ui] .uiOptionLetter {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  background-color: #f4f6f8;
+  border: 1px solid #dde2e6;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.875rem;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+[data-ui] .uiOptionFormula {
+  flex: 1;
+}
+
+[data-ui] .uiOptionScore {
+  font-size: 0.875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+[data-ui] .uiFeedbackBox {
+  padding: 12px 14px;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+[data-ui] .uiFeedbackGood {
+  background-color: #eaf8ee;
+  border: 1px solid #a7e8be;
+  color: #09351f;
+}
+
+[data-ui] .uiFeedbackBad {
+  background-color: #fff0ee;
+  border: 1px solid #f8c4be;
+  color: #7c181c;
+}
+
+[data-ui] .uiInlineAction {
+  background-color: #f4f7f9;
+  border: 1px solid #cdced1;
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-family: var(--lp-ui);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #131416;
+  cursor: pointer;
+}
+
+[data-ui] .uiBarsList {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+[data-ui] .uiBarRow {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+[data-ui] .uiBarHeader {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.9375rem;
+  color: #131416;
+}
+
+[data-ui] .uiBarNumbers {
+  font-variant-numeric: tabular-nums;
+  color: #5d5f60;
+  white-space: nowrap;
+}
+
+[data-ui] .uiBarTrack {
+  height: 10px;
+  border-radius: 6px;
+  background-color: #eef1f3;
+  overflow: hidden;
+}
+
+[data-ui] .uiBarFill {
+  height: 100%;
+  background-color: #93a6ae;
+  border-radius: 6px;
+  transition: width 320ms var(--lp-ease-out);
+}
+
+[data-ui] .uiBarFillCorrect {
+  background-color: #1b6c80;
+}
+
+[data-ui] .uiLangToggle {
+  display: inline-flex;
+  background-color: #f4f6f8;
+  border: 1px solid #e6eaed;
+  border-radius: 6px;
+  padding: 2px;
+}
+
+[data-ui] .uiLangBtn {
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  padding: 5px 10px;
+  font-family: var(--lp-ui);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #5d5f60;
+  cursor: pointer;
+}
+
+[data-ui] .uiLangBtnActive {
+  background-color: #131416;
+  color: #ffffff;
+}
+
+[data-ui] .uiWaBubble {
+  background-color: #eef7f0;
+  border: 1px solid #cde5d3;
+  border-radius: 10px;
+  padding: 16px;
+}
+
+[data-ui] .uiWaMessage {
+  margin: 0;
+  font-family: var(--lp-ui);
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: #131416;
+  white-space: pre-wrap;
+}
+
+[data-ui] .uiWaSummary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  padding: 12px;
+  border-radius: 8px;
+  background-color: #f4f7f9;
+  border: 1px solid #e6eaed;
+}
+
+[data-ui] .uiWaStatLabel {
+  display: block;
+  font-size: 0.8125rem;
+  color: #5d5f60;
+}
+
+[data-ui] .uiWaStatVal {
+  font-size: 1rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #131416;
+}
+
+[data-ui] .uiFooterBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid #eef1f3;
+  font-size: 0.875rem;
+  color: #5d5f60;
+}
+
+[data-ui] .uiFooterLink {
+  color: #1b6c80;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* ==========================================================================
+   CHAPTER 3: Features: Stacking colour sheets
+   ========================================================================== */
+.chapterFeatures {
+  background-color: var(--lp-parchment);
+  color: #171614;
+}
+
+.featuresIntroBand {
+  padding-block: 104px 52px;
+}
+
+.featuresHeaderGrid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 24px;
+  align-items: end;
+}
+
+.featuresMainHeading {
+  grid-column: 1 / 7;
+  margin: 0;
+  font-family: var(--lp-display);
+  font-size: var(--step-head);
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.featuresIntroCopy {
+  grid-column: 8 / 13;
+  margin: 0;
+  font-size: var(--step-body);
+  color: #3a3731;
+  max-width: 44ch;
+  text-wrap: pretty;
+}
+
+.stickyStackWrap {
+  position: relative;
+}
+
+.stickySheet {
+  position: sticky;
+  top: calc(64px + var(--sheet-index, 0) * 68px);
+  min-height: 62svh;
+  border-radius: 12px 12px 0 0;
+  overflow: clip;
+}
+
+.stickySheetInner {
+  max-width: 1360px;
+  margin-inline: auto;
+  min-height: 62svh;
+  padding: 0 var(--lp-margin);
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.stickyTextCol {
+  grid-column: 1 / 6;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 18px 0 40px 0;
+}
+
+.stickySheetTitle {
+  margin: 0;
+  font-family: var(--lp-display);
+  font-size: var(--step-head);
+  font-weight: 700;
+  line-height: 1.04;
+  letter-spacing: -0.025em;
+  color: inherit;
+}
+
+.stickyBottomCopy {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 40ch;
+}
+
+.stickySummary {
+  margin: 0;
+  font-size: var(--step-body);
+  line-height: 1.55;
+  color: inherit;
+  text-wrap: pretty;
+}
+
+.stickyDetail {
+  margin: 0;
+  font-family: var(--lp-display);
+  font-size: var(--step-small);
+  font-weight: 600;
+}
+
+.stickyMediaCol {
+  grid-column: 7 / 13;
+  padding-top: 68px;
+  display: flex;
+  align-items: stretch;
+}
+
+.stickyPhoto {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 440px;
+  object-fit: cover;
+  border-radius: 12px 12px 0 0;
+}
+
+/* ==========================================================================
+   CHAPTER 4: Pricing: Plans that step up
+   ========================================================================== */
+.chapterPricing {
+  background-color: var(--lp-board);
+  color: #f4f6f7;
+  padding-block: 120px;
+}
+
+.pricingHeaderArea {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 24px;
+  align-items: end;
+  margin-bottom: 56px;
+}
+
+.pricingHeading {
+  grid-column: 1 / 7;
+  margin: 0;
+  font-family: var(--lp-display);
+  font-size: var(--step-head);
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  color: #ffffff;
+  text-wrap: balance;
+}
+
+.pricingSub {
+  grid-column: 8 / 13;
+  margin: 0;
+  font-size: var(--step-body);
+  color: #c9dfe6;
+  max-width: 42ch;
+}
+
+.pricingBarGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  align-items: end;
+}
+
+.pricingTile {
+  border-radius: 12px;
+  overflow: clip;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.step1 {
+  min-height: 390px;
+}
+
+.step2 {
+  min-height: 455px;
+}
+
+.step3 {
+  min-height: 520px;
+}
+
+.step4 {
+  min-height: 585px;
+}
+
+.pricingTileBody {
+  padding: 28px 24px 24px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.planName {
+  margin: 0;
+  font-family: var(--lp-display);
+  font-size: var(--step-lead);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: inherit;
+}
+
+.planPriceRow {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.planPrice {
+  font-family: var(--lp-display);
+  font-size: var(--step-head);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.planInterval {
+  font-family: var(--lp-display);
+  font-size: var(--step-small);
+  font-weight: 600;
+  opacity: 0.78;
+}
+
+.planList {
+  list-style: none;
+  margin: 8px 0 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  font-size: var(--step-body);
+  line-height: 1.4;
+}
+
+.planBottomStrip {
+  display: flex;
+  align-items: center;
+  height: 62px;
+  padding: 0 24px;
+  font-family: var(--lp-display);
+  font-size: var(--step-body);
+  font-weight: 700;
+  text-decoration: none;
+  transition: opacity 180ms ease, transform 140ms var(--lp-ease-out);
+}
+
+.planBottomStrip:active {
+  transform: scale(0.99);
+}
+
+.pricingExtras {
+  margin-top: 56px;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 32px;
+  align-items: start;
+}
+
+.topUpBand {
+  grid-column: 1 / 8;
+  background-color: #11313b;
+  border-radius: 12px;
+  padding: 32px;
+}
+
+.enterpriseBand {
+  grid-column: 8 / 13;
+  background-color: #11313b;
+  border-radius: 12px;
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.extrasTitle {
+  margin: 0 0 8px 0;
+  font-family: var(--lp-display);
+  font-size: var(--step-lead);
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.extrasSub {
+  margin: 0;
+  font-size: var(--step-body);
+  color: #c9dfe6;
+  line-height: 1.5;
+}
+
+.topUpRow {
+  margin-top: 24px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.topUpItem {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.topUpName {
+  font-family: var(--lp-display);
+  font-size: var(--step-small);
+  font-weight: 600;
+  color: #c9dfe6;
+}
+
+.topUpPrice {
+  font-family: var(--lp-display);
+  font-size: var(--step-lead);
+  font-weight: 700;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.topUpNote {
+  font-size: var(--step-small);
+  color: #b4d1da;
+}
+
+.enterpriseBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 48px;
+  padding: 0 24px;
+  background-color: #f4f6f7;
+  color: #111619;
+  font-family: var(--lp-display);
+  font-size: var(--step-body);
+  font-weight: 700;
+  text-decoration: none;
+  margin-top: 6px;
+  transition: background-color 180ms ease, transform 140ms var(--lp-ease-out);
+}
+
+.enterpriseBtn:active {
+  transform: scale(0.97);
+}
+
+/* ==========================================================================
+   CHAPTER 5: FAQ: A band per question
+   ========================================================================== */
+.chapterFaq {
+  display: flex;
+  flex-direction: column;
+}
+
+.faqHeadingBand {
+  background-color: var(--lp-accent);
+  color: var(--lp-accent-ink);
+  min-height: 36svh;
+  display: flex;
+  align-items: flex-end;
+  padding-block: 64px 48px;
+}
+
+.faqMainHeading {
+  margin: 0;
+  font-family: var(--lp-display);
+  font-size: var(--step-display);
+  font-weight: 700;
+  line-height: 0.96;
+  letter-spacing: -0.035em;
+  color: #ffffff;
+}
+
+.faqBandEven {
+  background-color: var(--lp-paper);
+  color: var(--lp-ink);
+  padding-block: 52px;
+}
+
+.faqBandOdd {
+  background-color: var(--lp-glacier);
+  color: #0f2329;
+  padding-block: 52px;
+}
+
+.faqRowGrid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 24px;
+  align-items: start;
+}
+
+.faqQuestion {
+  grid-column: 1 / 6;
+  margin: 0;
+  font-family: var(--lp-display);
+  font-size: var(--step-lead);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.faqAnswer {
+  grid-column: 7 / 13;
+  margin: 0;
+  font-size: var(--step-body);
+  line-height: 1.55;
+  max-width: 58ch;
+  text-wrap: pretty;
+}
+
+/* ==========================================================================
+   CHAPTER 6: CTA: The idea again, inverted
+   ========================================================================== */
+.chapterCta {
+  background-color: var(--lp-obsidian);
+  color: var(--lp-paper);
+  min-height: 60svh;
+  display: flex;
+}
+
+.ctaInner {
+  width: 100%;
+  max-width: 1360px;
+  margin-inline: auto;
+  padding: 80px var(--lp-margin) 52px var(--lp-margin);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 56px;
+}
+
+.ctaHeadline {
+  margin: 0;
+  font-family: var(--lp-display);
+  font-size: var(--step-display);
+  font-weight: 700;
+  line-height: 0.94;
+  letter-spacing: -0.04em;
+  color: #ffffff;
+}
+
+.ctaBottomRow {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 24px;
+  align-items: end;
+}
+
+.ctaSupport {
+  grid-column: 1 / 6;
+  margin: 0;
+  font-size: var(--step-lead);
+  line-height: 1.45;
+  color: #c5d1d6;
+  max-width: 40ch;
+}
+
+.ctaBtnCol {
+  grid-column: 10 / 13;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.ctaPrimaryBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 200px;
+  height: 58px;
+  padding: 0 32px;
+  background-color: var(--lp-accent);
+  color: var(--lp-accent-ink);
+  font-family: var(--lp-display);
+  font-size: var(--step-body);
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color 180ms ease, transform 140ms var(--lp-ease-out);
+}
+
+.ctaPrimaryBtn:active {
+  transform: scale(0.97);
+}
+
+/* ==========================================================================
+   CHAPTER 7: Footer: Name first, places under it
+   ========================================================================== */
+.chapterFooter {
+  background-color: #0b0f12;
+  color: var(--lp-paper);
+  padding-block: 68px 44px;
+}
+
+.footerMegaName {
+  font-family: var(--lp-display);
+  font-size: var(--step-display);
+  font-weight: 700;
+  line-height: 0.96;
+  letter-spacing: -0.04em;
+  color: #ffffff;
+  margin-bottom: 64px;
+  user-select: none;
+}
+
+.footerColumns {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 32px;
+  align-items: start;
+}
+
+.footerPrimaryLinks {
+  grid-column: 1 / 6;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.footerBigLink {
+  font-family: var(--lp-display);
+  font-size: var(--step-lead);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #7dd0e4;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 0.06em;
+  transition: text-decoration-color 180ms ease;
+}
+
+.footerNavGrid {
+  grid-column: 7 / 13;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.footerNavCol {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.footerColHeading {
+  font-family: var(--lp-display);
+  font-size: var(--step-small);
+  font-weight: 700;
+  color: #ffffff;
+  margin-bottom: 4px;
+}
+
+.footerSmallLink {
+  font-family: var(--lp-display);
+  font-size: var(--step-small);
+  font-weight: 600;
+  color: #b4c3ca;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 0.22em;
+  transition: text-decoration-color 180ms ease, color 180ms ease;
+}
+
+.footerLegalRow {
+  margin-top: 96px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  font-family: var(--lp-display);
+  font-size: var(--step-small);
+  color: #93a4ac;
+}
+
+/* ==========================================================================
+   Hover States (fine pointer only)
+   ========================================================================== */
+@media (hover: hover) and (pointer: fine) {
+  .heroTopLink:hover,
+  .chapterLink:hover,
+  .footerBigLink:hover,
+  .footerSmallLink:hover {
+    text-decoration-color: currentColor;
+  }
+
+  .footerSmallLink:hover {
+    color: #ffffff;
+  }
+
+  .heroPrimaryBtn:hover,
+  .ctaPrimaryBtn:hover,
+  .chapterNavCta:hover {
+    background-color: var(--lp-accent-hover);
+  }
+
+  .enterpriseBtn:hover {
+    background-color: #ffffff;
+  }
+
+  .swatchBlock:hover .swatchLabel {
+    transform: translateX(6px);
+  }
+
+  .growingTileCol:hover .tileImage {
+    transform: scale(1.03);
+  }
+
+  .outputBtn:hover {
+    color: #0f2329;
+  }
+
+  .planBottomStrip:hover {
+    opacity: 0.88;
+  }
+}
+
+/* ==========================================================================
+   Motion Layer: Load Sequence, Staggered Reveals & Hero Scroll Drift
+   ========================================================================== */
+@media (prefers-reduced-motion: no-preference) {
+  :global(html.js) .lineReveal {
+    transform: translateY(106%);
+    animation: lpLineRise 850ms var(--lp-ease-expo) forwards;
+    animation-delay: calc(100ms + var(--line-i, 0) * 95ms);
+  }
+
+  :global(html.js) .heroSupport,
+  :global(html.js) .heroActionWrap {
+    opacity: 0;
+    transform: translateY(14px);
+    animation: lpLoadFade 560ms var(--lp-ease-out) 380ms forwards;
+  }
+
+  :global(html.js) .heroImage {
+    transform: scale(1.06);
+    animation: lpHeroSettle 1100ms var(--lp-ease-expo) 80ms forwards;
+  }
+
+  :global(html.js) .swatchBlock {
+    opacity: 0;
+    transform: translateX(18px);
+    animation: lpSwatchIn 520ms var(--lp-ease-out) forwards;
+    animation-delay: calc(180ms + var(--swatch-i, 0) * 65ms);
+  }
+
+  :global(html.js) [data-reveal] {
+    opacity: 0;
+    transform: translateY(24px);
+    transition:
+      opacity 720ms var(--lp-ease-out) calc(var(--stagger-i, 0) * 80ms),
+      transform 820ms var(--lp-ease-expo) calc(var(--stagger-i, 0) * 80ms);
+  }
+
+  :global(html.js) [data-reveal].isIn {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .heroImage {
+      animation: lpHeroDrift linear both;
+      animation-timeline: --lp-hero;
+      animation-range: exit 0% exit 100%;
+    }
+  }
+}
+
+@keyframes lpLineRise {
+  to {
+    transform: none;
+  }
+}
+
+@keyframes lpLoadFade {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes lpHeroSettle {
+  to {
+    transform: none;
+  }
+}
+
+@keyframes lpSwatchIn {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes lpHeroDrift {
+  from {
+    transform: translateY(0) scale(1);
+  }
+  to {
+    transform: translateY(6%) scale(1.05);
+  }
+}
+
+/* ==========================================================================
+   Tablet & Mobile Compositions (768px and 390px)
+   ========================================================================== */
+@media (max-width: 1024px) {
+  .pricingBarGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+  }
+
+  .step1,
+  .step2,
+  .step3,
+  .step4 {
+    min-height: 0;
+  }
+
+  .topUpBand,
+  .enterpriseBand {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 820px) {
+  .chapterLinks > a:nth-child(-n + 3) {
+    display: none;
+  }
+
+  .chapterLinks {
+    gap: 14px;
+  }
+
+  /* Hero phone/tablet composition per blueprint */
+  .heroFrame {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    padding: 8px;
+    min-height: auto;
+  }
+
+  .heroPanel {
+    grid-column: 1 / -1;
+    min-height: 68svh;
+    padding: 20px 20px 28px 20px;
+  }
+
+  .heroTopLinks {
+    gap: 14px;
+  }
+
+  .heroTopLink {
+    font-size: var(--step-small);
+  }
+
+  .heroHeadline {
+    font-size: clamp(2.15rem, 10.2vw, 3.5rem);
+  }
+
+  .heroBottomRow {
+    grid-template-columns: 1fr;
+  }
+
+  .heroSupport {
+    display: none;
+  }
+
+  .swatchColumn {
+    grid-column: 1 / -1;
+    min-height: 0;
+    grid-template-rows: none;
+    grid-auto-rows: 52px;
+  }
+
+  .swatchBlock {
+    align-items: center;
+    padding: 0 20px;
+  }
+
+  .mobileLeadNote {
+    display: block;
+    margin: 0 0 36px 0;
+    font-size: var(--step-body);
+    line-height: 1.55;
+    color: var(--lp-muted);
+    max-width: 56ch;
+  }
+
+  /* Chapter 1: Growing tiles stack full width with rising height */
+  .chapterWorkflow {
+    padding-block: 56px 72px;
+  }
+
+  .growingTilesGrid {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+
+  .tileSpanSmall,
+  .tileSpanMedium,
+  .tileSpanLarge {
+    grid-column: 1 / -1;
+  }
+
+  .tileHeightSmall {
+    height: 44vw;
+    min-height: 180px;
+  }
+
+  .tileHeightMedium {
+    height: 58vw;
+    min-height: 230px;
+  }
+
+  .tileHeightLarge {
+    height: 74vw;
+    min-height: 290px;
+  }
+
+  /* Chapter 2: Showcase stack */
+  .chapterShowcase {
+    padding-block: 72px 0;
+  }
+
+  .showcaseGrid {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+
+  .showcaseIndexCol {
+    grid-column: 1 / -1;
+    padding-bottom: 0;
+  }
+
+  .outputButtons {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+  }
+
+  .outputBtn {
+    font-size: var(--step-body);
+    padding: 10px 12px;
+    border-radius: 8px;
+    background-color: rgba(15, 35, 41, 0.08);
+  }
+
+  .outputBtnActive {
+    background-color: #0f2329;
+    color: #ffffff;
+    transform: none;
+  }
+
+  .showcaseStage {
+    grid-column: 1 / -1;
+    min-height: 0;
+    padding: 20px 16px 0 16px;
+  }
+
+  .uiSheet[data-ui] {
+    padding: 20px 18px 28px 18px;
+  }
+
+  /* Chapter 3: Sticky sheets compact on phone/tablet */
+  .featuresIntroBand {
+    padding-block: 64px 36px;
+  }
+
+  .stickySheet {
+    position: static;
+    min-height: 0;
+  }
+
+  .stickySheetInner {
+    grid-template-columns: 1fr;
+    min-height: 0;
+    padding: 28px var(--lp-margin) 36px var(--lp-margin);
+    gap: 20px;
+  }
+
+  .stickyTextCol {
+    grid-column: 1 / -1;
+    padding: 0;
+    gap: 16px;
+  }
+
+  .stickySheetTitle {
+    font-size: var(--step-lead);
+  }
+
+  .stickyMediaCol {
+    grid-column: 1 / -1;
+    padding-top: 0;
+  }
+
+  .stickyPhoto {
+    min-height: 220px;
+    aspect-ratio: 4 / 3;
+    border-radius: 10px;
+  }
+
+  /* Chapter 4: Pricing */
+  .chapterPricing {
+    padding-block: 72px;
+  }
+
+  .pricingBarGrid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .topUpRow {
+    grid-template-columns: 1fr;
+  }
+
+  /* Chapter 5: FAQ */
+  .faqHeadingBand {
+    min-height: 24svh;
+    padding-block: 48px 32px;
+  }
+
+  .faqBandEven,
+  .faqBandOdd {
+    padding-block: 36px;
+  }
+
+  .faqRowGrid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .faqQuestion,
+  .faqAnswer {
+    grid-column: 1 / -1;
+  }
+
+  /* Chapter 6: CTA */
+  .chapterCta {
+    min-height: 0;
+  }
+
+  .ctaInner {
+    padding: 64px var(--lp-margin) 48px var(--lp-margin);
+    gap: 36px;
+  }
+
+  .ctaBottomRow {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  .ctaSupport,
+  .ctaBtnCol {
+    grid-column: 1 / -1;
+  }
+
+  .ctaSupport {
+    font-size: var(--step-body);
+  }
+
+  .ctaBtnCol {
+    justify-content: stretch;
+  }
+
+  .ctaPrimaryBtn {
+    width: 100%;
+  }
+
+  /* Chapter 7: Footer */
+  .chapterFooter {
+    padding-block: 64px 36px;
+  }
+
+  .footerMegaName {
+    margin-bottom: 40px;
+  }
+
+  .footerColumns {
+    grid-template-columns: 1fr;
+    gap: 36px;
+  }
+
+  .footerPrimaryLinks,
+  .footerNavGrid {
+    grid-column: 1 / -1;
+  }
+
+  .footerNavGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .footerLegalRow {
+    margin-top: 48px;
+  }
+}
+
+@media (max-width: 600px) {
+  .chapterLinks > a:nth-child(-n + 4) {
+    display: none;
+  }
+
+  .workflowHeaderArea,
+  .featuresHeaderGrid,
+  .pricingHeaderArea {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .sectionHeading,
+  .workflowIntro,
+  .featuresMainHeading,
+  .featuresIntroCopy,
+  .pricingHeading,
+  .pricingSub {
+    grid-column: 1 / -1;
+  }
+}

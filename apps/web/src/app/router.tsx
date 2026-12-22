@@ -1,8 +1,10 @@
 import { lazy, Suspense } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router';
+import { BrowserRouter, Routes, Route } from 'react-router';
 import { ProtectedRoute } from '@/features/auth/components/ProtectedRoute';
 import { LoadingSpinner } from '@/components/feedback/LoadingSpinner';
 
+const HomeRoute = lazy(() => import('@/features/landing/components/HomeRoute'));
+const LandingPage = lazy(() => import('@/features/landing/pages/LandingPage'));
 const LoginPage = lazy(() => import('@/features/auth/pages/LoginPage'));
 const RegisterPage = lazy(() => import('@/features/auth/pages/RegisterPage'));
 const DashboardPage = lazy(() => import('@/features/quizzes/pages/DashboardPage'));
@@ -43,7 +45,9 @@ export function AppRouter() {
     <BrowserRouter>
       <Suspense fallback={<LoadingSpinner message="Loading view..." />}>
         <Routes>
-          {/* Public authentication, invite & live classroom join routes */}
+          {/* Public landing, authentication, invite & live classroom join routes */}
+          <Route path="/" element={<HomeRoute />} />
+          <Route path="/welcome" element={<LandingPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/join/:inviteCode" element={<JoinClassroomPage />} />
@@ -52,7 +56,6 @@ export function AppRouter() {
 
           {/* Authenticated user routes */}
           <Route element={<ProtectedRoute />}>
-            <Route path="/" element={<Navigate to="/dashboard" replace />} />
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/student/dashboard" element={<StudentDashboardPage />} />
             <Route path="/attempts" element={<AttemptHistoryPage />} />
