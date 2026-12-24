@@ -6,7 +6,7 @@ import type {
 import { QuestionType } from '../types/quiz.types';
 import { Badge } from '@/components/ui/Badge/Badge';
 import { Button } from '@/components/ui/Button/Button';
-import { MathText } from '@/components/ui/MathText/MathText';
+import { MathText, hasRichMarkup } from '@/components/ui/MathText/MathText';
 import { MathSnippetBar } from '@/components/ui/MathText/MathSnippetBar';
 import type { ReadingPassage } from '@/features/study/types/study.types';
 import {
@@ -100,8 +100,13 @@ export function QuestionEditor({
             { text: '', isCorrect: false },
           ];
 
+    const defaultPrompt =
+      type === QuestionType.CODE_SNIPPET
+        ? 'What will be the output of the following code?\n\n```python\n# Paste your code snippet here\n```'
+        : '';
+
     const newQuestion: CreateQuestionRequest = {
-      text: '',
+      text: defaultPrompt,
       questionType: type,
       marks: 1,
       negativeMarks: defaultNegativeMarks,
@@ -190,7 +195,10 @@ export function QuestionEditor({
           { text: 'Option C', isCorrect: false },
           { text: 'Option D', isCorrect: false },
         ];
-      } else if (newType === QuestionType.SINGLE_CHOICE) {
+      } else if (
+        newType === QuestionType.SINGLE_CHOICE ||
+        newType === QuestionType.CODE_SNIPPET
+      ) {
         let foundFirst = false;
         updatedOptions = updatedOptions.map((opt) => {
           if (opt.isCorrect && !foundFirst) {
@@ -334,14 +342,21 @@ export function QuestionEditor({
       }
       return { valid: true, message: 'Ready' };
     }
-    if (q.questionType === QuestionType.OPEN_ENDED) {
+    if (
+      q.questionType === QuestionType.OPEN_ENDED ||
+      q.questionType === QuestionType.CODING
+    ) {
       return { valid: true, message: 'Ready' };
     }
 
     if (q.options.length < 2) return { valid: false, message: 'Needs at least 2 options' };
     const correctCount = q.options.filter((o) => o.isCorrect).length;
 
-    if (q.questionType === QuestionType.SINGLE_CHOICE || q.questionType === QuestionType.TRUE_FALSE) {
+    if (
+      q.questionType === QuestionType.SINGLE_CHOICE ||
+      q.questionType === QuestionType.TRUE_FALSE ||
+      q.questionType === QuestionType.CODE_SNIPPET
+    ) {
       if (correctCount !== 1) {
         return { valid: false, message: 'Must mark exactly 1 correct option' };
       }
@@ -453,6 +468,24 @@ export function QuestionEditor({
               disabled={disabled}
             >
               Add True/False
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => handleAddQuestion(QuestionType.CODE_SNIPPET)}
+              disabled={disabled}
+            >
+              Add Code Snippet
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => handleAddQuestion(QuestionType.CODING)}
+              disabled={disabled}
+            >
+              Add Coding Question
             </Button>
             <Button
               type="button"
@@ -633,7 +666,7 @@ export function QuestionEditor({
                         onChange={(e) =>
                           handleQuestionChange(qIdx, 'text', e.target.value)
                         }
-                        placeholder="Type your question prompt here... Wrap math in $...$ (e.g., $\\frac{a}{b}$)"
+                        placeholder="Type your question prompt here... Wrap math in $...$ or code in ```python ... ```"
                         required
                         disabled={disabled}
                         className={styles.promptTextarea}
@@ -648,7 +681,7 @@ export function QuestionEditor({
                           )
                         }
                       />
-                      {question.text.includes('$') && (
+                      {hasRichMarkup(question.text) && (
                         <div
                           style={{
                             marginTop: '8px',
@@ -668,7 +701,7 @@ export function QuestionEditor({
                               marginBottom: '4px',
                             }}
                           >
-                            Live Math Preview
+                            Live Math & Code Preview
                           </div>
                           <MathText text={question.text} />
                         </div>
@@ -693,6 +726,8 @@ export function QuestionEditor({
                           <option value={QuestionType.SINGLE_CHOICE}>Single Choice</option>
                           <option value={QuestionType.MULTIPLE_CHOICE}>Multiple Choice</option>
                           <option value={QuestionType.TRUE_FALSE}>True / False</option>
+                          <option value={QuestionType.CODE_SNIPPET}>Code Snippet (MCQ)</option>
+                          <option value={QuestionType.CODING}>Coding Question (Write Code)</option>
                           <option value={QuestionType.FILL_IN_BLANK}>Fill in the Blank / Numeric</option>
                           <option value={QuestionType.ORDERING}>Ordering / Sequence</option>
                           <option value={QuestionType.MATCHING}>Match the Following</option>
@@ -1129,6 +1164,130 @@ export function QuestionEditor({
                                 ))}
                               </div>
                             </>
+                          );
+                        })()}
+                      </div>
+                    ) : question.questionType === QuestionType.CODING ? (
+                      <div className={styles.optionsSection}>
+                        {(() => {
+                          const cfg = (question.questionConfig ?? {}) as RichQuestionConfig;
+                          const lang = cfg.programmingLanguage || 'python';
+                          return (
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                              <div className={styles.optionsTitleGroup}>
+                                <span className={styles.fieldLabel}>Coding Question Configuration</span>
+                                <span className={styles.fieldSubtext}>
+                                  Students write code in a monospace editor with starter code. Auto-grading checks reference solution & key rubric constructs (starter code alone never passes).
+                                </span>
+                              </div>
+
+                              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
+                                <div className={styles.fieldGroup}>
+                                  <label className={styles.fieldLabel}>Programming Language</label>
+                                  <select
+                                    value={lang}
+                                    disabled={disabled}
+                                    className={styles.selectInput}
+                                    onChange={(e) =>
+                                      handleConfigPatch(qIdx, { programmingLanguage: e.target.value })
+                                    }
+                                  >
+                                    <option value="python">Python</option>
+                                    <option value="javascript">JavaScript</option>
+                                    <option value="typescript">TypeScript</option>
+                                    <option value="java">Java</option>
+                                    <option value="cpp">C++</option>
+                                    <option value="c">C</option>
+                                    <option value="sql">SQL</option>
+                                    <option value="go">Go</option>
+                                    <option value="rust">Rust</option>
+                                    <option value="bash">Bash / Shell</option>
+                                    <option value="html">HTML</option>
+                                    <option value="css">CSS</option>
+                                  </select>
+                                </div>
+
+                                <div className={styles.fieldGroup}>
+                                  <label className={styles.fieldLabel}>
+                                    Expected Output / Sample I/O (Shown to Students)
+                                  </label>
+                                  <input
+                                    type="text"
+                                    disabled={disabled}
+                                    className={styles.optionInput}
+                                    placeholder="e.g., Input: [1, 2, 3] -> Output: 6"
+                                    value={cfg.expectedOutput ?? ''}
+                                    onChange={(e) =>
+                                      handleConfigPatch(qIdx, { expectedOutput: e.target.value })
+                                    }
+                                  />
+                                </div>
+                              </div>
+
+                              <div className={styles.fieldGroup}>
+                                <label className={styles.fieldLabel}>
+                                  Starter Code (Pre-filled in Student Editor)
+                                </label>
+                                <textarea
+                                  rows={4}
+                                  disabled={disabled}
+                                  spellCheck={false}
+                                  className={styles.promptTextarea}
+                                  style={{ fontFamily: "'JetBrains Mono', 'Fira Code', Consolas, monospace", fontSize: '0.84rem' }}
+                                  placeholder="def solve(nums):&#10;    # Write your solution here&#10;    pass"
+                                  value={cfg.starterCode ?? ''}
+                                  onChange={(e) =>
+                                    handleConfigPatch(qIdx, { starterCode: e.target.value })
+                                  }
+                                />
+                              </div>
+
+                              <div className={styles.fieldGroup}>
+                                <label className={styles.fieldLabel}>
+                                  Reference Solution (Hidden during exam · Shown in Results & Answer Key)
+                                </label>
+                                <textarea
+                                  rows={5}
+                                  disabled={disabled}
+                                  spellCheck={false}
+                                  className={styles.promptTextarea}
+                                  style={{ fontFamily: "'JetBrains Mono', 'Fira Code', Consolas, monospace", fontSize: '0.84rem' }}
+                                  placeholder="def solve(nums):&#10;    return sum(nums)"
+                                  value={cfg.sampleSolution ?? ''}
+                                  onChange={(e) =>
+                                    handleConfigPatch(qIdx, { sampleSolution: e.target.value })
+                                  }
+                                />
+                                {cfg.sampleSolution?.trim() && (
+                                  <div style={{ marginTop: '6px' }}>
+                                    <MathText
+                                      text={`\`\`\`${lang}\n${cfg.sampleSolution}\n\`\`\``}
+                                    />
+                                  </div>
+                                )}
+                              </div>
+
+                              <div className={styles.fieldGroup}>
+                                <label className={styles.fieldLabel}>
+                                  Key Constructs / Rubric Keywords (comma-separated, ≥60% match grades correct)
+                                </label>
+                                <input
+                                  type="text"
+                                  disabled={disabled}
+                                  className={styles.optionInput}
+                                  placeholder="e.g., def , return, for , append"
+                                  value={(cfg.rubricKeywords ?? []).join(', ')}
+                                  onChange={(e) =>
+                                    handleConfigPatch(qIdx, {
+                                      rubricKeywords: e.target.value
+                                        .split(',')
+                                        .map((s) => s.trim())
+                                        .filter(Boolean),
+                                    })
+                                  }
+                                />
+                              </div>
+                            </div>
                           );
                         })()}
                       </div>

@@ -555,6 +555,10 @@ export class AiQuestionGenerationProcessor extends WorkerHost {
         difficulty?: string;
         cognitive_level?: string;
         learning_objective_id?: string;
+        programming_language?: string | null;
+        starter_code?: string | null;
+        expected_output?: string | null;
+        rubric_keywords?: string[] | null;
       };
 
       if (!q.question_text || typeof q.question_text !== 'string' || q.question_text.trim().length < 3) {
@@ -595,7 +599,7 @@ export class AiQuestionGenerationProcessor extends WorkerHost {
 
       if (qType === 'open_ended') {
         throw new UnrecoverableError(
-          `Question at index ${index} has unsupported question_type "${q.question_type}". Quiz versions only support choice (mcq/single_choice/multiple_choice) and true_false questions.`,
+          `Question at index ${index} has unsupported question_type "${q.question_type}". Quiz versions support choice (mcq/single_choice/multiple_choice/code_snippet), true_false, and coding questions.`,
         );
       }
 
@@ -603,14 +607,60 @@ export class AiQuestionGenerationProcessor extends WorkerHost {
         qType !== 'true_false' &&
         qType !== 'mcq' &&
         qType !== 'single_choice' &&
-        qType !== 'multiple_choice'
+        qType !== 'multiple_choice' &&
+        qType !== 'code_snippet' &&
+        qType !== 'coding'
       ) {
         throw new UnrecoverableError(
           `Question at index ${index} has unsupported question_type "${q.question_type}".`,
         );
       }
 
-      if (qType === 'true_false') {
+      if (qType === 'coding') {
+        const rawSolution = (q.correct_answer || '').trim();
+        if (!rawSolution) {
+          throw new UnrecoverableError(
+            `Coding question at index ${index} is missing reference solution in correct_answer.`,
+          );
+        }
+
+        const programmingLanguage = (q.programming_language || 'python').trim().toLowerCase();
+        const starterCode = typeof q.starter_code === 'string' && q.starter_code.trim()
+          ? q.starter_code.trimEnd()
+          : '';
+        const expectedOutput = typeof q.expected_output === 'string' && q.expected_output.trim()
+          ? q.expected_output.trim()
+          : '';
+        const rubricKeywords = Array.isArray(q.rubric_keywords)
+          ? q.rubric_keywords
+              .map((kw) => String(kw).trim())
+              .filter(Boolean)
+              .slice(0, 15)
+          : [];
+
+        formatted.push({
+          id: questionId,
+          text: q.question_text.trim(),
+          questionType: QuestionType.CODING,
+          marks: 2,
+          order: index + 1,
+          explanation: q.explanation?.trim() || null,
+          difficulty: q.difficulty || null,
+          cognitiveLevel: q.cognitive_level || null,
+          learningObjectiveId: q.learning_objective_id || null,
+          correctAnswer: rawSolution,
+          questionConfig: {
+            programmingLanguage,
+            starterCode,
+            expectedOutput,
+            sampleSolution: rawSolution,
+            rubricKeywords,
+          },
+          validationFeedback,
+          pedagogyFeedback,
+          options: [],
+        });
+      } else if (qType === 'true_false') {
         const rawAns = (q.correct_answer || '').toLowerCase();
         if (rawAns !== 'true' && rawAns !== 'false') {
           throw new UnrecoverableError(
@@ -688,16 +738,17 @@ export class AiQuestionGenerationProcessor extends WorkerHost {
           })),
         });
       } else {
-        // Standard choice (mcq / single_choice) -> SINGLE_CHOICE
+        // Standard choice (mcq / single_choice) or code_snippet
+        const isCodeSnippet = qType === 'code_snippet';
         if (!Array.isArray(q.options) || q.options.length < 2) {
           throw new UnrecoverableError(
-            `MCQ question at index ${index} must have at least 2 options. Found: ${q.options?.length ?? 0}`,
+            `${isCodeSnippet ? 'Code snippet' : 'MCQ'} question at index ${index} must have at least 2 options. Found: ${q.options?.length ?? 0}`,
           );
         }
 
         if (!q.correct_answer) {
           throw new UnrecoverableError(
-            `MCQ question at index ${index} is missing correct_answer reference.`,
+            `${isCodeSnippet ? 'Code snippet' : 'MCQ'} question at index ${index} is missing correct_answer reference.`,
           );
         }
 
@@ -706,14 +757,14 @@ export class AiQuestionGenerationProcessor extends WorkerHost {
 
         if (!matchingOption) {
           throw new UnrecoverableError(
-            `MCQ question at index ${index} correct_answer "${correctAnswerId}" does not match any option ID.`,
+            `${isCodeSnippet ? 'Code snippet' : 'MCQ'} question at index ${index} correct_answer "${correctAnswerId}" does not match any option ID.`,
           );
         }
 
         formatted.push({
           id: questionId,
           text: q.question_text.trim(),
-          questionType: QuestionType.SINGLE_CHOICE,
+          questionType: isCodeSnippet ? QuestionType.CODE_SNIPPET : QuestionType.SINGLE_CHOICE,
           marks: 1,
           order: index + 1,
           explanation: q.explanation?.trim() || null,
@@ -721,6 +772,10 @@ export class AiQuestionGenerationProcessor extends WorkerHost {
           cognitiveLevel: q.cognitive_level || null,
           learningObjectiveId: q.learning_objective_id || null,
           correctAnswer: correctAnswerId,
+          questionConfig:
+            isCodeSnippet && q.programming_language
+              ? { programmingLanguage: q.programming_language.trim().toLowerCase() }
+              : null,
           validationFeedback,
           pedagogyFeedback,
           options: q.options.map((opt, optIdx) => ({
@@ -750,6 +805,14 @@ export class AiQuestionGenerationProcessor extends WorkerHost {
       } else if (type === QuestionType.MULTIPLE_CHOICE || type === 'multiple_choice') {
         if (!result.includes(SupportedQuestionType.MULTIPLE_CHOICE)) {
           result.push(SupportedQuestionType.MULTIPLE_CHOICE);
+        }
+      } else if (type === QuestionType.CODE_SNIPPET || type === 'code_snippet') {
+        if (!result.includes(SupportedQuestionType.CODE_SNIPPET)) {
+          result.push(SupportedQuestionType.CODE_SNIPPET);
+        }
+      } else if (type === QuestionType.CODING || type === 'coding') {
+        if (!result.includes(SupportedQuestionType.CODING)) {
+          result.push(SupportedQuestionType.CODING);
         }
       } else {
         if (!result.includes(SupportedQuestionType.MCQ)) {

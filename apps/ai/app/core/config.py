@@ -10,6 +10,8 @@ class Settings:
     """Environment-based AI service configuration."""
 
     def __init__(self) -> None:
+        self.app_env = os.getenv("APP_ENV", "development").strip().lower()
+        self.internal_api_key = os.getenv("AI_INTERNAL_API_KEY", "").strip()
         self.max_input_chars = int(
             os.getenv("MAX_INPUT_CHARS", "200000")
         )

@@ -24,6 +24,8 @@ export enum SupportedQuestionType {
   MCQ = 'mcq',
   MULTIPLE_CHOICE = 'multiple_choice',
   TRUE_FALSE = 'true_false',
+  CODE_SNIPPET = 'code_snippet',
+  CODING = 'coding',
   OPEN_ENDED = 'open_ended',
 }
 
@@ -136,7 +138,7 @@ export class GenerateQuizDto {
   @IsEnum(SupportedQuestionType, {
     each: true,
     message:
-      'Each question_type must be one of: mcq, multiple_choice, true_false, open_ended.',
+      'Each question_type must be one of: mcq, multiple_choice, true_false, code_snippet, coding, open_ended.',
   })
   question_types: SupportedQuestionType[] = [SupportedQuestionType.MCQ];
 
@@ -231,7 +233,7 @@ export class GenerateFromPdfDto {
   @IsEnum(SupportedQuestionType, {
     each: true,
     message:
-      'Each question_type must be one of: mcq, multiple_choice, true_false, open_ended.',
+      'Each question_type must be one of: mcq, multiple_choice, true_false, code_snippet, coding, open_ended.',
   })
   question_types: SupportedQuestionType[] = [SupportedQuestionType.MCQ];
 

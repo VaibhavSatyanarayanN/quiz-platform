@@ -35,7 +35,7 @@ Assess every generated question for:
 3. Educational value and relevance to the assigned learning objective.
 4. Whether the question tests meaningful understanding rather than
    unnecessary wording tricks or superficial recall.
-5. Whether the question is clear and suitable for its question type.
+5. Whether the question is clear and suitable for its question type (for code_snippet questions, verify the code snippet is concise, realistic, and cleanly formatted in Markdown fences; for coding questions, verify the task scope and starter_code match the target audience and difficulty).
 
 Rules:
 - Return exactly one assessment for every question.

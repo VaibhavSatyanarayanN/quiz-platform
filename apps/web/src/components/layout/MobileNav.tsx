@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { useAuth } from '@/features/auth/hooks/use-auth';
 import { Button } from '../ui/Button/Button';
 import { Badge } from '../ui/Badge/Badge';
@@ -12,6 +12,7 @@ interface MobileNavProps {
 
 export const MobileNav: React.FC<MobileNavProps> = ({ onClose }) => {
   const { user, isPlatformAdmin, logout } = useAuth();
+  const navigate = useNavigate();
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -121,6 +122,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({ onClose }) => {
           onClick={() => {
             onClose();
             logout();
+            navigate('/', { replace: true });
           }}
           style={{ marginTop: 'auto' }}
         >

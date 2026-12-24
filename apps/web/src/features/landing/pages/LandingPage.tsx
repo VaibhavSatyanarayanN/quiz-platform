@@ -631,9 +631,23 @@ export const LandingPage: React.FC = () => {
 
           <div className={styles.footerLegalRow}>
             <span>Inquizia AI. Built for coaching institutes, schools, and educators across India.</span>
-            <a href="#top" className={styles.footerSmallLink}>
-              Back to top
-            </a>
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '16px' }}>
+              <Link to="/privacy" className={styles.footerSmallLink}>
+                Privacy
+              </Link>
+              <Link to="/terms" className={styles.footerSmallLink}>
+                Terms
+              </Link>
+              <Link to="/refund-policy" className={styles.footerSmallLink}>
+                Refunds
+              </Link>
+              <Link to="/contact" className={styles.footerSmallLink}>
+                Contact
+              </Link>
+              <a href="#top" className={styles.footerSmallLink}>
+                Back to top
+              </a>
+            </div>
           </div>
         </div>
       </footer>

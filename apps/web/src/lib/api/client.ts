@@ -43,7 +43,9 @@ apiClient.interceptors.response.use(
       const isAuthRequest =
         requestUrl.includes('/auth/login') ||
         requestUrl.includes('/auth/refresh') ||
-        requestUrl.includes('/auth/register');
+        requestUrl.includes('/auth/register') ||
+        requestUrl.includes('/auth/forgot-password') ||
+        requestUrl.includes('/auth/reset-password');
 
       if (isAuthRequest) {
         return Promise.reject(error);

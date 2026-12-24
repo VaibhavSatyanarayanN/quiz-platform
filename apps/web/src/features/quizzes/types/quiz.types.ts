@@ -18,6 +18,8 @@ export const QuestionType = {
   SINGLE_CHOICE: 'single_choice',
   MULTIPLE_CHOICE: 'multiple_choice',
   TRUE_FALSE: 'true_false',
+  CODE_SNIPPET: 'code_snippet',
+  CODING: 'coding',
   FILL_IN_BLANK: 'fill_in_blank',
   ORDERING: 'ordering',
   MATCHING: 'matching',
@@ -320,6 +322,7 @@ export interface ReviewQuestionItem {
   cognitiveLevel?: string | null;
   learningObjectiveId?: string | null;
   correctAnswer?: string | null;
+  questionConfig?: Record<string, unknown> | null;
   validationFeedback?: Record<string, unknown> | null;
   pedagogyFeedback?: Record<string, unknown> | null;
   options: ReviewOptionItem[];
@@ -364,6 +367,7 @@ export interface UpdateGenerationReviewRequest {
     cognitiveLevel?: string | null;
     learningObjectiveId?: string | null;
     correctAnswer?: string | null;
+    questionConfig?: Record<string, unknown> | null;
     validationFeedback?: Record<string, unknown> | null;
     pedagogyFeedback?: Record<string, unknown> | null;
     options?: Array<{

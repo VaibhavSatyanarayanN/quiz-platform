@@ -117,4 +117,49 @@ describe('Frontend AI Review Validation & Workflow Utilities', () => {
       false,
     );
   });
+
+  it('validates code_snippet and coding review questions accurately', () => {
+    const codeSnippetQ: ReviewQuestionItem = {
+      id: 'q-cs',
+      text: 'What is printed?\n```python\nprint(2 ** 3)\n```',
+      questionType: QuestionType.CODE_SNIPPET,
+      marks: 2,
+      order: 1,
+      correctAnswer: 'B',
+      options: [
+        { id: 'A', text: '`6`', isCorrect: false, order: 1 },
+        { id: 'B', text: '`8`', isCorrect: true, order: 2 },
+      ],
+    };
+    assert.deepEqual(validateReviewQuestion(codeSnippetQ, 0), []);
+
+    const validCodingQ: ReviewQuestionItem = {
+      id: 'q-coding',
+      text: 'Write a function `square(n)` returning `n * n`.',
+      questionType: QuestionType.CODING,
+      marks: 5,
+      order: 2,
+      correctAnswer: 'def square(n):\n    return n * n',
+      questionConfig: {
+        programmingLanguage: 'python',
+        starterCode: 'def square(n):\n    pass',
+        sampleSolution: 'def square(n):\n    return n * n',
+        rubricKeywords: ['def square', 'return'],
+      },
+      options: [],
+    };
+    assert.deepEqual(validateReviewQuestion(validCodingQ, 1), []);
+
+    const invalidCodingQ: ReviewQuestionItem = {
+      ...validCodingQ,
+      id: 'q-coding-bad',
+      correctAnswer: '',
+      questionConfig: { programmingLanguage: 'python', sampleSolution: '' },
+    };
+    const codingErrors = validateReviewQuestion(invalidCodingQ, 1);
+    assert.equal(
+      codingErrors.some((e) => /must include a reference solution/i.test(e)),
+      true,
+    );
+  });
 });

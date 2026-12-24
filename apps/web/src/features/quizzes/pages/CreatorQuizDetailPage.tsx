@@ -30,7 +30,7 @@ import { LoadingSpinner } from '@/components/feedback/LoadingSpinner';
 import { Button } from '@/components/ui/Button/Button';
 import { Input } from '@/components/ui/Input/Input';
 import { Alert } from '@/components/feedback/Alert';
-import { MathText } from '@/components/ui/MathText/MathText';
+import { MathText, formatCodeLanguageLabel } from '@/components/ui/MathText/MathText';
 import {
   QuizVersionStatus,
   QuestionType,
@@ -225,7 +225,11 @@ export default function CreatorQuizDetailPage() {
       });
 
       const correctCount = q.options.filter((o) => o.isCorrect).length;
-      if (q.questionType === QuestionType.SINGLE_CHOICE || q.questionType === QuestionType.TRUE_FALSE) {
+      if (
+        q.questionType === QuestionType.SINGLE_CHOICE ||
+        q.questionType === QuestionType.TRUE_FALSE ||
+        q.questionType === QuestionType.CODE_SNIPPET
+      ) {
         if (correctCount !== 1) {
           issues.push(
             `Question ${num} (${q.questionType}) must have exactly 1 correct answer (currently has ${correctCount}).`,
@@ -421,7 +425,11 @@ export default function CreatorQuizDetailPage() {
       }
 
       const correctCount = q.options.filter((o) => o.isCorrect).length;
-      if (q.questionType === QuestionType.SINGLE_CHOICE || q.questionType === QuestionType.TRUE_FALSE) {
+      if (
+        q.questionType === QuestionType.SINGLE_CHOICE ||
+        q.questionType === QuestionType.TRUE_FALSE ||
+        q.questionType === QuestionType.CODE_SNIPPET
+      ) {
         if (correctCount !== 1) {
           setActionError(
             `Question ${i + 1} (${q.questionType}) must have exactly 1 correct answer. Currently has ${correctCount}.`,
@@ -695,8 +703,13 @@ export default function CreatorQuizDetailPage() {
             { text: '', isCorrect: false },
           ];
 
+    const defaultPrompt =
+      type === QuestionType.CODE_SNIPPET
+        ? 'What will be the output of the following code?\n\n```python\n# Paste your code snippet here\n```'
+        : '';
+
     const newQuestion: CreateQuestionRequest = {
-      text: '',
+      text: defaultPrompt,
       questionType: type,
       marks: 1,
       negativeMarks: selectedVersion?.defaultNegativeMarks ?? 0,
@@ -1303,6 +1316,8 @@ export default function CreatorQuizDetailPage() {
                           {[
                             { type: QuestionType.MULTIPLE_CHOICE, label: 'Multiple Choice' },
                             { type: QuestionType.TRUE_FALSE, label: 'True / False' },
+                            { type: QuestionType.CODE_SNIPPET, label: 'Code Snippet' },
+                            { type: QuestionType.CODING, label: 'Coding Question' },
                             { type: QuestionType.FILL_IN_BLANK, label: 'Fill in Blank' },
                             { type: QuestionType.MATCHING, label: 'Matching' },
                             { type: QuestionType.ORDERING, label: 'Ordering' },
@@ -1440,6 +1455,16 @@ export default function CreatorQuizDetailPage() {
                             type: QuestionType.TRUE_FALSE,
                             label: 'True / False',
                             hint: 'Binary',
+                          },
+                          {
+                            type: QuestionType.CODE_SNIPPET,
+                            label: 'Code Snippet',
+                            hint: 'Code block MCQ',
+                          },
+                          {
+                            type: QuestionType.CODING,
+                            label: 'Coding Question',
+                            hint: 'Write code',
                           },
                         ].map((item) => {
                           const checked = aiQuestionTypes.includes(item.type);
@@ -1944,6 +1969,44 @@ export default function CreatorQuizDetailPage() {
                                 <strong>Matching Pairs:</strong>{' '}
                                 {(cfg.pairs ?? []).map((p) => `${p.left} = ${p.right}`).join(' · ')}
                               </span>
+                            );
+                          }
+                          if (q.questionType === QuestionType.CODING) {
+                            const codeLang = cfg.programmingLanguage || 'python';
+                            return (
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                                <div>
+                                  <strong>Language:</strong> {formatCodeLanguageLabel(codeLang)}
+                                  {cfg.expectedOutput ? (
+                                    <>
+                                      {' · '}
+                                      <strong>Expected Output:</strong>{' '}
+                                      <code>{cfg.expectedOutput}</code>
+                                    </>
+                                  ) : null}
+                                </div>
+                                {cfg.starterCode && (
+                                  <div>
+                                    <strong>Starter Code:</strong>
+                                    <MathText
+                                      text={`\`\`\`${codeLang}\n${cfg.starterCode}\n\`\`\``}
+                                    />
+                                  </div>
+                                )}
+                                {cfg.sampleSolution && (
+                                  <div>
+                                    <strong>Reference Solution:</strong>
+                                    <MathText
+                                      text={`\`\`\`${codeLang}\n${cfg.sampleSolution}\n\`\`\``}
+                                    />
+                                  </div>
+                                )}
+                                {cfg.rubricKeywords && cfg.rubricKeywords.length > 0 && (
+                                  <div>
+                                    <strong>Key Constructs:</strong> {cfg.rubricKeywords.join(', ')}
+                                  </div>
+                                )}
+                              </div>
                             );
                           }
                           return (

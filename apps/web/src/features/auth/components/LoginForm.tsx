@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { Link } from 'react-router';
 import type { LoginRequest } from '../types/auth.types';
 import { Input } from '@/components/ui/Input/Input';
 import { Button } from '@/components/ui/Button/Button';
@@ -48,6 +49,12 @@ export function LoginForm({ onSubmit, isLoading, error }: LoginFormProps) {
         placeholder="••••••••"
         autoComplete="current-password"
       />
+
+      <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '-6px' }}>
+        <Link to="/forgot-password" className={styles.switchAuthLink} style={{ fontSize: '0.84rem' }}>
+          Forgot password?
+        </Link>
+      </div>
 
       <div className={styles.formActions}>
         <Button

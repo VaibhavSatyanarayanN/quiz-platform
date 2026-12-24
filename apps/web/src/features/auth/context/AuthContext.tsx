@@ -9,6 +9,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
 
   const [hasToken, setHasToken] = useState(() => !!tokens.getAccessToken());
+  const [didLogout, setDidLogout] = useState(false);
 
   const { data: user, isLoading } = useQuery({
     queryKey: authKeys.me(),
@@ -20,13 +21,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback((tokenResponse: LoginResponse) => {
     tokens.setTokens(tokenResponse.accessToken, tokenResponse.refreshToken);
+    setDidLogout(false);
     setHasToken(true);
+  }, []);
+
+  const clearLogoutFlag = useCallback(() => {
+    setDidLogout(false);
   }, []);
 
   const logout = useCallback(() => {
     tokens.clearTokens();
+    setDidLogout(true);
     setHasToken(false);
-    queryClient.removeQueries({ queryKey: authKeys.me() });
+    queryClient.clear();
   }, [queryClient]);
 
   const value = useMemo<AuthContextValue>(() => {
@@ -44,10 +51,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isOrganizationCreator,
       isIndependentCreator,
       currentOrganization,
+      didLogout,
+      clearLogoutFlag,
       login,
       logout,
     };
-  }, [user, isLoading, hasToken, login, logout]);
+  }, [user, isLoading, hasToken, didLogout, clearLogoutFlag, login, logout]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

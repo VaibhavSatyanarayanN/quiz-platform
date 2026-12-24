@@ -14,6 +14,8 @@ export interface AuthContextValue {
   isOrganizationCreator: boolean;
   isIndependentCreator: boolean;
   currentOrganization: OrganizationMembership | null;
+  didLogout: boolean;
+  clearLogoutFlag: () => void;
   login: (data: LoginResponse) => void;
   logout: () => void;
 }

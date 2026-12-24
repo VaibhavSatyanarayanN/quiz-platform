@@ -25,6 +25,7 @@ export class AiService {
   private readonly logger = new Logger(AiService.name);
   private readonly baseUrl: string;
   private readonly timeoutMs: number;
+  private readonly internalApiKey: string;
 
   constructor(
     private readonly httpService: HttpService,
@@ -42,10 +43,19 @@ export class AiService {
       throw new Error('AI_SERVICE_TIMEOUT_MS must be a positive finite number.');
     }
     this.timeoutMs = timeoutConfig;
+    this.internalApiKey = (
+      this.configService.get<string>('AI_INTERNAL_API_KEY') ?? ''
+    ).trim();
 
     this.logger.log(
       `AiService initialized. Target: ${this.baseUrl}, Timeout: ${this.timeoutMs}ms`,
     );
+  }
+
+  private getInternalAuthHeaders(): Record<string, string> {
+    return this.internalApiKey
+      ? { 'X-Internal-Api-Key': this.internalApiKey }
+      : {};
   }
 
   private validateAndNormalizeUrl(rawUrl: string): string {
@@ -124,6 +134,7 @@ export class AiService {
           headers: {
             'Content-Type': 'application/json',
             'X-Request-Id': requestId,
+            ...this.getInternalAuthHeaders(),
           },
         },
       );
@@ -208,6 +219,7 @@ export class AiService {
           headers: {
             ...form.getHeaders(),
             'X-Request-Id': requestId,
+            ...this.getInternalAuthHeaders(),
           },
           // 15 MB to account for multipart overhead with a 10 MB payload limit
           maxBodyLength: 15 * 1024 * 1024,

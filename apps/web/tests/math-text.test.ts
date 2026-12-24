@@ -1,6 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseMathSegments } from '../src/components/ui/MathText/math-parser.ts';
+import {
+  hasRichMarkup,
+  parseMathSegments,
+} from '../src/components/ui/MathText/math-parser.ts';
+import {
+  formatCodeLanguageLabel,
+  tokenizeCode,
+} from '../src/components/ui/MathText/code-highlight.ts';
 
 test('Phase 1 — MathText LaTeX Parser', async (t) => {
   await t.test('returns single text segment when no dollar signs exist', () => {
@@ -33,5 +40,39 @@ test('Phase 1 — MathText LaTeX Parser', async (t) => {
     // \$50 -> literal $50; "$100 or " ends with space before second $ so treated as literal text
     assert.equal(res.every((s) => s.type === 'text'), true);
     assert.equal(res.map((s) => s.content).join(''), 'Price is $50 and $100 or $200 today.');
+  });
+
+  await t.test('parses fenced Markdown code blocks and inline code without misparsing $ inside code', () => {
+    const prompt =
+      'What does this print?\n```javascript\nconst total = `$${price} and $${tax}`;\nconsole.log(total);\n```\nUse `O(1)` space and complexity $O(n)$.';
+    const res = parseMathSegments(prompt);
+
+    const codeBlock = res.find((s) => s.type === 'code_block');
+    assert.ok(codeBlock);
+    assert.equal(codeBlock.language, 'javascript');
+    assert.equal(
+      codeBlock.content,
+      'const total = `$${price} and $${tax}`;\nconsole.log(total);',
+    );
+
+    const inlineCode = res.find((s) => s.type === 'inline_code');
+    assert.deepEqual(inlineCode, { type: 'inline_code', content: 'O(1)' });
+
+    const inlineMath = res.find((s) => s.type === 'inline');
+    assert.deepEqual(inlineMath, { type: 'inline', content: 'O(n)' });
+
+    assert.equal(hasRichMarkup(prompt), true);
+    assert.equal(hasRichMarkup('Plain question without math or code'), false);
+  });
+
+  await t.test('tokenizes syntax tokens and formats language labels cleanly', () => {
+    const tokens = tokenizeCode('def add(a, b):\n    # sum\n    return a + 1', 'py');
+    assert.equal(tokens.some((tok) => tok.type === 'keyword' && tok.value === 'def'), true);
+    assert.equal(tokens.some((tok) => tok.type === 'function' && tok.value === 'add'), true);
+    assert.equal(tokens.some((tok) => tok.type === 'comment' && tok.value === '# sum'), true);
+    assert.equal(tokens.some((tok) => tok.type === 'number' && tok.value === '1'), true);
+    assert.equal(formatCodeLanguageLabel('py'), 'Python');
+    assert.equal(formatCodeLanguageLabel('cpp'), 'C++');
+    assert.equal(formatCodeLanguageLabel(undefined), 'Code');
   });
 });

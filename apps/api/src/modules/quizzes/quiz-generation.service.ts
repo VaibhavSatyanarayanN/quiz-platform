@@ -57,6 +57,7 @@ export interface FormattedQuestionToPersist {
   cognitiveLevel?: string | null;
   learningObjectiveId?: string | null;
   correctAnswer?: string | null;
+  questionConfig?: Record<string, any> | null;
   validationFeedback?: Record<string, any> | null;
   pedagogyFeedback?: Record<string, any> | null;
   options: Array<{
@@ -1111,6 +1112,7 @@ export class QuizGenerationService {
           questionType: qData.questionType,
           order: normalizedOrder,
           marks: qData.marks ?? 1,
+          questionConfig: qData.questionConfig ?? null,
         });
 
         const savedQuestion = await manager.save(Question, question);
@@ -1232,13 +1234,17 @@ export class QuizGenerationService {
         canonicalType = QuestionType.MULTIPLE_CHOICE;
       } else if (rawType === QuestionType.TRUE_FALSE) {
         canonicalType = QuestionType.TRUE_FALSE;
+      } else if (rawType === QuestionType.CODE_SNIPPET) {
+        canonicalType = QuestionType.CODE_SNIPPET;
+      } else if (rawType === QuestionType.CODING) {
+        canonicalType = QuestionType.CODING;
       } else if (rawType === 'open_ended') {
         throw new BadRequestException(
-          `Question ${idx + 1} has unsupported questionType "open_ended". Quiz versions only support single_choice, multiple_choice, and true_false questions with selectable options.`,
+          `Question ${idx + 1} has unsupported questionType "open_ended". Quiz versions support single_choice, multiple_choice, true_false, code_snippet, and coding questions.`,
         );
       } else {
         throw new BadRequestException(
-          `Question ${idx + 1} has unsupported questionType "${q.questionType}". Allowed: single_choice, multiple_choice, true_false.`,
+          `Question ${idx + 1} has unsupported questionType "${q.questionType}". Allowed: single_choice, multiple_choice, true_false, code_snippet, coding.`,
         );
       }
 
@@ -1283,8 +1289,43 @@ export class QuizGenerationService {
       // Validate options and answer constraints per question type
       const normalizedOptions: ReviewOptionResponseDto[] = [];
       let resolvedCorrectAnswer: string | null = null;
+      let resolvedQuestionConfig: Record<string, any> | null =
+        q.questionConfig !== undefined
+          ? q.questionConfig
+          : (priorQuestion?.questionConfig ?? null);
 
-      if (canonicalType === QuestionType.TRUE_FALSE) {
+      if (canonicalType === QuestionType.CODING) {
+        const cfg = (resolvedQuestionConfig ?? {}) as Record<string, any>;
+        const rawSolution =
+          typeof cfg.sampleSolution === 'string' && cfg.sampleSolution.trim().length > 0
+            ? cfg.sampleSolution.trim()
+            : typeof q.correctAnswer === 'string' && q.correctAnswer.trim().length > 0
+              ? q.correctAnswer.trim()
+              : typeof priorQuestion?.correctAnswer === 'string'
+                ? priorQuestion.correctAnswer.trim()
+                : '';
+
+        const programmingLanguage =
+          typeof cfg.programmingLanguage === 'string' && cfg.programmingLanguage.trim().length > 0
+            ? cfg.programmingLanguage.trim().toLowerCase()
+            : 'python';
+        const starterCode =
+          typeof cfg.starterCode === 'string' ? cfg.starterCode : '';
+        const expectedOutput =
+          typeof cfg.expectedOutput === 'string' ? cfg.expectedOutput.trim() : '';
+        const rubricKeywords = Array.isArray(cfg.rubricKeywords)
+          ? cfg.rubricKeywords.map((kw: unknown) => String(kw).trim()).filter(Boolean)
+          : [];
+
+        resolvedCorrectAnswer = rawSolution || null;
+        resolvedQuestionConfig = {
+          programmingLanguage,
+          starterCode,
+          expectedOutput,
+          sampleSolution: rawSolution,
+          rubricKeywords,
+        };
+      } else if (canonicalType === QuestionType.TRUE_FALSE) {
         const rawCorrectAns =
           typeof q.correctAnswer === 'string' && q.correctAnswer.trim() !== ''
             ? q.correctAnswer.trim().toLowerCase()
@@ -1408,10 +1449,14 @@ export class QuizGenerationService {
         }
 
         // Reconcile explicit correctAnswer option reference if provided
+        const isSingleSelectChoice =
+          canonicalType === QuestionType.SINGLE_CHOICE ||
+          canonicalType === QuestionType.CODE_SNIPPET;
+
         if (
           typeof q.correctAnswer === 'string' &&
           q.correctAnswer.trim().length > 0 &&
-          canonicalType === QuestionType.SINGLE_CHOICE
+          isSingleSelectChoice
         ) {
           const ref = q.correctAnswer.trim();
           const matchedById = normalizedOptions.find((o) => o.id === ref);
@@ -1440,10 +1485,10 @@ export class QuizGenerationService {
         }
 
         const correctOptions = normalizedOptions.filter((o) => o.isCorrect);
-        if (canonicalType === QuestionType.SINGLE_CHOICE) {
+        if (isSingleSelectChoice) {
           if (correctOptions.length !== 1) {
             throw new BadRequestException(
-              `Question ${idx + 1} (single_choice) must have exactly 1 correct option. Found: ${correctOptions.length}.`,
+              `Question ${idx + 1} (${canonicalType}) must have exactly 1 correct option. Found: ${correctOptions.length}.`,
             );
           }
           resolvedCorrectAnswer = correctOptions[0].id;
@@ -1474,6 +1519,7 @@ export class QuizGenerationService {
             ? q.learningObjectiveId || null
             : (priorQuestion?.learningObjectiveId ?? null),
         correctAnswer: resolvedCorrectAnswer,
+        questionConfig: resolvedQuestionConfig,
         validationFeedback:
           q.validationFeedback !== undefined
             ? (q.validationFeedback as Record<string, any> | null)
@@ -1531,6 +1577,7 @@ export class QuizGenerationService {
         cognitiveLevel: q.cognitiveLevel ?? null,
         learningObjectiveId: q.learningObjectiveId ?? null,
         correctAnswer: q.correctAnswer ?? fallbackCorrectAnswer,
+        questionConfig: q.questionConfig ?? null,
         validationFeedback: q.validationFeedback ?? null,
         pedagogyFeedback: q.pedagogyFeedback ?? null,
         options,

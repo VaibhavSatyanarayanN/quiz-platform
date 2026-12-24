@@ -11,6 +11,10 @@ export interface RichQuestionConfig {
   sampleAnswer?: string;
   maxWords?: number;
   imageUrl?: string;
+  programmingLanguage?: string;
+  starterCode?: string;
+  expectedOutput?: string;
+  sampleSolution?: string;
 }
 
 export function isChoiceQuestionType(type?: QuestionType | string | null): boolean {
@@ -18,7 +22,8 @@ export function isChoiceQuestionType(type?: QuestionType | string | null): boole
   return (
     type === QuestionType.SINGLE_CHOICE ||
     type === QuestionType.MULTIPLE_CHOICE ||
-    type === QuestionType.TRUE_FALSE
+    type === QuestionType.TRUE_FALSE ||
+    type === QuestionType.CODE_SNIPPET
   );
 }
 
@@ -30,6 +35,7 @@ export function isRichResponseProvided(
   switch (questionType) {
     case QuestionType.FILL_IN_BLANK:
     case QuestionType.OPEN_ENDED:
+    case QuestionType.CODING:
       return typeof payload.textAnswer === 'string' && payload.textAnswer.trim().length > 0;
     case QuestionType.ORDERING:
       return Array.isArray(payload.orderedItemIds) && payload.orderedItemIds.length > 0;
@@ -139,6 +145,42 @@ export function gradeRichQuestionResponse(params: {
       return { isAnswered: true, isCorrect: matched / keywords.length >= 0.6 };
     }
 
+    case QuestionType.CODING: {
+      const rawCode = (responsePayload.textAnswer ?? '').trim();
+      const normalizedCode = rawCode.replace(/\s+/g, ' ').toLowerCase();
+      const normalizedStarter = (config?.starterCode ?? '')
+        .trim()
+        .replace(/\s+/g, ' ')
+        .toLowerCase();
+
+      // Submitting untouched starter template code never scores full marks
+      if (normalizedStarter && normalizedCode === normalizedStarter) {
+        return { isAnswered: true, isCorrect: false };
+      }
+
+      const normalizedSolution = (config?.sampleSolution ?? config?.sampleAnswer ?? '')
+        .trim()
+        .replace(/\s+/g, ' ')
+        .toLowerCase();
+      if (normalizedSolution && normalizedCode === normalizedSolution) {
+        return { isAnswered: true, isCorrect: true };
+      }
+
+      const keywords = Array.isArray(config?.rubricKeywords)
+        ? config!.rubricKeywords
+            .map((k) => String(k).trim().replace(/\s+/g, ' ').toLowerCase())
+            .filter(Boolean)
+        : [];
+      if (keywords.length > 0) {
+        const matched = keywords.filter((kw) => normalizedCode.includes(kw)).length;
+        return { isAnswered: true, isCorrect: matched / keywords.length >= 0.6 };
+      }
+
+      // Fallback when no rubric keywords are configured: require substantive non-starter code
+      const nonWhitespaceLength = rawCode.replace(/\s+/g, '').length;
+      return { isAnswered: true, isCorrect: nonWhitespaceLength >= 15 };
+    }
+
     default:
       return { isAnswered: false, isCorrect: false };
   }
@@ -216,6 +258,14 @@ export function sanitizeQuestionConfigForLearner(
       return {
         ...base,
         maxWords: config.maxWords ?? 250,
+      };
+
+    case QuestionType.CODING:
+      return {
+        ...base,
+        programmingLanguage: config.programmingLanguage || 'python',
+        ...(config.starterCode ? { starterCode: config.starterCode } : {}),
+        ...(config.expectedOutput ? { expectedOutput: config.expectedOutput } : {}),
       };
 
     default:

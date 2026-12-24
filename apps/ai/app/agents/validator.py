@@ -37,9 +37,11 @@ For each question, assess:
 2. Whether the wording is clear and unambiguous.
 3. Whether the correct answer is actually supported by the permitted source.
 4. Whether the explanation agrees with the correct answer.
-5. Whether options are plausible and there is one defensible correct answer for mcq, or two or more defensible correct answers (comma-separated option_ids) for multiple_choice.
-6. Whether the question matches its assigned learning objective.
-7. Whether the answer is consistent with the question type.
+5. Whether options are plausible and there is one defensible correct answer for mcq or code_snippet, or two or more defensible correct answers (comma-separated option_ids) for multiple_choice.
+6. For code_snippet questions: verify the question_text contains a syntactically valid fenced Markdown code block (```lang ... ```) and that the traced output, bug, or behavior matches the marked correct_answer exactly.
+7. For coding questions: verify the problem specification is unambiguous, starter_code matches the prompt, and correct_answer contains a working reference solution consistent with expected_output and rubric_keywords.
+8. Whether the question matches its assigned learning objective.
+9. Whether the answer is consistent with the question type.
 
 Rules:
 - Return one result for every input question.

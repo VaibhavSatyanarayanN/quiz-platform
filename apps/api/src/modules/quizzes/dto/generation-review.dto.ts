@@ -87,8 +87,11 @@ export class ReviewQuestionInputDto {
 
   @IsOptional()
   @IsString()
-  @MaxLength(2000)
+  @MaxLength(3500)
   correctAnswer?: string | null;
+
+  @IsOptional()
+  questionConfig?: Record<string, any> | null;
 
   @IsOptional()
   validationFeedback?: Record<string, any> | null;
@@ -140,6 +143,7 @@ export class ReviewQuestionResponseDto {
   cognitiveLevel: string | null;
   learningObjectiveId: string | null;
   correctAnswer: string | null;
+  questionConfig?: Record<string, any> | null;
   validationFeedback: Record<string, any> | null;
   pedagogyFeedback: Record<string, any> | null;
   options: ReviewOptionResponseDto[];

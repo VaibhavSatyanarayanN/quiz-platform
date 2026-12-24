@@ -396,10 +396,16 @@ export class StudyStudioService {
     sourceText?: string;
   }): Promise<Array<{ front: string; back: string; hint: string | null }>> {
     const aiUrl = this.configService?.get<string>('AI_SERVICE_URL') || 'http://127.0.0.1:8000';
+    const internalApiKey = (
+      this.configService?.get<string>('AI_INTERNAL_API_KEY') ?? ''
+    ).trim();
     try {
       const response = await fetch(`${aiUrl.replace(/\/+$/, '')}/generate-flashcards`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(internalApiKey ? { 'X-Internal-Api-Key': internalApiKey } : {}),
+        },
         body: JSON.stringify({
           topic: params.topic,
           card_count: params.cardCount,

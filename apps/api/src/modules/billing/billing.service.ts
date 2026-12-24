@@ -5,6 +5,7 @@ import {
   Logger,
   NotFoundException,
   Optional,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -95,6 +96,20 @@ export class BillingService {
     const keyId = this.configService?.get<string>('RAZORPAY_KEY_ID');
     const keySecret = this.configService?.get<string>('RAZORPAY_KEY_SECRET');
     return Boolean(keyId && keySecret);
+  }
+
+  private isSandboxBillingAllowed(): boolean {
+    const nodeEnv =
+      this.configService?.get<string>('NODE_ENV') ??
+      process.env.NODE_ENV ??
+      'development';
+    if (nodeEnv !== 'production') {
+      return true;
+    }
+    const rawFlag = this.configService?.get<boolean | string>(
+      'ALLOW_SANDBOX_BILLING',
+    );
+    return rawFlag === true || rawFlag === 'true' || rawFlag === '1';
   }
 
   private resolveRazorpayPlanId(plan: SubscriptionPlan): string | null {
@@ -431,7 +446,13 @@ export class BillingService {
       };
     }
 
-    // Clean sandbox mode when Razorpay keys or plan IDs are not configured yet
+    // Clean sandbox mode when Razorpay keys or plan IDs are not configured yet (dev/staging only)
+    if (!this.isSandboxBillingAllowed()) {
+      throw new ServiceUnavailableException(
+        'Live Razorpay billing is not configured on this server. Please configure RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, and plan IDs or contact support.',
+      );
+    }
+
     const sandboxSubId = `sub_sandbox_${randomBytes(6).toString('hex')}`;
     subscription.razorpaySubscriptionId = sandboxSubId;
     await this.subscriptionRepository.save(subscription);
@@ -488,6 +509,8 @@ export class BillingService {
       }
     } else if (razorpayConfigured && dto.mode === 'sandbox') {
       throw new ForbiddenException('Sandbox checkout bypass is disabled when Razorpay is configured');
+    } else if (!this.isSandboxBillingAllowed()) {
+      throw new ForbiddenException('Sandbox checkout activation is disabled in production');
     }
 
     const now = new Date();
@@ -590,6 +613,12 @@ export class BillingService {
       };
     }
 
+    if (!this.isSandboxBillingAllowed()) {
+      throw new ServiceUnavailableException(
+        'Live Razorpay billing is not configured on this server. Please contact support to purchase AI credit top-ups.',
+      );
+    }
+
     const sandboxOrderId = `order_sandbox_${randomBytes(6).toString('hex')}`;
     return {
       mode: 'sandbox' as const,
@@ -638,6 +667,8 @@ export class BillingService {
       }
     } else if (razorpayConfigured && dto.mode === 'sandbox') {
       throw new ForbiddenException('Sandbox top-up bypass is disabled when Razorpay is configured');
+    } else if (!this.isSandboxBillingAllowed()) {
+      throw new ForbiddenException('Sandbox top-up activation is disabled in production');
     }
 
     const eventId = `topup_${dto.razorpayPaymentId || dto.razorpayOrderId}`;

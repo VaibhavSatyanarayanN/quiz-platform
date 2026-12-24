@@ -17,8 +17,8 @@ export function validateReviewQuestion(
   const trimmedText = (question.text ?? '').trim();
   if (!trimmedText) {
     errors.push(`${label}: Question text cannot be empty.`);
-  } else if (trimmedText.length > 2000) {
-    errors.push(`${label}: Question text cannot exceed 2000 characters.`);
+  } else if (trimmedText.length > 4500) {
+    errors.push(`${label}: Question text cannot exceed 4500 characters.`);
   }
 
   const marks = Number(question.marks);
@@ -30,8 +30,20 @@ export function validateReviewQuestion(
 
   if (qType === 'open_ended') {
     errors.push(
-      `${label}: Open-ended questions are not supported in QuizVersion assessments. Use single_choice, multiple_choice, or true_false.`,
+      `${label}: Open-ended questions are not supported in QuizVersion assessments. Use single_choice, multiple_choice, true_false, code_snippet, or coding.`,
     );
+    return errors;
+  }
+
+  if (qType === QuestionType.CODING) {
+    const cfg = (question.questionConfig ?? {}) as Record<string, unknown>;
+    const sampleSolution =
+      typeof cfg.sampleSolution === 'string' && cfg.sampleSolution.trim()
+        ? cfg.sampleSolution.trim()
+        : (question.correctAnswer ?? '').trim();
+    if (!sampleSolution) {
+      errors.push(`${label}: Coding questions must include a reference solution.`);
+    }
     return errors;
   }
 
@@ -54,7 +66,11 @@ export function validateReviewQuestion(
     return errors;
   }
 
-  if (qType === QuestionType.SINGLE_CHOICE || qType === QuestionType.MULTIPLE_CHOICE) {
+  if (
+    qType === QuestionType.SINGLE_CHOICE ||
+    qType === QuestionType.MULTIPLE_CHOICE ||
+    qType === QuestionType.CODE_SNIPPET
+  ) {
     if (options.length < 2) {
       errors.push(`${label}: Choice questions must have at least 2 options.`);
     } else if (options.length > 8) {
@@ -76,9 +92,12 @@ export function validateReviewQuestion(
     });
 
     const correctCount = options.filter((o) => o.isCorrect).length;
-    if (qType === QuestionType.SINGLE_CHOICE && correctCount !== 1) {
+    if (
+      (qType === QuestionType.SINGLE_CHOICE || qType === QuestionType.CODE_SNIPPET) &&
+      correctCount !== 1
+    ) {
       errors.push(
-        `${label}: Single-choice questions must have exactly 1 correct option (currently ${correctCount}).`,
+        `${label}: ${qType === QuestionType.CODE_SNIPPET ? 'Code-snippet' : 'Single-choice'} questions must have exactly 1 correct option (currently ${correctCount}).`,
       );
     } else if (qType === QuestionType.MULTIPLE_CHOICE && correctCount < 1) {
       errors.push(`${label}: Multiple-choice questions must have at least 1 correct option.`);
@@ -167,6 +186,7 @@ export function areQuestionSetsEqual(
       explanation: (q.explanation ?? '').trim() || null,
       difficulty: (q.difficulty ?? '').trim().toLowerCase() || null,
       correctAnswer: (q.correctAnswer ?? '').trim() || null,
+      questionConfig: q.questionConfig ?? null,
       options: (q.options ?? []).map((o, oIdx) => ({
         id: o.id,
         text: (o.text ?? '').trim(),

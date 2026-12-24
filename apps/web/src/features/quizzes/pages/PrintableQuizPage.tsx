@@ -6,7 +6,7 @@ import { useAuth } from '@/features/auth/hooks/use-auth';
 import { LoadingSpinner } from '@/components/feedback/LoadingSpinner';
 import { Alert } from '@/components/feedback/Alert';
 import { Button } from '@/components/ui/Button/Button';
-import { MathText } from '@/components/ui/MathText/MathText';
+import { MathText, formatCodeLanguageLabel } from '@/components/ui/MathText/MathText';
 import { QuestionType } from '../types/quiz.types';
 import {
   formatQuestionTypeLabel,
@@ -340,6 +340,55 @@ export default function PrintableQuizPage() {
                       )}
                     </div>
                   )
+                )}
+
+                {q.questionType === QuestionType.CODING && (
+                  <div style={{ marginTop: '8px' }}>
+                    <div style={{ fontSize: '0.82rem', color: '#334155', marginBottom: '6px' }}>
+                      <strong>Language:</strong> {formatCodeLanguageLabel(cfg?.programmingLanguage)}
+                    </div>
+                    {cfg?.starterCode && (
+                      <div style={{ marginBottom: '8px' }}>
+                        <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#475569' }}>
+                          Starter Code:
+                        </div>
+                        <MathText
+                          text={`\`\`\`${cfg.programmingLanguage || 'python'}\n${cfg.starterCode}\n\`\`\``}
+                        />
+                      </div>
+                    )}
+                    {cfg?.expectedOutput && (
+                      <div style={{ fontSize: '0.82rem', color: '#334155', marginBottom: '8px' }}>
+                        <strong>Expected Output / Sample I/O:</strong>{' '}
+                        <code>{cfg.expectedOutput}</code>
+                      </div>
+                    )}
+                    {mode === 'paper' ? (
+                      <div className={styles.openEndedLines}>
+                        <div className={styles.writingLine} />
+                        <div className={styles.writingLine} />
+                        <div className={styles.writingLine} />
+                        <div className={styles.writingLine} />
+                        <div className={styles.writingLine} />
+                      </div>
+                    ) : (
+                      <div className={styles.answerKeyBox}>
+                        {cfg?.sampleSolution && (
+                          <div>
+                            <strong>Reference Solution:</strong>
+                            <MathText
+                              text={`\`\`\`${cfg.programmingLanguage || 'python'}\n${cfg.sampleSolution}\n\`\`\``}
+                            />
+                          </div>
+                        )}
+                        {cfg?.rubricKeywords && cfg.rubricKeywords.length > 0 && (
+                          <div style={{ marginTop: '6px' }}>
+                            <strong>Key Constructs:</strong> {cfg.rubricKeywords.join(', ')}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 )}
               </div>
             );

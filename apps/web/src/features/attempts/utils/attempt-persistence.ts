@@ -155,7 +155,8 @@ export function computeNextSelectedOptions(
 
   if (
     questionType === QuestionType.SINGLE_CHOICE ||
-    questionType === QuestionType.TRUE_FALSE
+    questionType === QuestionType.TRUE_FALSE ||
+    questionType === QuestionType.CODE_SNIPPET
   ) {
     return [toggledOptionId];
   }

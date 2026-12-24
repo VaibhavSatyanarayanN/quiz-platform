@@ -75,7 +75,9 @@ Requirements:
    language (such as Hindi, Marathi, Tamil, Telugu, Bengali, Gujarati, Kannada,
    or Hinglish) is requested, keep JSON keys and IDs in English while tailoring
    learning objectives and concepts naturally to that language.
-6. Respect the requested question types.
+6. Respect the requested question types (including code_snippet output/debugging
+   code-reading MCQs and coding write-code problem tasks when requested for
+   programming or computer science subjects).
 7. When source material is supplied, ground the plan in that material.
 8. Do not invent facts or claim that the source covers concepts it does not.
 9. Give every learning objective a unique objective_id.

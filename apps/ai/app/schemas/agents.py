@@ -58,10 +58,17 @@ class QuestionOption(StrictSchema):
 
 class GeneratedQuestion(StrictSchema):
     question_id: str = Field(min_length=1, max_length=50)
-    question_type: Literal["mcq", "multiple_choice", "true_false", "open_ended"]
-    question_text: str = Field(min_length=5, max_length=3000)
+    question_type: Literal[
+        "mcq",
+        "multiple_choice",
+        "true_false",
+        "code_snippet",
+        "coding",
+        "open_ended",
+    ]
+    question_text: str = Field(min_length=5, max_length=4500)
     options: list[QuestionOption] = Field(default_factory=list)
-    correct_answer: str = Field(min_length=1, max_length=2000)
+    correct_answer: str = Field(min_length=1, max_length=3500)
     explanation: str = Field(min_length=1, max_length=3000)
     difficulty: Literal["easy", "medium", "hard"]
     cognitive_level: Literal[
@@ -73,6 +80,38 @@ class GeneratedQuestion(StrictSchema):
         "create",
     ]
     learning_objective_id: str = Field(min_length=1, max_length=50)
+    programming_language: str | None = Field(
+        default=None,
+        max_length=50,
+        description=(
+            "Target programming language (e.g. python, javascript, java, cpp, sql) "
+            "for code_snippet or coding questions; null otherwise."
+        ),
+    )
+    starter_code: str | None = Field(
+        default=None,
+        max_length=3000,
+        description=(
+            "Optional starter code template shown to the learner in coding questions; "
+            "null for non-coding questions."
+        ),
+    )
+    expected_output: str | None = Field(
+        default=None,
+        max_length=1000,
+        description=(
+            "Optional sample input and expected output specification for coding questions; "
+            "null for non-coding questions."
+        ),
+    )
+    rubric_keywords: list[str] = Field(
+        default_factory=list,
+        max_length=15,
+        description=(
+            "Key code tokens, language constructs, or algorithm concepts expected in a "
+            "valid coding solution (3 to 6 short tokens for coding questions; empty otherwise)."
+        ),
+    )
     source_pages: list[int] = Field(default_factory=list)
     source_evidence: list[str] = Field(
         default_factory=list,
@@ -89,7 +128,7 @@ class GeneratedQuestion(StrictSchema):
         if any(page < 1 for page in self.source_pages):
             raise ValueError("Source page numbers must be positive.")
 
-        if self.question_type == "mcq":
+        if self.question_type in ("mcq", "code_snippet"):
             if len(self.options) < 2:
                 raise ValueError("MCQs require at least two options.")
 
@@ -101,6 +140,11 @@ class GeneratedQuestion(StrictSchema):
             if self.correct_answer not in option_ids:
                 raise ValueError(
                     "MCQ correct_answer must match an option_id."
+                )
+
+            if self.question_type == "code_snippet" and "```" not in self.question_text:
+                raise ValueError(
+                    "Code snippet questions must include a fenced Markdown code block (```lang ... ```) in question_text."
                 )
 
         elif self.question_type == "multiple_choice":
@@ -131,6 +175,12 @@ class GeneratedQuestion(StrictSchema):
             if self.correct_answer.lower() not in {"true", "false"}:
                 raise ValueError(
                     "True/false correct_answer must be true or false."
+                )
+
+        elif self.question_type == "coding":
+            if self.options:
+                raise ValueError(
+                    "Coding questions do not use option objects."
                 )
 
         elif self.options:

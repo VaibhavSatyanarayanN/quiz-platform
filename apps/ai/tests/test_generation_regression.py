@@ -473,3 +473,122 @@ async def test_gemini_provider_retry_on_503():
         assert isinstance(result, CurriculumPlan)
         assert provider.client.aio.models.generate_content.call_count == 2
         await provider.close()
+
+
+# 13. Code snippet & coding question schema validation + Gemini schema compatibility
+def test_code_snippet_and_coding_question_validation():
+    from pydantic import ValidationError
+    from app.providers.gemini_provider import _prepare_gemini_schema
+
+    # Valid code_snippet with fenced Markdown code block
+    snippet_q = GeneratedQuestion(
+        question_id="Q-CS-1",
+        question_type="code_snippet",
+        question_text="What is the output of:\n```python\nprint(len([1, 2, 3]))\n```",
+        options=[
+            QuestionOption(option_id="A", text="`2`"),
+            QuestionOption(option_id="B", text="`3`"),
+            QuestionOption(option_id="C", text="`4`"),
+            QuestionOption(option_id="D", text="`Error`"),
+        ],
+        correct_answer="B",
+        explanation="The list has 3 elements so `len(...)` returns `3`.",
+        difficulty="easy",
+        cognitive_level="apply",
+        learning_objective_id="obj-1",
+    )
+    assert snippet_q.question_type == "code_snippet"
+
+    # code_snippet without fenced Markdown code block must fail validation
+    with pytest.raises(ValidationError, match="fenced Markdown code block"):
+        GeneratedQuestion(
+            question_id="Q-CS-2",
+            question_type="code_snippet",
+            question_text="What does len([1, 2, 3]) return in Python?",
+            options=[
+                QuestionOption(option_id="A", text="2"),
+                QuestionOption(option_id="B", text="3"),
+            ],
+            correct_answer="B",
+            explanation="Missing code fence.",
+            difficulty="easy",
+            cognitive_level="apply",
+            learning_objective_id="obj-1",
+        )
+
+    # Valid coding question with starter_code, language, expected_output, rubric_keywords
+    coding_q = GeneratedQuestion(
+        question_id="Q-CODE-1",
+        question_type="coding",
+        question_text="Write a Python function `sum_even(nums)` that returns the sum of all even integers.",
+        options=[],
+        correct_answer="def sum_even(nums):\n    return sum(n for n in nums if n % 2 == 0)",
+        programming_language="python",
+        starter_code="def sum_even(nums):\n    # Write your solution\n    pass",
+        expected_output="sum_even([1, 2, 3, 4]) -> 6",
+        rubric_keywords=["def sum_even", "return", "% 2"],
+        explanation="Iterate over the list and accumulate numbers divisible by 2.",
+        difficulty="medium",
+        cognitive_level="create",
+        learning_objective_id="obj-1",
+    )
+    assert coding_q.question_type == "coding"
+    assert coding_q.programming_language == "python"
+
+    # coding question must not include MCQ options
+    with pytest.raises(ValidationError, match="Coding questions do not use option objects"):
+        GeneratedQuestion(
+            question_id="Q-CODE-2",
+            question_type="coding",
+            question_text="Write a function to reverse a string.",
+            options=[
+                QuestionOption(option_id="A", text="s[::-1]"),
+                QuestionOption(option_id="B", text="s.sort()"),
+            ],
+            correct_answer="def rev(s): return s[::-1]",
+            explanation="Invalid options on coding question.",
+            difficulty="easy",
+            cognitive_level="create",
+            learning_objective_id="obj-1",
+        )
+
+    # Verify Gemini schema preparation succeeds cleanly for updated QuestionSet
+    qset_schema = _prepare_gemini_schema(QuestionSet)
+    schema_str = json.dumps(qset_schema)
+    assert "$defs" not in qset_schema
+    assert "$ref" not in schema_str
+    assert "programming_language" in schema_str
+    assert "starter_code" in schema_str
+    assert "rubric_keywords" in schema_str
+
+
+# 14. Internal API key authentication guard tests
+def test_verify_internal_api_key_enforcement(monkeypatch):
+    from fastapi import HTTPException
+    from app.main import verify_internal_api_key
+    from app.core.config import settings as app_settings
+
+    # Dev without key -> allowed
+    monkeypatch.delenv("AI_INTERNAL_API_KEY", raising=False)
+    monkeypatch.setenv("APP_ENV", "development")
+    monkeypatch.setattr(app_settings, "internal_api_key", "")
+    monkeypatch.setattr(app_settings, "app_env", "development")
+    assert verify_internal_api_key(None) is None
+
+    # Production without key -> 503 fail-closed
+    monkeypatch.setenv("APP_ENV", "production")
+    with pytest.raises(HTTPException) as exc_503:
+        verify_internal_api_key(None)
+    assert exc_503.value.status_code == 503
+
+    # Key configured -> missing or wrong header returns 401; matching header passes
+    monkeypatch.setenv("AI_INTERNAL_API_KEY", "super-secret-internal-key")
+    with pytest.raises(HTTPException) as exc_401_missing:
+        verify_internal_api_key(None)
+    assert exc_401_missing.value.status_code == 401
+
+    with pytest.raises(HTTPException) as exc_401_wrong:
+        verify_internal_api_key("wrong-key")
+    assert exc_401_wrong.value.status_code == 401
+
+    assert verify_internal_api_key("super-secret-internal-key") is None

@@ -11,10 +11,15 @@ export interface RichQuestionConfig {
   sampleAnswer?: string;
   maxWords?: number;
   imageUrl?: string;
+  programmingLanguage?: string;
+  starterCode?: string;
+  expectedOutput?: string;
+  sampleSolution?: string;
 }
 
 export interface AnswerResponsePayload {
   textAnswer?: string;
+  codeLanguage?: string;
   orderedItemIds?: string[];
   matchedPairs?: Record<string, string>;
 }
@@ -24,7 +29,8 @@ export function isChoiceQuestionType(type?: string | null): boolean {
   return (
     type === 'single_choice' ||
     type === 'multiple_choice' ||
-    type === 'true_false'
+    type === 'true_false' ||
+    type === 'code_snippet'
   );
 }
 
@@ -36,6 +42,7 @@ export function isRichAnswerProvided(
   switch (questionType) {
     case 'fill_in_blank':
     case 'open_ended':
+    case 'coding':
       return typeof payload.textAnswer === 'string' && payload.textAnswer.trim().length > 0;
     case 'ordering':
       return Array.isArray(payload.orderedItemIds) && payload.orderedItemIds.length > 0;
@@ -58,6 +65,10 @@ export function formatQuestionTypeLabel(type: string): string {
       return 'Multiple Choice';
     case 'true_false':
       return 'True / False';
+    case 'code_snippet':
+      return 'Code Snippet';
+    case 'coding':
+      return 'Coding Question';
     case 'fill_in_blank':
       return 'Fill in the Blank';
     case 'ordering':
@@ -99,6 +110,14 @@ export function createDefaultRichConfig(type: string): RichQuestionConfig | unde
         rubricKeywords: [],
         sampleAnswer: '',
         maxWords: 150,
+      };
+    case 'coding':
+      return {
+        programmingLanguage: 'python',
+        starterCode: 'def solve():\n    # Write your solution here\n    pass\n',
+        expectedOutput: '',
+        sampleSolution: '',
+        rubricKeywords: [],
       };
     default:
       return undefined;

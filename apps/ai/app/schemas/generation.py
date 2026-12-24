@@ -12,7 +12,14 @@ from app.schemas.agents import (
 )
 
 
-QuestionType = Literal["mcq", "multiple_choice", "true_false", "open_ended"]
+QuestionType = Literal[
+    "mcq",
+    "multiple_choice",
+    "true_false",
+    "code_snippet",
+    "coding",
+    "open_ended",
+]
 Difficulty = Literal["easy", "medium", "hard"]
 
 

@@ -1,4 +1,8 @@
 import { validateEnv } from './env.validation.js';
+import {
+  resolvePostgresConnectionConfig,
+  resolveRedisConnectionConfig,
+} from './connection-config.util.js';
 
 describe('Environment Configuration Validation (Startup Guard)', () => {
   const validConfig = {
@@ -22,6 +26,29 @@ describe('Environment Configuration Validation (Startup Guard)', () => {
     expect(validated.REDIS_PORT).toBe(6379);
     expect(validated.DB_HOST).toBe('localhost');
     expect(validated.JWT_ACCESS_SECRET).toBe('super_secret_jwt_key_at_least_16_chars');
+  });
+
+  it('accepts managed cloud DATABASE_URL and REDIS_URL with SSL/TLS flags', () => {
+    const validated = validateEnv({
+      NODE_ENV: 'production',
+      DATABASE_URL: 'postgresql://neondb:secret@ep-demo.neon.tech/neondb?sslmode=require',
+      REDIS_URL: 'rediss://default:pass123@upstash-demo.upstash.io:6379/0',
+      JWT_ACCESS_SECRET: 'super_secret_jwt_key_at_least_16_chars',
+    });
+
+    expect(validated.TRUST_PROXY).toBe(true);
+    expect(validated.ALLOW_SANDBOX_BILLING).toBe(false);
+
+    const pgConn = resolvePostgresConnectionConfig(validated);
+    expect(pgConn.url).toContain('neon.tech');
+    expect(pgConn.ssl).toEqual({ rejectUnauthorized: false });
+
+    const redisConn = resolveRedisConnectionConfig(validated);
+    expect(redisConn.host).toBe('upstash-demo.upstash.io');
+    expect(redisConn.port).toBe(6379);
+    expect(redisConn.username).toBe('default');
+    expect(redisConn.password).toBe('pass123');
+    expect(redisConn.tls).toEqual({});
   });
 
   it('fails with clear error when required DB variables are missing', () => {

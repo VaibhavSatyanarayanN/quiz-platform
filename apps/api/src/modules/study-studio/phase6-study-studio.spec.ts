@@ -3,6 +3,7 @@ import { ForbiddenException, BadRequestException } from '@nestjs/common';
 import { QuestionType } from '../quizzes/enums/question-type.enum.js';
 import {
   gradeRichQuestionResponse,
+  isChoiceQuestionType,
   sanitizeQuestionConfigForLearner,
 } from '../quizzes/utils/rich-question-grader.util.js';
 import { StudyStudioService } from './study-studio.service.js';
@@ -159,6 +160,76 @@ describe('Phase 6 — Rich Question Grader & Learner Sanitizer', () => {
     expect(open).not.toHaveProperty('rubricKeywords');
     expect(open).not.toHaveProperty('sampleAnswer');
     expect(open).toMatchObject({ maxWords: 120 });
+
+    const coding = sanitizeQuestionConfigForLearner(
+      QuestionType.CODING,
+      {
+        programmingLanguage: 'python',
+        starterCode: 'def solve(x):\n    pass',
+        expectedOutput: 'solve(4) -> 16',
+        sampleSolution: 'def solve(x):\n    return x * x',
+        rubricKeywords: ['def solve', 'return'],
+      },
+      'seed-5',
+    );
+    expect(coding).not.toHaveProperty('sampleSolution');
+    expect(coding).not.toHaveProperty('rubricKeywords');
+    expect(coding).toMatchObject({
+      programmingLanguage: 'python',
+      starterCode: 'def solve(x):\n    pass',
+      expectedOutput: 'solve(4) -> 16',
+    });
+  });
+
+  it('classifies code_snippet as choice and grades coding questions deterministically', () => {
+    expect(isChoiceQuestionType(QuestionType.CODE_SNIPPET)).toBe(true);
+    expect(isChoiceQuestionType(QuestionType.CODING)).toBe(false);
+
+    const codingConfig = {
+      programmingLanguage: 'python',
+      starterCode: 'def sum_even(nums):\n    pass',
+      expectedOutput: '6',
+      sampleSolution: 'def sum_even(nums):\n    return sum(n for n in nums if n % 2 == 0)',
+      rubricKeywords: ['def sum_even', 'return', '% 2'],
+    };
+
+    // Unanswered
+    expect(
+      gradeRichQuestionResponse({
+        questionType: QuestionType.CODING,
+        config: codingConfig,
+        responsePayload: { textAnswer: '   ' },
+      }),
+    ).toEqual({ isAnswered: false, isCorrect: false });
+
+    // Untouched starter code never passes
+    expect(
+      gradeRichQuestionResponse({
+        questionType: QuestionType.CODING,
+        config: codingConfig,
+        responsePayload: { textAnswer: 'def sum_even(nums):\n    pass' },
+      }),
+    ).toEqual({ isAnswered: true, isCorrect: false });
+
+    // Matching rubric constructs (>= 60%) passes
+    expect(
+      gradeRichQuestionResponse({
+        questionType: QuestionType.CODING,
+        config: codingConfig,
+        responsePayload: {
+          textAnswer: 'def sum_even(nums):\n    total = 0\n    for x in nums:\n        if x % 2 == 0:\n            total += x\n    return total',
+        },
+      }),
+    ).toEqual({ isAnswered: true, isCorrect: true });
+
+    // Insufficient solution fails
+    expect(
+      gradeRichQuestionResponse({
+        questionType: QuestionType.CODING,
+        config: codingConfig,
+        responsePayload: { textAnswer: 'print("hello world")' },
+      }),
+    ).toEqual({ isAnswered: true, isCorrect: false });
   });
 });
 

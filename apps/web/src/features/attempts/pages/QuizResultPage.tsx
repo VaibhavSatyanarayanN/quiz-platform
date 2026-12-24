@@ -14,7 +14,7 @@ import { Badge } from '@/components/ui/Badge/Badge';
 import { Button } from '@/components/ui/Button/Button';
 import { TableContainer, Table, Thead, Tbody, Tr, Th, Td } from '@/components/ui/Table/Table';
 import { Alert } from '@/components/feedback/Alert';
-import { MathText } from '@/components/ui/MathText/MathText';
+import { MathText, formatCodeLanguageLabel } from '@/components/ui/MathText/MathText';
 import { formatDate } from '@/lib/utils/formatters';
 import {
   buildWhatsAppShareUrl,
@@ -438,7 +438,17 @@ export default function QuizResultPage() {
                         <strong style={{ color: 'var(--color-text-secondary)' }}>
                           Your Submitted Response:{' '}
                         </strong>
-                        {q.questionType === QuestionType.FILL_IN_BLANK ||
+                        {q.questionType === QuestionType.CODING ? (
+                          q.responsePayload?.textAnswer?.trim() ? (
+                            <div style={{ marginTop: '6px' }}>
+                              <MathText
+                                text={`\`\`\`${q.responsePayload.codeLanguage || q.questionConfig?.programmingLanguage || 'python'}\n${q.responsePayload.textAnswer}\n\`\`\``}
+                              />
+                            </div>
+                          ) : (
+                            <span>No code submitted</span>
+                          )
+                        ) : q.questionType === QuestionType.FILL_IN_BLANK ||
                         q.questionType === QuestionType.OPEN_ENDED ? (
                           <span>
                             {q.responsePayload?.textAnswer?.trim() || 'No response submitted'}
@@ -478,7 +488,32 @@ export default function QuizResultPage() {
                         }}
                       >
                         <strong>Expected Answer Key: </strong>
-                        {q.questionType === QuestionType.FILL_IN_BLANK ? (
+                        {q.questionType === QuestionType.CODING ? (
+                          <div style={{ marginTop: '6px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                            <div style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}>
+                              Language: <strong>{formatCodeLanguageLabel(q.questionConfig?.programmingLanguage)}</strong>
+                            </div>
+                            {q.questionConfig?.expectedOutput && (
+                              <div>
+                                <strong>Expected Output:</strong>{' '}
+                                <code>{q.questionConfig.expectedOutput}</code>
+                              </div>
+                            )}
+                            {q.questionConfig?.sampleSolution && (
+                              <div>
+                                <strong>Reference Solution:</strong>
+                                <MathText
+                                  text={`\`\`\`${q.questionConfig.programmingLanguage || 'python'}\n${q.questionConfig.sampleSolution}\n\`\`\``}
+                                />
+                              </div>
+                            )}
+                            {q.questionConfig?.rubricKeywords && q.questionConfig.rubricKeywords.length > 0 && (
+                              <div>
+                                <strong>Key Constructs:</strong> {q.questionConfig.rubricKeywords.join(', ')}
+                              </div>
+                            )}
+                          </div>
+                        ) : q.questionType === QuestionType.FILL_IN_BLANK ? (
                           <span>
                             {(q.questionConfig?.acceptedAnswers ?? []).join(' / ') || '—'}
                           </span>

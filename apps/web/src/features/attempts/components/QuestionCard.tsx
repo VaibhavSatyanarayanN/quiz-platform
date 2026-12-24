@@ -5,7 +5,7 @@ import type {
 } from '../types/attempt.types.ts';
 import { QuestionType } from '../../quizzes/types/quiz.types.ts';
 import { sanitizeLearnerQuestion } from '../utils/attempt-persistence.ts';
-import { MathText } from '../../../components/ui/MathText/MathText.tsx';
+import { MathText, formatCodeLanguageLabel } from '../../../components/ui/MathText/MathText.tsx';
 import { ReadAloudButton } from '../../../components/ui/ReadAloudButton.tsx';
 import type { ReadingPassage } from '../../study/types/study.types.ts';
 import {
@@ -51,11 +51,26 @@ export function QuestionCard({
   const isMultiple = safeQuestion.questionType === QuestionType.MULTIPLE_CHOICE;
 
   const [isPassageExpanded, setIsPassageExpanded] = useState(true);
-  const [draftText, setDraftText] = useState<string>(responsePayload?.textAnswer ?? '');
+  const initialDraftText =
+    responsePayload?.textAnswer ??
+    (safeQuestion.questionType === QuestionType.CODING
+      ? (safeQuestion.questionConfig?.starterCode ?? '')
+      : '');
+  const [draftText, setDraftText] = useState<string>(initialDraftText);
 
   useEffect(() => {
-    setDraftText(responsePayload?.textAnswer ?? '');
-  }, [safeQuestion.id, responsePayload?.textAnswer]);
+    setDraftText(
+      responsePayload?.textAnswer ??
+        (safeQuestion.questionType === QuestionType.CODING
+          ? (safeQuestion.questionConfig?.starterCode ?? '')
+          : ''),
+    );
+  }, [
+    safeQuestion.id,
+    safeQuestion.questionType,
+    safeQuestion.questionConfig?.starterCode,
+    responsePayload?.textAnswer,
+  ]);
 
   const orderingItems = useMemo(() => {
     const rawItems = safeQuestion.questionConfig?.items ?? [];
@@ -146,6 +161,13 @@ export function QuestionCard({
 
   const handleTextSave = () => {
     if (disabled || !onRichResponseSave) return;
+    if (safeQuestion.questionType === QuestionType.CODING) {
+      onRichResponseSave({
+        textAnswer: draftText,
+        codeLanguage: safeQuestion.questionConfig?.programmingLanguage || 'python',
+      });
+      return;
+    }
     onRichResponseSave({ textAnswer: draftText });
   };
 
@@ -153,6 +175,10 @@ export function QuestionCard({
     switch (safeQuestion.questionType) {
       case QuestionType.MULTIPLE_CHOICE:
         return 'Select all options that apply. Click a selected option again to remove it.';
+      case QuestionType.CODE_SNIPPET:
+        return 'Read the code snippet carefully and select the single best option.';
+      case QuestionType.CODING:
+        return 'Write your code solution in the editor below. Press Tab for indentation and save your code before submitting.';
       case QuestionType.FILL_IN_BLANK:
         return safeQuestion.questionConfig?.isNumeric
           ? 'Enter your numerical answer and tap Save Answer (or tap outside the field).'
@@ -570,6 +596,156 @@ export function QuestionCard({
               </select>
             </div>
           ))}
+        </div>
+      ) : safeQuestion.questionType === QuestionType.CODING ? (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          {safeQuestion.questionConfig?.expectedOutput && (
+            <div
+              style={{
+                padding: '10px 14px',
+                borderRadius: '8px',
+                border: '1px solid var(--color-border)',
+                background: 'var(--color-bg-subtle)',
+                fontSize: '0.86rem',
+              }}
+            >
+              <div
+                style={{
+                  fontSize: '0.72rem',
+                  fontWeight: 700,
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.05em',
+                  color: 'var(--color-text-muted)',
+                  marginBottom: '4px',
+                }}
+              >
+                Expected Output / Sample I/O
+              </div>
+              <pre
+                style={{
+                  margin: 0,
+                  whiteSpace: 'pre-wrap',
+                  fontFamily:
+                    "'JetBrains Mono', 'Fira Code', Consolas, ui-monospace, monospace",
+                  fontSize: '0.85rem',
+                  color: 'var(--color-text-primary)',
+                }}
+              >
+                {safeQuestion.questionConfig.expectedOutput}
+              </pre>
+            </div>
+          )}
+
+          <div
+            style={{
+              borderRadius: '10px',
+              overflow: 'hidden',
+              border: '1.5px solid rgba(148, 163, 184, 0.35)',
+              background: '#131823',
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '10px',
+                padding: '8px 14px',
+                background: '#1c2434',
+                borderBottom: '1px solid rgba(148, 163, 184, 0.18)',
+                color: '#cbd5e1',
+                fontSize: '0.75rem',
+                fontWeight: 700,
+              }}
+            >
+              <span style={{ textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                {formatCodeLanguageLabel(safeQuestion.questionConfig?.programmingLanguage)} Editor
+              </span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <span style={{ color: '#94a3b8', fontWeight: 500 }}>
+                  {draftText ? draftText.split('\n').length : 0} lines
+                </span>
+                {safeQuestion.questionConfig?.starterCode && !disabled && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const starter = safeQuestion.questionConfig?.starterCode ?? '';
+                      setDraftText(starter);
+                    }}
+                    style={{
+                      background: 'rgba(148, 163, 184, 0.16)',
+                      border: '1px solid rgba(148, 163, 184, 0.28)',
+                      borderRadius: '5px',
+                      color: '#e2e8f0',
+                      padding: '2px 8px',
+                      fontSize: '0.72rem',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Reset Starter Code
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <textarea
+              rows={10}
+              value={draftText}
+              spellCheck={false}
+              autoCapitalize="off"
+              autoCorrect="off"
+              onChange={(e) => setDraftText(e.target.value)}
+              onBlur={handleTextSave}
+              onKeyDown={(e) => {
+                if (e.key === 'Tab') {
+                  e.preventDefault();
+                  const el = e.currentTarget;
+                  const start = el.selectionStart;
+                  const end = el.selectionEnd;
+                  const nextVal = `${draftText.slice(0, start)}  ${draftText.slice(end)}`;
+                  setDraftText(nextVal);
+                  window.requestAnimationFrame(() => {
+                    el.selectionStart = start + 2;
+                    el.selectionEnd = start + 2;
+                  });
+                }
+              }}
+              disabled={disabled}
+              placeholder={`Write your ${formatCodeLanguageLabel(safeQuestion.questionConfig?.programmingLanguage)} solution here...`}
+              aria-label={`Code editor for question ${questionNumber}`}
+              style={{
+                width: '100%',
+                display: 'block',
+                padding: '14px',
+                border: 'none',
+                outline: 'none',
+                background: '#131823',
+                color: '#e6edf7',
+                fontFamily:
+                  "'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, ui-monospace, monospace",
+                fontSize: '0.9rem',
+                lineHeight: 1.6,
+                resize: 'vertical',
+                tabSize: 2,
+              }}
+            />
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
+            <span style={{ fontSize: '0.78rem', color: 'var(--color-text-secondary)' }}>
+              Saves automatically when you click outside or press Save Code.
+            </span>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              disabled={disabled}
+              onClick={handleTextSave}
+              style={{ minHeight: '40px', padding: '0 16px' }}
+            >
+              Save Code
+            </button>
+          </div>
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>

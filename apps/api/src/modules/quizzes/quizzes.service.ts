@@ -872,6 +872,8 @@ export class QuizService {
         QuestionType.SINGLE_CHOICE,
         QuestionType.MULTIPLE_CHOICE,
         QuestionType.TRUE_FALSE,
+        QuestionType.CODE_SNIPPET,
+        QuestionType.CODING,
         QuestionType.FILL_IN_BLANK,
         QuestionType.ORDERING,
         QuestionType.MATCHING,
@@ -928,7 +930,8 @@ export class QuizService {
       // Validate options count
       if (
         question.questionType === QuestionType.SINGLE_CHOICE ||
-        question.questionType === QuestionType.MULTIPLE_CHOICE
+        question.questionType === QuestionType.MULTIPLE_CHOICE ||
+        question.questionType === QuestionType.CODE_SNIPPET
       ) {
         if (qOptions.length < 2) {
           throw new BadRequestException(
@@ -979,9 +982,10 @@ export class QuizService {
 
       switch (question.questionType) {
         case QuestionType.SINGLE_CHOICE:
+        case QuestionType.CODE_SNIPPET:
           if (correctOptions.length !== 1) {
             throw new BadRequestException(
-              `Single-choice question ${qIndex} must have exactly one correct option`,
+              `${question.questionType === QuestionType.CODE_SNIPPET ? 'Code-snippet' : 'Single-choice'} question ${qIndex} must have exactly one correct option`,
             );
           }
           break;
@@ -1168,11 +1172,47 @@ export class QuizService {
             QuestionType.SINGLE_CHOICE,
             QuestionType.MULTIPLE_CHOICE,
             QuestionType.TRUE_FALSE,
+            QuestionType.CODE_SNIPPET,
+            QuestionType.CODING,
+            QuestionType.FILL_IN_BLANK,
+            QuestionType.ORDERING,
+            QuestionType.MATCHING,
+            QuestionType.OPEN_ENDED,
           ];
           if (!supportedTypes.includes(question.questionType)) {
             throw new BadRequestException(
-              `Question ${question.order} has unsupported question type "${question.questionType}". Quiz versions only support choice (single_choice, multiple_choice) and true_false questions.`,
+              `Question ${question.order} has unsupported question type "${question.questionType}".`,
             );
+          }
+
+          // Non-choice rich question types validate questionConfig instead of choice options
+          if (!isChoiceQuestionType(question.questionType)) {
+            const cfg = (question.questionConfig ?? {}) as RichQuestionConfig;
+            if (question.questionType === QuestionType.FILL_IN_BLANK) {
+              const accepted = Array.isArray(cfg.acceptedAnswers)
+                ? cfg.acceptedAnswers.filter((a) => String(a).trim().length > 0)
+                : [];
+              if (accepted.length < 1) {
+                throw new BadRequestException(
+                  `Fill-in-the-blank question ${question.order} requires at least one accepted answer`,
+                );
+              }
+            } else if (question.questionType === QuestionType.ORDERING) {
+              const items = Array.isArray(cfg.items) ? cfg.items : [];
+              if (items.length < 2) {
+                throw new BadRequestException(
+                  `Ordering question ${question.order} requires at least 2 items`,
+                );
+              }
+            } else if (question.questionType === QuestionType.MATCHING) {
+              const pairs = Array.isArray(cfg.pairs) ? cfg.pairs : [];
+              if (pairs.length < 2) {
+                throw new BadRequestException(
+                  `Matching question ${question.order} requires at least 2 left-right pairs`,
+                );
+              }
+            }
+            continue;
           }
 
           // Load options
@@ -1198,7 +1238,8 @@ export class QuizService {
 
           if (
             (question.questionType === QuestionType.SINGLE_CHOICE ||
-              question.questionType === QuestionType.MULTIPLE_CHOICE) &&
+              question.questionType === QuestionType.MULTIPLE_CHOICE ||
+              question.questionType === QuestionType.CODE_SNIPPET) &&
             options.length < 2
           ) {
             throw new BadRequestException(
@@ -1263,6 +1304,7 @@ export class QuizService {
             question.questionType
           ) {
             case QuestionType.SINGLE_CHOICE:
+            case QuestionType.CODE_SNIPPET:
               if (
                 correctOptions.length !==
                 1
@@ -2060,12 +2102,14 @@ export class QuizService {
 
         // 5. Validate number of selected options by question type
         if (
-          question.questionType ===
-          QuestionType.SINGLE_CHOICE &&
+          (question.questionType === QuestionType.SINGLE_CHOICE ||
+            question.questionType === QuestionType.CODE_SNIPPET) &&
           uniqueOptionIds.length !== 1
         ) {
           throw new BadRequestException(
-            'Single-choice questions require exactly one option',
+            question.questionType === QuestionType.CODE_SNIPPET
+              ? 'Code-snippet questions require exactly one option'
+              : 'Single-choice questions require exactly one option',
           );
         }
 

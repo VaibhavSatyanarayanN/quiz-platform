@@ -30,7 +30,11 @@ import { Button } from '@/components/ui/Button/Button';
 import { Input } from '@/components/ui/Input/Input';
 import { Modal } from '@/components/ui/Modal/Modal';
 import { Alert } from '@/components/feedback/Alert';
-import { MathText } from '@/components/ui/MathText/MathText';
+import { MathText, hasRichMarkup } from '@/components/ui/MathText/MathText';
+import {
+  createDefaultRichConfig,
+  type RichQuestionConfig,
+} from '@/lib/utils/rich-questions';
 
 const AI_QUESTION_TYPE_OPTIONS = [
   {
@@ -48,18 +52,32 @@ const AI_QUESTION_TYPE_OPTIONS = [
     label: 'True / False',
     hint: 'Binary',
   },
+  {
+    type: QuestionType.CODE_SNIPPET,
+    label: 'Code Snippet',
+    hint: 'Code block MCQ',
+  },
+  {
+    type: QuestionType.CODING,
+    label: 'Coding Question',
+    hint: 'Write code',
+  },
 ] as const;
 
 const ALLOWED_AI_QUESTION_TYPES = new Set<QuestionType>([
   QuestionType.SINGLE_CHOICE,
   QuestionType.MULTIPLE_CHOICE,
   QuestionType.TRUE_FALSE,
+  QuestionType.CODE_SNIPPET,
+  QuestionType.CODING,
 ]);
 
 function formatQuestionTypeLabel(type: string): string {
   if (type === QuestionType.SINGLE_CHOICE || type === 'mcq') return 'Single Choice';
   if (type === QuestionType.MULTIPLE_CHOICE) return 'Multiple Choice';
   if (type === QuestionType.TRUE_FALSE) return 'True / False';
+  if (type === QuestionType.CODE_SNIPPET) return 'Code Snippet';
+  if (type === QuestionType.CODING) return 'Coding Question';
   return type;
 }
 
@@ -314,27 +332,47 @@ export default function AiGenerationReviewPage() {
     newType: QuestionType,
   ) => {
     updateQuestionAt(index, (prev) => {
+      if (newType === QuestionType.CODING) {
+        const existingCfg = (prev.questionConfig ?? {}) as RichQuestionConfig;
+        const defaultCfg = createDefaultRichConfig(QuestionType.CODING) ?? {};
+        const sampleSolution =
+          existingCfg.sampleSolution || prev.correctAnswer || '';
+        return {
+          ...prev,
+          questionType: QuestionType.CODING,
+          correctAnswer: sampleSolution,
+          questionConfig: {
+            ...defaultCfg,
+            ...existingCfg,
+            sampleSolution,
+          } as Record<string, unknown>,
+          options: [],
+        };
+      }
       if (newType === QuestionType.TRUE_FALSE) {
         return {
           ...prev,
           questionType: QuestionType.TRUE_FALSE,
           correctAnswer: 'true',
+          questionConfig: null,
           options: [
             { id: 'True', text: 'True', isCorrect: true, order: 1 },
             { id: 'False', text: 'False', isCorrect: false, order: 2 },
           ],
         };
       }
-      // SINGLE_CHOICE or MULTIPLE_CHOICE
+      // SINGLE_CHOICE, MULTIPLE_CHOICE, or CODE_SNIPPET
       const existingOpts =
-        prev.options.length >= 2
+        prev.options.length >= 2 && prev.questionType !== QuestionType.TRUE_FALSE
           ? prev.options
           : [
               { id: 'A', text: 'Option A', isCorrect: true, order: 1 },
               { id: 'B', text: 'Option B', isCorrect: false, order: 2 },
+              { id: 'C', text: 'Option C', isCorrect: false, order: 3 },
+              { id: 'D', text: 'Option D', isCorrect: false, order: 4 },
             ];
       const normalizedOpts =
-        newType === QuestionType.SINGLE_CHOICE
+        newType === QuestionType.SINGLE_CHOICE || newType === QuestionType.CODE_SNIPPET
           ? existingOpts.map((o, idx) => ({
               ...o,
               isCorrect:
@@ -346,7 +384,25 @@ export default function AiGenerationReviewPage() {
       return {
         ...prev,
         questionType: newType,
+        questionConfig: null,
         options: normalizedOpts,
+      };
+    });
+  };
+
+  const handleCodingConfigPatch = (
+    qIdx: number,
+    patch: Partial<RichQuestionConfig>,
+  ) => {
+    updateQuestionAt(qIdx, (prev) => {
+      const current = (prev.questionConfig ?? {}) as RichQuestionConfig;
+      const nextCfg = { ...current, ...patch };
+      return {
+        ...prev,
+        questionConfig: nextCfg as Record<string, unknown>,
+        ...(patch.sampleSolution !== undefined
+          ? { correctAnswer: patch.sampleSolution }
+          : {}),
       };
     });
   };
@@ -362,7 +418,8 @@ export default function AiGenerationReviewPage() {
     updateQuestionAt(qIdx, (prev) => {
       if (
         prev.questionType === QuestionType.SINGLE_CHOICE ||
-        prev.questionType === QuestionType.TRUE_FALSE
+        prev.questionType === QuestionType.TRUE_FALSE ||
+        prev.questionType === QuestionType.CODE_SNIPPET
       ) {
         const nextOptions = prev.options.map((o, i) => ({
           ...o,
@@ -465,6 +522,7 @@ export default function AiGenerationReviewPage() {
       cognitiveLevel: q.cognitiveLevel ?? null,
       learningObjectiveId: q.learningObjectiveId ?? null,
       correctAnswer: q.correctAnswer ?? null,
+      questionConfig: q.questionConfig ?? null,
       validationFeedback: q.validationFeedback ?? null,
       pedagogyFeedback: q.pedagogyFeedback ?? null,
       options: q.options?.map((opt, idx) => ({
@@ -548,6 +606,7 @@ export default function AiGenerationReviewPage() {
       cognitiveLevel: q.cognitiveLevel ?? null,
       learningObjectiveId: q.learningObjectiveId ?? null,
       correctAnswer: q.correctAnswer ?? null,
+      questionConfig: q.questionConfig ?? null,
       validationFeedback: q.validationFeedback ?? null,
       pedagogyFeedback: q.pedagogyFeedback ?? null,
       options: q.options?.map((opt, idx) => ({
@@ -1127,7 +1186,7 @@ export default function AiGenerationReviewPage() {
                         fontFamily: 'inherit',
                       }}
                     />
-                    {question.text.includes('$') && (
+                    {hasRichMarkup(question.text) && (
                       <div
                         style={{
                           padding: '10px 12px',
@@ -1146,7 +1205,7 @@ export default function AiGenerationReviewPage() {
                             marginBottom: '4px',
                           }}
                         >
-                          Rendered Math Preview
+                          Rendered Math &amp; Code Preview
                         </div>
                         <MathText text={question.text} />
                       </div>
@@ -1188,6 +1247,8 @@ export default function AiGenerationReviewPage() {
                         <option value={QuestionType.SINGLE_CHOICE}>Single Choice (MCQ)</option>
                         <option value={QuestionType.MULTIPLE_CHOICE}>Multiple Choice</option>
                         <option value={QuestionType.TRUE_FALSE}>True / False</option>
+                        <option value={QuestionType.CODE_SNIPPET}>Code Snippet (MCQ)</option>
+                        <option value={QuestionType.CODING}>Coding Question (Write Code)</option>
                       </select>
                     </div>
 
@@ -1251,7 +1312,175 @@ export default function AiGenerationReviewPage() {
                     </div>
                   </div>
 
-                  {/* Answer Options Editor */}
+                  {/* Answer Options Editor or Coding Configuration Editor */}
+                  {question.questionType === QuestionType.CODING ? (
+                    (() => {
+                      const cfg = (question.questionConfig ?? {}) as RichQuestionConfig;
+                      const codeLang = cfg.programmingLanguage || 'python';
+                      const refSolution = cfg.sampleSolution ?? question.correctAnswer ?? '';
+                      return (
+                        <div
+                          style={{
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '12px',
+                            padding: '14px',
+                            borderRadius: '8px',
+                            border: '1px solid var(--color-border, #e2e8f0)',
+                            background: 'var(--color-bg-subtle, #f8fafc)',
+                          }}
+                        >
+                          <div style={{ fontSize: '0.85rem', fontWeight: 700 }}>
+                            Coding Question Configuration
+                          </div>
+
+                          <div
+                            style={{
+                              display: 'grid',
+                              gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+                              gap: '12px',
+                            }}
+                          >
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                              <label style={{ fontSize: '0.78rem', fontWeight: 600 }}>
+                                Programming Language
+                              </label>
+                              <select
+                                value={codeLang}
+                                disabled={!isEditable}
+                                onChange={(e) =>
+                                  handleCodingConfigPatch(qIdx, {
+                                    programmingLanguage: e.target.value,
+                                  })
+                                }
+                                style={{
+                                  padding: '8px 10px',
+                                  borderRadius: '6px',
+                                  border: '1px solid var(--color-border, #cbd5e1)',
+                                  fontSize: '0.85rem',
+                                }}
+                              >
+                                <option value="python">Python</option>
+                                <option value="javascript">JavaScript</option>
+                                <option value="typescript">TypeScript</option>
+                                <option value="java">Java</option>
+                                <option value="cpp">C++</option>
+                                <option value="c">C</option>
+                                <option value="sql">SQL</option>
+                                <option value="go">Go</option>
+                                <option value="rust">Rust</option>
+                                <option value="bash">Bash / Shell</option>
+                                <option value="html">HTML</option>
+                                <option value="css">CSS</option>
+                              </select>
+                            </div>
+
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                              <label style={{ fontSize: '0.78rem', fontWeight: 600 }}>
+                                Expected Output / Sample I/O
+                              </label>
+                              <input
+                                type="text"
+                                value={cfg.expectedOutput ?? ''}
+                                disabled={!isEditable}
+                                placeholder="e.g., Input: [2, 7, 11] -> Output: 20"
+                                onChange={(e) =>
+                                  handleCodingConfigPatch(qIdx, {
+                                    expectedOutput: e.target.value,
+                                  })
+                                }
+                                style={{
+                                  padding: '8px 10px',
+                                  borderRadius: '6px',
+                                  border: '1px solid var(--color-border, #cbd5e1)',
+                                  fontSize: '0.85rem',
+                                }}
+                              />
+                            </div>
+                          </div>
+
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                            <label style={{ fontSize: '0.78rem', fontWeight: 600 }}>
+                              Starter Code (Pre-filled in student editor)
+                            </label>
+                            <textarea
+                              rows={4}
+                              spellCheck={false}
+                              value={cfg.starterCode ?? ''}
+                              disabled={!isEditable}
+                              onChange={(e) =>
+                                handleCodingConfigPatch(qIdx, {
+                                  starterCode: e.target.value,
+                                })
+                              }
+                              style={{
+                                width: '100%',
+                                padding: '8px 10px',
+                                borderRadius: '6px',
+                                border: '1px solid var(--color-border, #cbd5e1)',
+                                fontFamily: "'JetBrains Mono', 'Fira Code', Consolas, monospace",
+                                fontSize: '0.84rem',
+                              }}
+                            />
+                          </div>
+
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                            <label style={{ fontSize: '0.78rem', fontWeight: 600 }}>
+                              Reference Solution *
+                            </label>
+                            <textarea
+                              rows={5}
+                              spellCheck={false}
+                              value={refSolution}
+                              disabled={!isEditable}
+                              onChange={(e) =>
+                                handleCodingConfigPatch(qIdx, {
+                                  sampleSolution: e.target.value,
+                                })
+                              }
+                              style={{
+                                width: '100%',
+                                padding: '8px 10px',
+                                borderRadius: '6px',
+                                border: '1px solid var(--color-border, #cbd5e1)',
+                                fontFamily: "'JetBrains Mono', 'Fira Code', Consolas, monospace",
+                                fontSize: '0.84rem',
+                              }}
+                            />
+                            {refSolution.trim() && (
+                              <MathText text={`\`\`\`${codeLang}\n${refSolution}\n\`\`\``} />
+                            )}
+                          </div>
+
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                            <label style={{ fontSize: '0.78rem', fontWeight: 600 }}>
+                              Key Constructs / Rubric Keywords (comma-separated)
+                            </label>
+                            <input
+                              type="text"
+                              value={(cfg.rubricKeywords ?? []).join(', ')}
+                              disabled={!isEditable}
+                              placeholder="e.g., def , return, for "
+                              onChange={(e) =>
+                                handleCodingConfigPatch(qIdx, {
+                                  rubricKeywords: e.target.value
+                                    .split(',')
+                                    .map((s) => s.trim())
+                                    .filter(Boolean),
+                                })
+                              }
+                              style={{
+                                padding: '8px 10px',
+                                borderRadius: '6px',
+                                border: '1px solid var(--color-border, #cbd5e1)',
+                                fontSize: '0.85rem',
+                              }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })()
+                  ) : (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                     <div
                       style={{
@@ -1281,8 +1510,8 @@ export default function AiGenerationReviewPage() {
                         key={`${question.id}-opt-${optIdx}`}
                         style={{
                           display: 'flex',
-                          alignItems: 'center',
-                          gap: '8px',
+                          flexDirection: 'column',
+                          gap: '6px',
                           padding: '8px 10px',
                           borderRadius: '8px',
                           background: opt.isCorrect
@@ -1293,61 +1522,69 @@ export default function AiGenerationReviewPage() {
                             : '1px solid var(--color-border, #e2e8f0)',
                         }}
                       >
-                        <button
-                          type="button"
-                          disabled={!isEditable}
-                          onClick={() => handleToggleCorrectOption(qIdx, optIdx)}
-                          style={{
-                            padding: '4px 10px',
-                            borderRadius: '6px',
-                            border: 'none',
-                            cursor: isEditable ? 'pointer' : 'default',
-                            fontWeight: 700,
-                            fontSize: '0.75rem',
-                            background: opt.isCorrect
-                              ? 'var(--positive)'
-                              : 'var(--color-surface-active)',
-                            color: opt.isCorrect ? '#ffffff' : 'var(--color-text-secondary)',
-                          }}
-                        >
-                          {opt.isCorrect ? 'Correct' : String.fromCharCode(65 + optIdx)}
-                        </button>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <button
+                            type="button"
+                            disabled={!isEditable}
+                            onClick={() => handleToggleCorrectOption(qIdx, optIdx)}
+                            style={{
+                              padding: '4px 10px',
+                              borderRadius: '6px',
+                              border: 'none',
+                              cursor: isEditable ? 'pointer' : 'default',
+                              fontWeight: 700,
+                              fontSize: '0.75rem',
+                              background: opt.isCorrect
+                                ? 'var(--positive)'
+                                : 'var(--color-surface-active)',
+                              color: opt.isCorrect ? '#ffffff' : 'var(--color-text-secondary)',
+                            }}
+                          >
+                            {opt.isCorrect ? 'Correct' : String.fromCharCode(65 + optIdx)}
+                          </button>
 
-                        <input
-                          type="text"
-                          value={opt.text}
-                          disabled={
-                            !isEditable ||
-                            question.questionType === QuestionType.TRUE_FALSE
-                          }
-                          aria-label={`Question ${qIdx + 1} Option ${optIdx + 1}`}
-                          onChange={(e) =>
-                            handleOptionTextChange(qIdx, optIdx, e.target.value)
-                          }
-                          style={{
-                            flex: 1,
-                            padding: '6px 10px',
-                            borderRadius: '6px',
-                            border: '1px solid var(--color-border, #cbd5e1)',
-                            fontSize: '0.875rem',
-                          }}
-                        />
+                          <input
+                            type="text"
+                            value={opt.text}
+                            disabled={
+                              !isEditable ||
+                              question.questionType === QuestionType.TRUE_FALSE
+                            }
+                            aria-label={`Question ${qIdx + 1} Option ${optIdx + 1}`}
+                            onChange={(e) =>
+                              handleOptionTextChange(qIdx, optIdx, e.target.value)
+                            }
+                            style={{
+                              flex: 1,
+                              padding: '6px 10px',
+                              borderRadius: '6px',
+                              border: '1px solid var(--color-border, #cbd5e1)',
+                              fontSize: '0.875rem',
+                            }}
+                          />
 
-                        {isEditable &&
-                          question.questionType !== QuestionType.TRUE_FALSE &&
-                          question.options.length > 2 && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => handleRemoveOption(qIdx, optIdx)}
-                              aria-label={`Remove option ${optIdx + 1}`}
-                            >
-                              Remove
-                            </Button>
-                          )}
+                          {isEditable &&
+                            question.questionType !== QuestionType.TRUE_FALSE &&
+                            question.options.length > 2 && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => handleRemoveOption(qIdx, optIdx)}
+                                aria-label={`Remove option ${optIdx + 1}`}
+                              >
+                                Remove
+                              </Button>
+                            )}
+                        </div>
+                        {hasRichMarkup(opt.text) && (
+                          <div style={{ paddingLeft: '44px', fontSize: '0.84rem' }}>
+                            <MathText text={opt.text} />
+                          </div>
+                        )}
                       </div>
                     ))}
                   </div>
+                  )}
 
                   {/* Explanation / Rationale */}
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
@@ -1378,6 +1615,19 @@ export default function AiGenerationReviewPage() {
                         fontFamily: 'inherit',
                       }}
                     />
+                    {hasRichMarkup(question.explanation) && (
+                      <div
+                        style={{
+                          padding: '8px 10px',
+                          borderRadius: '6px',
+                          border: '1px solid var(--color-border, #e2e8f0)',
+                          background: 'var(--color-bg-subtle, #f8fafc)',
+                          fontSize: '0.84rem',
+                        }}
+                      >
+                        <MathText text={question.explanation} />
+                      </div>
+                    )}
                   </div>
                 </div>
               );

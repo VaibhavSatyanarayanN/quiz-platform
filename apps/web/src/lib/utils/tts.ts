@@ -6,6 +6,10 @@ export function stripMathForSpeech(input: string): string {
   if (!input) return '';
 
   let text = input
+    // Replace fenced Markdown code blocks with a spoken cue
+    .replace(/```[\w+-]*\r?\n?[\s\S]*?```/g, ' code snippet ')
+    // Unwrap inline code backticks
+    .replace(/`([^`]+)`/g, ' $1 ')
     // Remove display & inline LaTeX delimiters
     .replace(/\$\$/g, ' ')
     .replace(/\$/g, ' ')

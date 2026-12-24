@@ -1,14 +1,16 @@
-
+import hmac
 import json
 import logging
-
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+import os
 from typing import Optional
-from pydantic import BaseModel, Field, ValidationError
-from app.providers.gemini_provider import GeminiProvider
 
-from app.schemas.generation import GenerationRequest, GenerationResponse
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
+from pydantic import BaseModel, Field, ValidationError
+
+from app.core.config import settings
 from app.orchestration.factory import create_generation_workflow
+from app.providers.gemini_provider import GeminiProvider
+from app.schemas.generation import GenerationRequest, GenerationResponse
 from app.services.pdf_extraction import (
     PDFExtractionError,
     extract_text_from_pdf,
@@ -26,6 +28,36 @@ workflow = create_generation_workflow()
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024  # 10 MB
 
 
+def verify_internal_api_key(
+    x_internal_api_key: Optional[str] = Header(
+        default=None,
+        alias="X-Internal-Api-Key",
+    ),
+) -> None:
+    """Protect AI generation endpoints with a shared internal API key when configured or in production."""
+    expected = (
+        os.getenv("AI_INTERNAL_API_KEY", "").strip()
+        or settings.internal_api_key
+    )
+    app_env = os.getenv("APP_ENV", settings.app_env).strip().lower()
+
+    if not expected:
+        if app_env == "production":
+            logger.error("AI_INTERNAL_API_KEY is not configured in production.")
+            raise HTTPException(
+                status_code=503,
+                detail="AI service internal authentication is not configured.",
+            )
+        return
+
+    provided = (x_internal_api_key or "").strip()
+    if not provided or not hmac.compare_digest(provided, expected):
+        raise HTTPException(
+            status_code=401,
+            detail="Unauthorized internal AI request.",
+        )
+
+
 @app.get("/health")
 async def health():
     return {
@@ -34,7 +66,11 @@ async def health():
     }
 
 
-@app.post("/generate", response_model=GenerationResponse)
+@app.post(
+    "/generate",
+    response_model=GenerationResponse,
+    dependencies=[Depends(verify_internal_api_key)],
+)
 async def generate_quiz(request: GenerationRequest):
     try:
         return await workflow.run(request)
@@ -43,7 +79,11 @@ async def generate_quiz(request: GenerationRequest):
         raise
 
 
-@app.post("/generate-from-pdf", response_model=GenerationResponse)
+@app.post(
+    "/generate-from-pdf",
+    response_model=GenerationResponse,
+    dependencies=[Depends(verify_internal_api_key)],
+)
 async def generate_quiz_from_pdf(
     file: UploadFile = File(...),
     question_count: int = Form(10),
@@ -73,15 +113,18 @@ async def generate_quiz_from_pdf(
                 detail="PDF file exceeds the 10 MB upload limit.",
             )
 
-        if file.content_type not in (None, "application/pdf",
-                                     "application/octet-stream"):
+        if file.content_type not in (
+            None,
+            "application/pdf",
+            "application/octet-stream",
+        ):
             raise HTTPException(
                 status_code=415,
                 detail="Unsupported content type. Upload a PDF.",
             )
 
         extracted_text = extract_text_from_pdf(pdf_bytes)
-        
+
         question_types_value = question_types.strip()
         difficulty_value = difficulty_distribution.strip()
 
@@ -122,7 +165,12 @@ async def generate_quiz_from_pdf(
         request = GenerationRequest(
             title=title.strip() if title and title.strip() else None,
             description=description.strip() if description and description.strip() else None,
-            topic=(title.strip() if title and title.strip() else None) or (f"Assessment from {file.filename}" if file.filename else "Assessment from uploaded document"),
+            topic=(title.strip() if title and title.strip() else None)
+            or (
+                f"Assessment from {file.filename}"
+                if file.filename
+                else "Assessment from uploaded document"
+            ),
             source_text=None,
             question_count=question_count,
             question_types=parsed_question_types,
@@ -181,7 +229,11 @@ class FlashcardGenerationResponse(BaseModel):
     cards: list[GeneratedFlashcardItem]
 
 
-@app.post("/generate-flashcards", response_model=FlashcardGenerationResponse)
+@app.post(
+    "/generate-flashcards",
+    response_model=FlashcardGenerationResponse,
+    dependencies=[Depends(verify_internal_api_key)],
+)
 async def generate_flashcards(request: FlashcardGenerationRequest):
     """Generate concise study flashcards in English, Hindi, Hinglish, or regional languages."""
     try:

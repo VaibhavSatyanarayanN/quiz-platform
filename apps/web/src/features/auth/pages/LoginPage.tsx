@@ -16,6 +16,7 @@ export default function LoginPage() {
 
   const isRegisteredSuccess = Boolean(location.state?.registered);
   const registeredEmail = location.state?.registeredEmail;
+  const isPasswordResetSuccess = Boolean(location.state?.passwordReset);
 
   const handleLogin = (data: LoginRequest) => {
     loginMutation.mutate(data, {
@@ -59,6 +60,12 @@ export default function LoginPage() {
           {isRegisteredSuccess && (
             <Alert variant="success" title="Account Created Successfully!">
               Your account {registeredEmail ? `(${registeredEmail}) ` : ''}has been created. Please sign in below.
+            </Alert>
+          )}
+
+          {isPasswordResetSuccess && (
+            <Alert variant="success" title="Password Updated">
+              Your password has been reset. Please sign in with your new credentials.
             </Alert>
           )}
 

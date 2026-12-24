@@ -15,6 +15,7 @@ import { Question } from './question.entity.js';
 
 export interface AnswerResponsePayload {
   textAnswer?: string;
+  codeLanguage?: string;
   orderedItemIds?: string[];
   matchedPairs?: Record<string, string>;
 }

@@ -9,14 +9,14 @@ interface ProtectedRouteProps {
 }
 
 export function ProtectedRoute({ allowedRoles }: ProtectedRouteProps) {
-  const { user, isAuthenticated, isLoading } = useAuth();
+  const { user, isAuthenticated, isLoading, didLogout } = useAuth();
 
   if (isLoading) {
     return <LoadingSpinner message="Authenticating session..." />;
   }
 
   if (!isAuthenticated || !user) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to={didLogout ? '/' : '/login'} replace />;
   }
 
   if (allowedRoles && !allowedRoles.includes(user.role as UserRole)) {

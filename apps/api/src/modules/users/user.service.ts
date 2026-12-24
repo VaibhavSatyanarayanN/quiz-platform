@@ -33,6 +33,12 @@ export class UserService {
     });
   }
 
+  findByPasswordResetTokenHash(tokenHash: string) {
+    return this.userRepository.findOne({
+      where: { passwordResetTokenHash: tokenHash },
+    });
+  }
+
   async findAll(options?: { role?: UserRole; search?: string }) {
     const qb = this.userRepository.createQueryBuilder('user');
 

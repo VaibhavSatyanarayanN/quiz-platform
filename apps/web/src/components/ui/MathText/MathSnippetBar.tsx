@@ -15,6 +15,8 @@ const MATH_SNIPPETS: MathSnippet[] = [
   { label: 'Σ', title: 'Summation', latex: '$\\sum_{i=1}^{n} i$' },
   { label: 'θ / π', title: 'Greek Symbols', latex: '$\\theta = \\frac{\\pi}{2}$' },
   { label: '±', title: 'Quadratic Formula', latex: '$x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$' },
+  { label: '</> Code Block', title: 'Markdown Code Block', latex: '\n```python\n# Write code snippet here\n```\n' },
+  { label: '`Inline`', title: 'Inline Code', latex: '`code`' },
 ];
 
 export interface MathSnippetBarProps {
@@ -45,7 +47,7 @@ export const MathSnippetBar: React.FC<MathSnippetBarProps> = ({
           marginRight: '2px',
         }}
       >
-        Math (LaTeX):
+        Math & Code:
       </span>
       {MATH_SNIPPETS.map((snippet) => (
         <button

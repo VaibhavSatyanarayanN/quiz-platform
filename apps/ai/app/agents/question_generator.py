@@ -1,4 +1,3 @@
-
 from typing import cast
 import re
 
@@ -8,6 +7,7 @@ from app.schemas.agents import CurriculumPlan, QuestionSet
 from app.schemas.generation import GenerationRequest
 from app.core.source_policy import get_source_policy
 from app.schemas.routing import KnowledgeMode
+
 
 class QuestionGeneratorAgent:
     """Generates curriculum-aligned quiz questions using an LLM."""
@@ -87,6 +87,8 @@ QUESTION TYPES
   of the correct option, not the option text.
 - multiple_choice: Provide 4 distinct options with option_id values ("A", "B", "C", "D") where two or more options are correct. Set correct_answer to a comma-separated list of all correct option_id values (for example, "A,C").
 - true_false: Provide no options. correct_answer must be "true" or "false".
+- code_snippet: A code-reading, output-prediction, bug-identification, complexity, or code-completion single-choice question. MUST include a realistic fenced Markdown code block (```language\\n...\\n```) inside question_text with an explicit language tag (e.g., python, javascript, typescript, java, cpp, c, sql, go, rust, bash, html, css). Provide 4 distinct options with option_id values ("A", "B", "C", "D") and set correct_answer to the single correct option_id (not the option text).
+- coding: A hands-on programming question where the learner writes a short function, query, or script. Provide NO options (options must be []). Write a clear specification with input/output expectations in question_text (use fenced Markdown code blocks for examples when helpful). Populate programming_language (e.g., "python", "javascript", "java", "cpp", "sql"), starter_code (clean function stub or boilerplate), expected_output (concise sample I/O or expected return value), correct_answer (a complete, clean, working reference solution as plain code), and rubric_keywords (3 to 6 essential syntax/algorithm tokens expected in a valid solution, e.g., ["def ", "return", "for "]).
 - open_ended: Provide no options. correct_answer must contain a concise,
   reference-quality expected answer.
 
@@ -99,7 +101,33 @@ When a question, option, or explanation contains mathematical equations,
 chemical formulas, fractions, roots, exponents, or Greek symbols, wrap
 inline expressions in single dollar signs ($...$) and standalone display
 equations in double dollar signs ($$...$$) using standard KaTeX-compatible
-LaTeX (for example, $x^2 + 2x + 1 = 0$, $\frac{a}{b}$, $\text{H}_2\text{O}$).
+LaTeX (for example, $x^2 + 2x + 1 = 0$, $\\frac{a}{b}$, $\\text{H}_2\\text{O}$).
+
+PROGRAMMING & MARKDOWN CODE FORMATTING
+Whenever a question, option, or explanation includes source code, SQL queries,
+terminal commands, JSON, HTML/CSS, or syntax examples:
+- ALWAYS format multi-line code inside fenced Markdown code blocks with an
+  explicit language identifier, e.g.:
+  ```python
+  def double(x):
+      return x * 2
+  ```
+- ALWAYS wrap short inline identifiers, expressions, keywords, or outputs in
+  single backticks (for example, `arr.map()`, `SELECT *`, `O(n log n)`).
+- Never paste unformatted multi-line code directly into plain prose.
+- When the quiz topic, title, description, or source material involves
+  programming, software development, algorithms, data structures, databases,
+  or web technologies:
+  * If "code_snippet" is in the allowed question types, include authentic
+    code_snippet questions containing fenced Markdown code blocks in
+    question_text (testing output tracing, bug spotting, edge cases, or
+    complexity).
+  * If "coding" is in the allowed question types, include practical coding
+    questions with starter_code, programming_language, expected_output, a
+    complete working reference solution in correct_answer, and rubric_keywords.
+  * Even for mcq, multiple_choice, or true_false questions on programming
+    topics, embed fenced Markdown code blocks or inline backticks whenever
+    code clarifies the question or options.
 
 LANGUAGE & REGIONAL SCRIPT RULES
 Write all question_text, option texts, and explanations strictly in the
@@ -109,7 +137,8 @@ requested language:
 - For Hinglish: write natural conversational Hindi in Roman script with
   standard English technical/scientific terminology.
 - ALWAYS keep JSON field names, option_id values ("A", "B", "C", "D"),
-  question_type, difficulty, cognitive_level, and true_false correct_answer
+  question_type, difficulty, cognitive_level, programming_language,
+  code syntax inside code blocks, and true_false correct_answer
   ("true" / "false") in English as required by the schema. Keep LaTeX math
   expressions standard inside $...$.
 
@@ -125,6 +154,28 @@ is unavailable, leave source_pages empty. Never invent page numbers.
 CRITICAL: Return only a valid JSON object matching the requested schema. Do not output conversational text, disclaimers, or refusals.
 """
         system_prompt += "\n\n" + get_source_policy(knowledge_mode)
+
+        coding_guidance_lines: list[str] = []
+        if "code_snippet" in request.question_types:
+            coding_guidance_lines.append(
+                "- Because 'code_snippet' is selected, include code_snippet "
+                "questions that embed realistic fenced Markdown code blocks "
+                "(```language\\n...\\n```) directly inside question_text with "
+                "4 options (A-D) and one exact option_id in correct_answer."
+            )
+        if "coding" in request.question_types:
+            coding_guidance_lines.append(
+                "- Because 'coding' is selected, include practical write-code "
+                "'coding' questions with options=[], programming_language, "
+                "starter_code, expected_output, a complete reference solution "
+                "in correct_answer, and 3-6 rubric_keywords."
+            )
+        coding_guidance = (
+            "\n\nCODING & CODE SNIPPET INSTRUCTIONS:\n"
+            + "\n".join(coding_guidance_lines)
+            if coding_guidance_lines
+            else ""
+        )
 
         user_prompt = f"""
 Generate quiz questions from this input.
@@ -146,7 +197,7 @@ Return exactly {request.question_count} questions.
 
 Distribute questions across the curriculum plan's topic coverage and
 learning objectives. Match the specified difficulty counts exactly.
-Use only the allowed question types.
+Use only the allowed question types.{coding_guidance}
 """
         if revision_feedback:
             user_prompt += f"""

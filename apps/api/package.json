@@ -23,6 +23,7 @@
     "test:integration": "vitest run --config ./vitest.config.e2e.ts",
     "migration:generate": "typeorm-ts-node-esm -d src/infrastructure/database/data-source.ts migration:generate src/infrastructure/database/migrations/Init",
     "migration:run": "typeorm-ts-node-esm -d src/infrastructure/database/data-source.ts migration:run",
+    "migration:run:prod": "typeorm -d dist/infrastructure/database/data-source.js migration:run",
     "migration:revert": "typeorm-ts-node-esm -d src/infrastructure/database/data-source.ts migration:revert"
   },
   "dependencies": {

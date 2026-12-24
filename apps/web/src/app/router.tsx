@@ -7,6 +7,20 @@ const HomeRoute = lazy(() => import('@/features/landing/components/HomeRoute'));
 const LandingPage = lazy(() => import('@/features/landing/pages/LandingPage'));
 const LoginPage = lazy(() => import('@/features/auth/pages/LoginPage'));
 const RegisterPage = lazy(() => import('@/features/auth/pages/RegisterPage'));
+const ForgotPasswordPage = lazy(() => import('@/features/auth/pages/ForgotPasswordPage'));
+const ResetPasswordPage = lazy(() => import('@/features/auth/pages/ResetPasswordPage'));
+const PrivacyPolicyPage = lazy(() =>
+  import('@/features/legal/pages/LegalPages').then((m) => ({ default: m.PrivacyPolicyPage })),
+);
+const TermsOfServicePage = lazy(() =>
+  import('@/features/legal/pages/LegalPages').then((m) => ({ default: m.TermsOfServicePage })),
+);
+const RefundPolicyPage = lazy(() =>
+  import('@/features/legal/pages/LegalPages').then((m) => ({ default: m.RefundPolicyPage })),
+);
+const ContactPage = lazy(() =>
+  import('@/features/legal/pages/LegalPages').then((m) => ({ default: m.ContactPage })),
+);
 const DashboardPage = lazy(() => import('@/features/quizzes/pages/DashboardPage'));
 const CreatorQuizListPage = lazy(() => import('@/features/quizzes/pages/CreatorQuizListPage'));
 const CreatorQuizDetailPage = lazy(() => import('@/features/quizzes/pages/CreatorQuizDetailPage'));
@@ -50,6 +64,12 @@ export function AppRouter() {
           <Route path="/welcome" element={<LandingPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
+          <Route path="/privacy" element={<PrivacyPolicyPage />} />
+          <Route path="/terms" element={<TermsOfServicePage />} />
+          <Route path="/refund-policy" element={<RefundPolicyPage />} />
+          <Route path="/contact" element={<ContactPage />} />
           <Route path="/join/:inviteCode" element={<JoinClassroomPage />} />
           <Route path="/live" element={<LiveJoinPage />} />
           <Route path="/live/play/:sessionId" element={<LivePlayerPage />} />

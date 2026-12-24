@@ -1,0 +1,145 @@
+.iq-code-block {
+  display: block;
+  margin: 10px 0;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: #131823;
+  color: #e6edf7;
+  text-align: left;
+  font-weight: 400;
+  font-style: normal;
+  line-height: 1.55;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+}
+
+.iq-code-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 12px;
+  background: #1c2434;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+  font-family: var(--font-sans, system-ui, -apple-system, sans-serif);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #94a3b8;
+  user-select: none;
+}
+
+.iq-code-lang {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.iq-code-content {
+  display: block;
+  padding: 12px 14px;
+  overflow-x: auto;
+  white-space: pre;
+  font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, 'SFMono-Regular', ui-monospace, monospace;
+  font-size: 0.86rem;
+  line-height: 1.58;
+  tab-size: 4;
+  color: #e6edf7;
+}
+
+.iq-inline-code {
+  display: inline;
+  padding: 0.12em 0.42em;
+  margin: 0 0.08em;
+  border-radius: 5px;
+  background: rgba(15, 23, 42, 0.07);
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, 'SFMono-Regular', ui-monospace, monospace;
+  font-size: 0.88em;
+  font-weight: 500;
+  color: var(--color-text-primary, #0f172a);
+  white-space: break-spaces;
+  word-break: break-word;
+}
+
+/* Syntax token colors (high-contrast dark slate) */
+.iq-tok-plain {
+  color: #e6edf7;
+}
+
+.iq-tok-comment {
+  color: #8b9bb4;
+  font-style: italic;
+}
+
+.iq-tok-string {
+  color: #86efac;
+}
+
+.iq-tok-keyword {
+  color: #c4b5fd;
+  font-weight: 600;
+}
+
+.iq-tok-number {
+  color: #fdba74;
+}
+
+.iq-tok-builtin {
+  color: #7dd3fc;
+}
+
+.iq-tok-function {
+  color: #93c5fd;
+}
+
+/* Clean high-contrast light paper rendering for printed exam sheets */
+@media print {
+  .iq-code-block {
+    background: #f8fafc !important;
+    color: #0f172a !important;
+    border: 1px solid #cbd5e1 !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .iq-code-header {
+    background: #f1f5f9 !important;
+    color: #334155 !important;
+    border-bottom: 1px solid #cbd5e1 !important;
+  }
+
+  .iq-code-content {
+    color: #0f172a !important;
+    white-space: pre-wrap !important;
+    word-break: break-word !important;
+    overflow-x: visible !important;
+    font-size: 9pt !important;
+  }
+
+  .iq-tok-plain {
+    color: #0f172a !important;
+  }
+
+  .iq-tok-comment {
+    color: #475569 !important;
+  }
+
+  .iq-tok-string {
+    color: #166534 !important;
+  }
+
+  .iq-tok-keyword {
+    color: #4338ca !important;
+  }
+
+  .iq-tok-number {
+    color: #9a3412 !important;
+  }
+
+  .iq-tok-builtin,
+  .iq-tok-function {
+    color: #0369a1 !important;
+  }
+}

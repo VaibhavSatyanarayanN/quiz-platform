@@ -1,22 +1,37 @@
+import { parseBooleanEnv } from './connection-config.util.js';
+
 export interface EnvironmentVariables {
   NODE_ENV: string;
   PORT: number;
+  DATABASE_URL?: string;
   DB_HOST: string;
   DB_PORT: number;
   DB_USERNAME: string;
   DB_PASSWORD: string;
   DB_DATABASE: string;
+  DB_SSL: boolean;
+  DB_SSL_REJECT_UNAUTHORIZED: boolean;
   JWT_ACCESS_SECRET: string;
+  REDIS_URL?: string;
   REDIS_HOST: string;
   REDIS_PORT: number;
+  REDIS_USERNAME?: string;
+  REDIS_PASSWORD?: string;
+  REDIS_TLS: boolean;
   AI_SERVICE_URL: string;
+  AI_INTERNAL_API_KEY?: string;
   CORS_ORIGIN?: string;
+  TRUST_PROXY: boolean;
+  ALLOW_SANDBOX_BILLING: boolean;
   AUTH_RATE_LIMIT_TTL_SECONDS?: number;
   AUTH_RATE_LIMIT_MAX?: number;
   WHATSAPP_CLOUD_TOKEN?: string;
   WHATSAPP_PHONE_NUMBER_ID?: string;
   WHATSAPP_WEBHOOK_URL?: string;
   APP_PUBLIC_URL?: string;
+  RESEND_API_KEY?: string;
+  EMAIL_FROM?: string;
+  EMAIL_WEBHOOK_URL?: string;
   RAZORPAY_KEY_ID?: string;
   RAZORPAY_KEY_SECRET?: string;
   RAZORPAY_WEBHOOK_SECRET?: string;
@@ -28,14 +43,20 @@ export interface EnvironmentVariables {
 export function validateEnv(config: Record<string, unknown>): EnvironmentVariables {
   const errors: string[] = [];
 
-  const requiredStrings = [
-    'DB_HOST',
-    'DB_USERNAME',
-    'DB_PASSWORD',
-    'DB_DATABASE',
-    'JWT_ACCESS_SECRET',
-    'REDIS_HOST',
-  ];
+  const hasDatabaseUrl =
+    typeof config['DATABASE_URL'] === 'string' &&
+    config['DATABASE_URL'].trim().length > 0;
+  const hasRedisUrl =
+    typeof config['REDIS_URL'] === 'string' &&
+    config['REDIS_URL'].trim().length > 0;
+
+  const requiredStrings: string[] = ['JWT_ACCESS_SECRET'];
+  if (!hasDatabaseUrl) {
+    requiredStrings.unshift('DB_HOST', 'DB_USERNAME', 'DB_PASSWORD', 'DB_DATABASE');
+  }
+  if (!hasRedisUrl) {
+    requiredStrings.push('REDIS_HOST');
+  }
 
   for (const key of requiredStrings) {
     const val = config[key];
@@ -45,14 +66,14 @@ export function validateEnv(config: Record<string, unknown>): EnvironmentVariabl
   }
 
   const dbPort = Number(config['DB_PORT'] ?? 5432);
-  if (!Number.isInteger(dbPort) || dbPort < 1 || dbPort > 65535) {
+  if (!hasDatabaseUrl && (!Number.isInteger(dbPort) || dbPort < 1 || dbPort > 65535)) {
     errors.push(
       `DB_PORT must be a valid port number between 1 and 65535, received: ${config['DB_PORT']}`,
     );
   }
 
   const redisPort = Number(config['REDIS_PORT'] ?? 6379);
-  if (!Number.isInteger(redisPort) || redisPort < 1 || redisPort > 65535) {
+  if (!hasRedisUrl && (!Number.isInteger(redisPort) || redisPort < 1 || redisPort > 65535)) {
     errors.push(
       `REDIS_PORT must be a valid port number between 1 and 65535, received: ${config['REDIS_PORT']}`,
     );
@@ -82,16 +103,31 @@ export function validateEnv(config: Record<string, unknown>): EnvironmentVariabl
   return {
     NODE_ENV: String(config['NODE_ENV'] ?? 'development'),
     PORT: appPort,
-    DB_HOST: String(config['DB_HOST']),
+    DATABASE_URL: hasDatabaseUrl ? String(config['DATABASE_URL']).trim() : undefined,
+    DB_HOST: String(config['DB_HOST'] ?? ''),
     DB_PORT: dbPort,
-    DB_USERNAME: String(config['DB_USERNAME']),
-    DB_PASSWORD: String(config['DB_PASSWORD']),
-    DB_DATABASE: String(config['DB_DATABASE']),
+    DB_USERNAME: String(config['DB_USERNAME'] ?? ''),
+    DB_PASSWORD: String(config['DB_PASSWORD'] ?? ''),
+    DB_DATABASE: String(config['DB_DATABASE'] ?? ''),
+    DB_SSL: parseBooleanEnv(config['DB_SSL'], false),
+    DB_SSL_REJECT_UNAUTHORIZED: parseBooleanEnv(config['DB_SSL_REJECT_UNAUTHORIZED'], false),
     JWT_ACCESS_SECRET: jwtSecret,
-    REDIS_HOST: String(config['REDIS_HOST']),
+    REDIS_URL: hasRedisUrl ? String(config['REDIS_URL']).trim() : undefined,
+    REDIS_HOST: String(config['REDIS_HOST'] ?? ''),
     REDIS_PORT: redisPort,
+    REDIS_USERNAME: config['REDIS_USERNAME'] ? String(config['REDIS_USERNAME']) : undefined,
+    REDIS_PASSWORD: config['REDIS_PASSWORD'] ? String(config['REDIS_PASSWORD']) : undefined,
+    REDIS_TLS: parseBooleanEnv(config['REDIS_TLS'], false),
     AI_SERVICE_URL: String(config['AI_SERVICE_URL'] ?? 'http://127.0.0.1:8000'),
+    AI_INTERNAL_API_KEY: config['AI_INTERNAL_API_KEY']
+      ? String(config['AI_INTERNAL_API_KEY']).trim()
+      : undefined,
     CORS_ORIGIN: config['CORS_ORIGIN'] ? String(config['CORS_ORIGIN']) : undefined,
+    TRUST_PROXY: parseBooleanEnv(
+      config['TRUST_PROXY'],
+      String(config['NODE_ENV'] ?? 'development') === 'production',
+    ),
+    ALLOW_SANDBOX_BILLING: parseBooleanEnv(config['ALLOW_SANDBOX_BILLING'], false),
     AUTH_RATE_LIMIT_TTL_SECONDS: config['AUTH_RATE_LIMIT_TTL_SECONDS']
       ? Number(config['AUTH_RATE_LIMIT_TTL_SECONDS'])
       : 60,
@@ -109,6 +145,15 @@ export function validateEnv(config: Record<string, unknown>): EnvironmentVariabl
       : undefined,
     APP_PUBLIC_URL: config['APP_PUBLIC_URL']
       ? String(config['APP_PUBLIC_URL'])
+      : undefined,
+    RESEND_API_KEY: config['RESEND_API_KEY']
+      ? String(config['RESEND_API_KEY']).trim()
+      : undefined,
+    EMAIL_FROM: config['EMAIL_FROM']
+      ? String(config['EMAIL_FROM']).trim()
+      : undefined,
+    EMAIL_WEBHOOK_URL: config['EMAIL_WEBHOOK_URL']
+      ? String(config['EMAIL_WEBHOOK_URL']).trim()
       : undefined,
     RAZORPAY_KEY_ID: config['RAZORPAY_KEY_ID']
       ? String(config['RAZORPAY_KEY_ID'])

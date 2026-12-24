@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Link, useLocation } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '@/features/auth/hooks/use-auth';
 import { ThemeToggle } from '../ui/ThemeToggle/ThemeToggle';
 import { Badge } from '../ui/Badge/Badge';
@@ -18,6 +18,7 @@ export const Header: React.FC<HeaderProps> = ({
 }) => {
   const { user, isPlatformAdmin, currentOrganization, logout } = useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -155,6 +156,7 @@ export const Header: React.FC<HeaderProps> = ({
                   onClick={() => {
                     setIsDropdownOpen(false);
                     logout();
+                    navigate('/', { replace: true });
                   }}
                 >
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

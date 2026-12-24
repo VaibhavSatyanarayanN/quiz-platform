@@ -46,6 +46,13 @@ export class User {
   @Column({ name: 'must_change_password', default: false })
   mustChangePassword: boolean;
 
+  @Index('IDX_users_password_reset_token_hash')
+  @Column({ name: 'password_reset_token_hash', type: 'varchar', length: 128, nullable: true })
+  passwordResetTokenHash: string | null;
+
+  @Column({ name: 'password_reset_expires_at', type: 'timestamptz', nullable: true })
+  passwordResetExpiresAt: Date | null;
+
   @Column({ name: 'is_active', default: true })
   isActive: boolean;
 
