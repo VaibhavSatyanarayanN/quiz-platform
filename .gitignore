@@ -37,3 +37,4 @@ prisma/*.db-journal
 
 #agents
 .agents/*
+.neon
