@@ -48,7 +48,13 @@ describe('Environment Configuration Validation (Startup Guard)', () => {
     expect(redisConn.port).toBe(6379);
     expect(redisConn.username).toBe('default');
     expect(redisConn.password).toBe('pass123');
-    expect(redisConn.tls).toEqual({});
+    expect(redisConn.tls).toEqual({ servername: 'upstash-demo.upstash.io' });
+
+    // Even if someone pastes redis:// (single s) for Upstash, auto-TLS prevents ECONNRESET
+    const upstashPlainUrl = resolveRedisConnectionConfig({
+      REDIS_URL: 'redis://default:pass123@my-db.upstash.io:6379',
+    });
+    expect(upstashPlainUrl.tls).toEqual({ servername: 'my-db.upstash.io' });
   });
 
   it('fails with clear error when required DB variables are missing', () => {

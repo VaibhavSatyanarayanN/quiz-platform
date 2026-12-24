@@ -35,6 +35,13 @@ import { resolvePostgresConnectionConfig } from '../../config/connection-config.
                 database: conn.database,
               }),
           ssl: conn.ssl,
+          extra: {
+            max: 10,
+            idleTimeoutMillis: 20000,
+            connectionTimeoutMillis: 15000,
+            keepAlive: true,
+            keepAliveInitialDelayMillis: 10000,
+          },
           autoLoadEntities: true,
           synchronize: false,
         };

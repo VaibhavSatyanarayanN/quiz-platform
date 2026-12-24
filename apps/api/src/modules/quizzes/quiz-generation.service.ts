@@ -103,7 +103,15 @@ export class QuizGenerationService {
 
     @Optional()
     private readonly billingService?: BillingService,
-  ) {}
+  ) {
+    if (typeof this.aiQueue?.on === 'function') {
+      this.aiQueue.on('error', (err: Error) => {
+        this.logger.warn(
+          `BullMQ queue transient connection error (will auto-reconnect): ${err.message}`,
+        );
+      });
+    }
+  }
 
   private async getCreatorOrganizationId(creatorId: string): Promise<string | null> {
     const membership = await this.organizationService.getPrimaryMembership(creatorId);

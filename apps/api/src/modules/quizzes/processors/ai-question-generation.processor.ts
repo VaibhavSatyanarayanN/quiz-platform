@@ -26,9 +26,19 @@ import {
 } from '../../../ai/dto/generate-quiz.dto.js';
 import type { AiQuestionGenerationJobPayload } from '../interfaces/ai-job-payload.interface.js';
 
-@Processor('ai-question-generation')
+@Processor('ai-question-generation', {
+  drainDelay: 30,
+  stalledInterval: 60000,
+})
 export class AiQuestionGenerationProcessor extends WorkerHost {
   private readonly logger = new Logger(AiQuestionGenerationProcessor.name);
+
+  @OnWorkerEvent('error')
+  onWorkerError(err: Error) {
+    this.logger.warn(
+      `BullMQ worker transient connection error (will auto-reconnect): ${err.message}`,
+    );
+  }
 
   constructor(
     @InjectRepository(QuizQuestionGeneration)

@@ -1,4 +1,4 @@
-import type { TlsOptions } from 'node:tls';
+import type { ConnectionOptions } from 'node:tls';
 
 export interface PostgresConnectionConfig {
   url?: string;
@@ -8,6 +8,12 @@ export interface PostgresConnectionConfig {
   password?: string;
   database?: string;
   ssl: boolean | { rejectUnauthorized: boolean };
+}
+
+function stripSurroundingQuotes(value?: string): string | undefined {
+  if (!value) return undefined;
+  const trimmed = value.trim().replace(/^["']|["']$/g, '').trim();
+  return trimmed.length > 0 ? trimmed : undefined;
 }
 
 export function parseBooleanEnv(value: unknown, defaultValue = false): boolean {
@@ -20,6 +26,23 @@ export function parseBooleanEnv(value: unknown, defaultValue = false): boolean {
   return defaultValue;
 }
 
+function isManagedCloudPostgresHost(hostOrUrl?: string): boolean {
+  if (!hostOrUrl) return false;
+  const lower = hostOrUrl.toLowerCase();
+  return (
+    lower.includes('.neon.tech') ||
+    lower.includes('.supabase.co') ||
+    lower.includes('.supabase.com') ||
+    lower.includes('.render.com')
+  );
+}
+
+function isManagedCloudRedisTlsHost(host?: string): boolean {
+  if (!host) return false;
+  const lower = host.toLowerCase();
+  return lower.endsWith('.upstash.io') || lower.endsWith('.redislabs.com');
+}
+
 export function resolvePostgresConnectionConfig(env: {
   DATABASE_URL?: string;
   DB_HOST?: string;
@@ -30,11 +53,15 @@ export function resolvePostgresConnectionConfig(env: {
   DB_SSL?: string | boolean;
   DB_SSL_REJECT_UNAUTHORIZED?: string | boolean;
 }): PostgresConnectionConfig {
-  const url = env.DATABASE_URL?.trim() || undefined;
+  const url = stripSurroundingQuotes(env.DATABASE_URL);
   const urlRequiresSsl = Boolean(
-    url && /[?&]sslmode=(require|verify-ca|verify-full)/i.test(url),
+    url &&
+      (/[?&]sslmode=(require|verify-ca|verify-full)/i.test(url) ||
+        isManagedCloudPostgresHost(url)),
   );
-  const sslEnabled = parseBooleanEnv(env.DB_SSL, false) || urlRequiresSsl;
+  const hostRequiresSsl = isManagedCloudPostgresHost(env.DB_HOST);
+  const sslEnabled =
+    parseBooleanEnv(env.DB_SSL, false) || urlRequiresSsl || hostRequiresSsl;
   const rejectUnauthorized = parseBooleanEnv(
     env.DB_SSL_REJECT_UNAUTHORIZED,
     false,
@@ -46,11 +73,11 @@ export function resolvePostgresConnectionConfig(env: {
   }
 
   return {
-    host: env.DB_HOST,
+    host: stripSurroundingQuotes(env.DB_HOST),
     port: Number(env.DB_PORT ?? 5432),
-    username: env.DB_USERNAME,
-    password: env.DB_PASSWORD,
-    database: env.DB_DATABASE,
+    username: stripSurroundingQuotes(env.DB_USERNAME),
+    password: stripSurroundingQuotes(env.DB_PASSWORD),
+    database: stripSurroundingQuotes(env.DB_DATABASE),
     ssl,
   };
 }
@@ -61,7 +88,7 @@ export interface RedisConnectionConfig {
   username?: string;
   password?: string;
   db?: number;
-  tls?: TlsOptions;
+  tls?: ConnectionOptions;
 }
 
 export function resolveRedisConnectionConfig(env: {
@@ -72,32 +99,39 @@ export function resolveRedisConnectionConfig(env: {
   REDIS_PASSWORD?: string;
   REDIS_TLS?: string | boolean;
 }): RedisConnectionConfig {
-  const rawUrl = env.REDIS_URL?.trim();
+  const rawUrl = stripSurroundingQuotes(env.REDIS_URL);
   const explicitTls = parseBooleanEnv(env.REDIS_TLS, false);
 
   if (rawUrl) {
     const parsed = new URL(rawUrl);
-    const useTls = parsed.protocol === 'rediss:' || explicitTls;
+    const host = parsed.hostname || 'localhost';
+    const useTls =
+      parsed.protocol === 'rediss:' ||
+      explicitTls ||
+      isManagedCloudRedisTlsHost(host);
     const dbSegment = parsed.pathname.replace(/^\//, '').trim();
     const dbNum = dbSegment ? Number(dbSegment) : undefined;
 
     return {
-      host: parsed.hostname || 'localhost',
+      host,
       port: parsed.port ? Number(parsed.port) : 6379,
       ...(parsed.username ? { username: decodeURIComponent(parsed.username) } : {}),
       ...(parsed.password ? { password: decodeURIComponent(parsed.password) } : {}),
       ...(dbNum !== undefined && Number.isInteger(dbNum) && dbNum >= 0
         ? { db: dbNum }
         : {}),
-      ...(useTls ? { tls: {} } : {}),
+      ...(useTls ? { tls: { servername: host } } : {}),
     };
   }
 
+  const host = stripSurroundingQuotes(env.REDIS_HOST) || 'localhost';
+  const useTls = explicitTls || isManagedCloudRedisTlsHost(host);
+
   return {
-    host: env.REDIS_HOST?.trim() || 'localhost',
+    host,
     port: Number(env.REDIS_PORT ?? 6379),
     ...(env.REDIS_USERNAME?.trim() ? { username: env.REDIS_USERNAME.trim() } : {}),
     ...(env.REDIS_PASSWORD ? { password: env.REDIS_PASSWORD } : {}),
-    ...(explicitTls ? { tls: {} } : {}),
+    ...(useTls ? { tls: { servername: host } } : {}),
   };
 }
