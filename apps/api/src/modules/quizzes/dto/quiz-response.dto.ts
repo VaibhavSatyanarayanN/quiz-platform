@@ -6,6 +6,8 @@ export class QuizResponseDto {
     description: string | null;
     status: QuizStatus;
     creatorId: string;
+    publicShareCode?: string | null;
+    isPublicLinkEnabled?: boolean;
     createdAt: Date;
     updatedAt: Date;
 }

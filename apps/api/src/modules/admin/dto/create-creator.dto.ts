@@ -1,4 +1,12 @@
-import { IsEmail, IsNotEmpty, IsOptional, IsString, MinLength } from 'class-validator';
+import {
+  IsEmail,
+  IsIn,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
 
 export class CreateOrganizationCreatorDto {
   @IsEmail()
@@ -16,5 +24,26 @@ export class CreateOrganizationCreatorDto {
 
   @IsString()
   @IsOptional()
-  role?: 'admin' | 'teacher';
+  @IsIn(['admin', 'teacher', 'student'])
+  role?: 'admin' | 'teacher' | 'student';
+
+  @IsString()
+  @IsOptional()
+  @IsIn(['principal', 'manager'])
+  adminType?: 'principal' | 'manager';
+
+  @IsString()
+  @IsOptional()
+  @MaxLength(50)
+  rollNumber?: string;
+
+  @IsString()
+  @IsOptional()
+  @MaxLength(20)
+  phone?: string;
+
+  @IsString()
+  @IsOptional()
+  @MaxLength(20)
+  parentPhone?: string;
 }

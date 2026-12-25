@@ -1,6 +1,7 @@
 import { NotFoundException, ForbiddenException, ConflictException } from '@nestjs/common';
 import { OrganizationService } from './organization.service.js';
 import { OrganizationRole } from './enums/organization-role.enum.js';
+import { OrganizationAdminType } from './enums/organization-admin-type.enum.js';
 import { UserRole } from '../users/enums/user-role.enum.js';
 import { QuizStatus } from '../quizzes/enums/quiz-status.enum.js';
 import { AttemptStatus } from '../quizzes/enums/attempt-status.enum.js';
@@ -44,11 +45,14 @@ describe('OrganizationService Analytics & Verification', () => {
   beforeEach(() => {
     mockOrgRepo = {
       findOne: vi.fn(),
+      create: vi.fn((entity) => ({ id: 'org-new-1', ...entity })),
       save: vi.fn((entity) => Promise.resolve(entity)),
     };
 
     mockMemberRepo = {
+      find: vi.fn().mockResolvedValue([]),
       findOne: vi.fn(),
+      create: vi.fn((entity) => ({ id: 'mem-new-1', ...entity })),
       count: vi.fn().mockResolvedValue(10),
       save: vi.fn((entity) => Promise.resolve(entity)),
       delete: vi.fn().mockResolvedValue({ affected: 1 }),
@@ -241,6 +245,114 @@ describe('OrganizationService Analytics & Verification', () => {
       expect(executedQueries.some((q) => q.includes('quiz_assignment_recipients'))).toBe(true);
       expect(deletedEntities).toContainEqual({ entity: 'OrganizationMember', criteria: { id: testMember.id } });
       expect(deletedEntities).toContainEqual({ entity: 'User', criteria: { id: 'user-1' } });
+    });
+  });
+
+  describe('multi-org precedence & public quiz student enrollment', () => {
+    it('prioritizes ADMIN over TEACHER and STUDENT in getUserMemberships and getPrimaryMembership', async () => {
+      mockMemberRepo.find.mockResolvedValue([
+        {
+          id: 'm-student',
+          organizationId: 'org-other',
+          userId: 'u-1',
+          role: OrganizationRole.STUDENT,
+          createdAt: new Date('2026-01-01T00:00:00Z'),
+        },
+        {
+          id: 'm-admin',
+          organizationId: 'org-own',
+          userId: 'u-1',
+          role: OrganizationRole.ADMIN,
+          adminType: OrganizationAdminType.PRINCIPAL,
+          createdAt: new Date('2026-01-02T00:00:00Z'),
+        },
+        {
+          id: 'm-teacher',
+          organizationId: 'org-teach',
+          userId: 'u-1',
+          role: OrganizationRole.TEACHER,
+          createdAt: new Date('2026-01-01T12:00:00Z'),
+        },
+      ]);
+
+      const memberships = await service.getUserMemberships('u-1');
+      expect(memberships.map((m) => m.organizationId)).toEqual([
+        'org-own',
+        'org-teach',
+        'org-other',
+      ]);
+
+      const primary = await service.getPrimaryMembership('u-1');
+      expect(primary?.organizationId).toBe('org-own');
+      expect(primary?.role).toBe(OrganizationRole.ADMIN);
+    });
+
+    it('creates a personal organization with Principal Admin and initializes trial subscription', async () => {
+      const mockBillingService = {
+        ensureOrganizationSubscription: vi.fn().mockResolvedValue({ id: 'sub-1' }),
+        assertSeatQuota: vi.fn().mockResolvedValue(undefined),
+      } as any;
+      const serviceWithBilling = new OrganizationService(
+        mockOrgRepo,
+        mockMemberRepo,
+        mockDataSource,
+        mockUserService,
+        mockBillingService,
+      );
+      mockOrgRepo.findOne
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce({
+          id: 'org-new-1',
+          name: 'Solo Educator Hub',
+          slug: 'solo-educator-hub',
+          isActive: true,
+        });
+      mockMemberRepo.findOne.mockResolvedValue(null);
+
+      const { organization, member } = await serviceWithBilling.createOrganizationWithPrincipal(
+        'Solo Educator Hub',
+        'user-solo-1',
+      );
+
+      expect(organization.name).toBe('Solo Educator Hub');
+      expect(member.role).toBe(OrganizationRole.ADMIN);
+      expect(member.adminType).toBe(OrganizationAdminType.PRINCIPAL);
+      expect(mockBillingService.ensureOrganizationSubscription).toHaveBeenCalledWith(
+        organization.id,
+      );
+    });
+
+    it('enrolls new students idempotently without downgrading existing admins or teachers', async () => {
+      const mockBillingService = {
+        assertSeatQuota: vi.fn().mockResolvedValue(undefined),
+      } as any;
+      const serviceWithBilling = new OrganizationService(
+        mockOrgRepo,
+        mockMemberRepo,
+        mockDataSource,
+        mockUserService,
+        mockBillingService,
+      );
+
+      // Existing admin is preserved untouched
+      mockMemberRepo.findOne.mockResolvedValueOnce({
+        id: 'mem-admin',
+        organizationId: 'org-1',
+        userId: 'u-admin',
+        role: OrganizationRole.ADMIN,
+        isActive: true,
+      });
+      const existingRes = await serviceWithBilling.ensureStudentMembership('org-1', 'u-admin');
+      expect(existingRes.added).toBe(false);
+      expect(existingRes.member.role).toBe(OrganizationRole.ADMIN);
+      expect(mockBillingService.assertSeatQuota).not.toHaveBeenCalled();
+
+      // New user is checked against student quota and added as STUDENT
+      mockMemberRepo.findOne.mockResolvedValueOnce(null);
+      const addedRes = await serviceWithBilling.ensureStudentMembership('org-1', 'u-new');
+      expect(mockBillingService.assertSeatQuota).toHaveBeenCalledWith('org-1', 'student', 1);
+      expect(addedRes.added).toBe(true);
+      expect(addedRes.member.role).toBe(OrganizationRole.STUDENT);
     });
   });
 });

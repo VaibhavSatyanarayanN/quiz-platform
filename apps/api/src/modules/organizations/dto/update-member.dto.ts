@@ -42,6 +42,11 @@ export class UpdateMemberDto {
   @IsIn(['admin', 'teacher', 'student'])
   role?: 'admin' | 'teacher' | 'student';
 
+  @IsString()
+  @IsOptional()
+  @IsIn(['principal', 'manager'])
+  adminType?: 'principal' | 'manager';
+
   @IsBoolean()
   @IsOptional()
   isActive?: boolean;

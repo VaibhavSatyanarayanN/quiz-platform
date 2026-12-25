@@ -24,6 +24,8 @@ export const quizKeys = {
     [...quizKeys.all, 'taker', quizId, versionId] as const,
   latestPublished: (quizId: string) =>
     [...quizKeys.all, 'latest-published', quizId] as const,
+  publicBriefing: (shareCode: string) =>
+    [...quizKeys.all, 'public-briefing', shareCode] as const,
   aiGenerations: (quizId: string) => [...quizKeys.all, 'ai-generations', quizId] as const,
   aiGenerationReview: (quizId: string, generationId: string) =>
     [...quizKeys.all, 'ai-generation-review', quizId, generationId] as const,
@@ -75,6 +77,21 @@ export function usePublishedQuizVersion(quizId: string, versionId: string) {
     queryKey: quizKeys.takerVersion(quizId, versionId),
     queryFn: () => quizzesApi.getPublishedQuizVersion(quizId, versionId),
     enabled: !!quizId && !!versionId,
+  });
+}
+
+export function usePublicQuizByShareCode(shareCode: string) {
+  return useQuery({
+    queryKey: quizKeys.publicBriefing(shareCode),
+    queryFn: () => quizzesApi.getPublicQuizByShareCode(shareCode),
+    enabled: !!shareCode,
+    retry: false,
+  });
+}
+
+export function useJoinPublicQuiz() {
+  return useMutation({
+    mutationFn: (shareCode: string) => quizzesApi.joinPublicQuizByShareCode(shareCode),
   });
 }
 

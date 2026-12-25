@@ -1,7 +1,9 @@
+import { randomBytes } from 'node:crypto';
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, In, IsNull, Repository } from 'typeorm';
 import { OrganizationService } from '../organizations/organization.service.js';
+import { OrganizationRole } from '../organizations/enums/organization-role.enum.js';
 
 import { Quiz } from './entities/quiz.entity.js';
 import { QuizVersion } from './entities/quiz-version.entity.js';
@@ -178,6 +180,10 @@ export class QuizService {
     }
   }
 
+  private generatePublicShareCode(): string {
+    return randomBytes(5).toString('hex');
+  }
+
   async createQuiz(
     title: string,
     description: string | null,
@@ -194,6 +200,8 @@ export class QuizService {
         creatorId,
         organizationId,
         status: QuizStatus.DRAFT,
+        publicShareCode: this.generatePublicShareCode(),
+        isPublicLinkEnabled: true,
       });
 
       const savedQuiz = await manager.save(
@@ -1352,9 +1360,12 @@ export class QuizService {
             version,
           );
 
-        // 10. Update quiz status
+        // 10. Update quiz status and ensure public share code exists
         quiz.status =
           QuizStatus.PUBLISHED;
+        if (!quiz.publicShareCode) {
+          quiz.publicShareCode = this.generatePublicShareCode();
+        }
 
         await manager.save(
           Quiz,
@@ -3410,6 +3421,8 @@ export class QuizService {
       description: quiz.description,
       status: quiz.status,
       creatorId: quiz.creatorId,
+      publicShareCode: quiz.publicShareCode ?? null,
+      isPublicLinkEnabled: quiz.isPublicLinkEnabled !== false,
       createdAt: quiz.createdAt,
       updatedAt: quiz.updatedAt,
       versions: versionResponses,
@@ -3456,6 +3469,13 @@ export class QuizService {
         dto.description;
     }
 
+    if (dto.isPublicLinkEnabled !== undefined) {
+      quiz.isPublicLinkEnabled = dto.isPublicLinkEnabled;
+      if (dto.isPublicLinkEnabled && !quiz.publicShareCode) {
+        quiz.publicShareCode = this.generatePublicShareCode();
+      }
+    }
+
     const savedQuiz =
       await this.quizRepository.save(quiz);
 
@@ -3467,10 +3487,173 @@ export class QuizService {
       status: savedQuiz.status,
       creatorId:
         savedQuiz.creatorId,
+      publicShareCode: savedQuiz.publicShareCode ?? null,
+      isPublicLinkEnabled: savedQuiz.isPublicLinkEnabled !== false,
       createdAt:
         savedQuiz.createdAt,
       updatedAt:
         savedQuiz.updatedAt,
+    };
+  }
+
+  async getPublicQuizByShareCode(rawShareCode: string) {
+    const shareCode = (rawShareCode ?? '').trim();
+    if (!shareCode) {
+      throw new NotFoundException('Public quiz link not found');
+    }
+
+    const quiz = await this.quizRepository.findOne({
+      where: {
+        publicShareCode: shareCode,
+        status: QuizStatus.PUBLISHED,
+        isPublicLinkEnabled: true,
+      },
+      relations: { organization: true },
+    });
+
+    if (!quiz) {
+      throw new NotFoundException(
+        'This public quiz link is invalid, unpublished, or has been disabled by the creator.',
+      );
+    }
+
+    const latestPublishedVersion = await this.quizVersionRepository.findOne({
+      where: {
+        quizId: quiz.id,
+        status: QuizVersionStatus.PUBLISHED,
+      },
+      order: { version: 'DESC' },
+    });
+
+    if (!latestPublishedVersion) {
+      throw new NotFoundException('No published version is available for this quiz.');
+    }
+
+    const questions = await this.questionRepository.find({
+      where: { quizVersionId: latestPublishedVersion.id },
+      select: { id: true, marks: true },
+    });
+
+    const totalMarks = this.roundTwo(
+      questions.reduce((sum, q) => sum + (Number(q.marks) || 0), 0),
+    );
+
+    return {
+      quizId: quiz.id,
+      quizVersionId: latestPublishedVersion.id,
+      publicShareCode: quiz.publicShareCode,
+      title: quiz.title,
+      description: quiz.description,
+      organizationId: quiz.organizationId ?? null,
+      organizationName: quiz.organization?.name ?? null,
+      version: latestPublishedVersion.version,
+      totalQuestions: questions.length,
+      totalMarks,
+      timeLimitSeconds: latestPublishedVersion.timeLimitSeconds,
+      defaultNegativeMarks: Number(latestPublishedVersion.defaultNegativeMarks ?? 0),
+    };
+  }
+
+  async joinPublicQuizByShareCode(
+    rawShareCode: string,
+    userOrUserId: AuthenticatedUser | string,
+  ) {
+    const principal = this.resolveUserPrincipal(userOrUserId);
+    const userId = principal.userId;
+    const shareCode = (rawShareCode ?? '').trim();
+
+    if (!shareCode) {
+      throw new NotFoundException('Public quiz link not found');
+    }
+
+    const quiz = await this.quizRepository.findOne({
+      where: {
+        publicShareCode: shareCode,
+        status: QuizStatus.PUBLISHED,
+        isPublicLinkEnabled: true,
+      },
+      relations: { organization: true },
+    });
+
+    if (!quiz) {
+      throw new NotFoundException(
+        'This public quiz link is invalid, unpublished, or has been disabled by the creator.',
+      );
+    }
+
+    const latestPublishedVersion = await this.quizVersionRepository.findOne({
+      where: {
+        quizId: quiz.id,
+        status: QuizVersionStatus.PUBLISHED,
+      },
+      order: { version: 'DESC' },
+    });
+
+    if (!latestPublishedVersion) {
+      throw new NotFoundException('No published version is available for this quiz.');
+    }
+
+    let joinedOrganization = false;
+
+    if (quiz.organizationId && quiz.creatorId !== userId) {
+      if (this.organizationService?.ensureStudentMembership) {
+        const enrollment = await this.organizationService.ensureStudentMembership(
+          quiz.organizationId,
+          userId,
+        );
+        joinedOrganization = enrollment.added;
+      } else {
+        const memberRepo = this.dataSource.getRepository(OrganizationMember);
+        const existingMember = await memberRepo.findOne({
+          where: { organizationId: quiz.organizationId, userId },
+        });
+        if (!existingMember) {
+          await memberRepo.save(
+            memberRepo.create({
+              organizationId: quiz.organizationId,
+              userId,
+              role: OrganizationRole.STUDENT,
+              isActive: true,
+            }),
+          );
+          joinedOrganization = true;
+        }
+      }
+
+      // If this quiz has active organization assignments, grant recipient access so startAttempt passes
+      const assignmentRepo = this.dataSource.getRepository(QuizAssignment);
+      const activeAssignments = await assignmentRepo.find({
+        where: {
+          quizId: quiz.id,
+          organizationId: quiz.organizationId,
+          isActive: true,
+        },
+      });
+      if (activeAssignments.length > 0) {
+        const recipientRepo = this.dataSource.getRepository(QuizAssignmentRecipient);
+        const existingRecipient = await recipientRepo.findOne({
+          where: {
+            assignmentId: In(activeAssignments.map((a) => a.id)),
+            studentId: userId,
+          },
+        });
+        if (!existingRecipient) {
+          await recipientRepo.save(
+            recipientRepo.create({
+              assignmentId: activeAssignments[0].id,
+              studentId: userId,
+            }),
+          );
+        }
+      }
+    }
+
+    return {
+      quizId: quiz.id,
+      quizVersionId: latestPublishedVersion.id,
+      organizationId: quiz.organizationId ?? null,
+      organizationName: quiz.organization?.name ?? null,
+      joinedOrganization,
     };
   }
 

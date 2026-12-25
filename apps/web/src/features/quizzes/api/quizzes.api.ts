@@ -21,6 +21,8 @@ import type {
   ApplyGeneratedQuestionsResponse,
   PublishedQuizQueryParams,
   PublishedQuizListResponse,
+  PublicQuizBriefingResponse,
+  JoinPublicQuizResponse,
 } from '../types/quiz.types';
 
 export const quizzesApi = {
@@ -131,6 +133,24 @@ export const quizzesApi = {
   ): Promise<TakerQuizVersionResponse> => {
     const response = await apiClient.get<TakerQuizVersionResponse>(
       `/quizzes/${quizId}/published`,
+    );
+    return response.data;
+  },
+
+  getPublicQuizByShareCode: async (
+    shareCode: string,
+  ): Promise<PublicQuizBriefingResponse> => {
+    const response = await apiClient.get<PublicQuizBriefingResponse>(
+      `/quizzes/public/${encodeURIComponent(shareCode)}`,
+    );
+    return response.data;
+  },
+
+  joinPublicQuizByShareCode: async (
+    shareCode: string,
+  ): Promise<JoinPublicQuizResponse> => {
+    const response = await apiClient.post<JoinPublicQuizResponse>(
+      `/quizzes/public/${encodeURIComponent(shareCode)}/join`,
     );
     return response.data;
   },

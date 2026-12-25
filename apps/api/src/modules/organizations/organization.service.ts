@@ -11,6 +11,7 @@ import { DataSource, In, Repository } from 'typeorm';
 import { Organization } from './entities/organization.entity.js';
 import { OrganizationMember } from './entities/organization-member.entity.js';
 import { OrganizationRole } from './enums/organization-role.enum.js';
+import { OrganizationAdminType } from './enums/organization-admin-type.enum.js';
 import { randomBytes } from 'node:crypto';
 import { Quiz } from '../quizzes/entities/quiz.entity.js';
 import { QuizAttempt } from '../quizzes/entities/quiz-attempt.entity.js';
@@ -186,15 +187,28 @@ export class OrganizationService {
   }
 
   async getUserMemberships(userId: string): Promise<OrganizationMember[]> {
-    return this.memberRepository.find({
+    const memberships = await this.memberRepository.find({
       where: { userId },
       relations: { organization: true },
+      order: { createdAt: 'ASC' },
+    });
+
+    const rolePriority: Record<string, number> = {
+      [OrganizationRole.ADMIN]: 0,
+      [OrganizationRole.TEACHER]: 1,
+      [OrganizationRole.STUDENT]: 2,
+    };
+
+    return memberships.sort((a, b) => {
+      const pDiff = (rolePriority[a.role] ?? 3) - (rolePriority[b.role] ?? 3);
+      if (pDiff !== 0) return pDiff;
+      return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
     });
   }
 
   async getPrimaryMembership(userId: string): Promise<OrganizationMember | null> {
     const memberships = await this.getUserMemberships(userId);
-    return memberships.find((m) => m.organization?.isActive) ?? memberships[0] ?? null;
+    return memberships.find((m) => m.isActive !== false && m.organization?.isActive) ?? memberships[0] ?? null;
   }
 
   async addMember(
@@ -202,6 +216,7 @@ export class OrganizationService {
     userId: string,
     role: OrganizationRole = OrganizationRole.TEACHER,
     rollNumber?: string | null,
+    adminType?: OrganizationAdminType | null,
   ): Promise<OrganizationMember> {
     const organization = await this.findById(organizationId);
     if (!organization) {
@@ -216,14 +231,73 @@ export class OrganizationService {
       throw new ConflictException('User is already a member of this organization');
     }
 
+    const resolvedAdminType =
+      role === OrganizationRole.ADMIN
+        ? (adminType ?? OrganizationAdminType.PRINCIPAL)
+        : null;
+
     const member = this.memberRepository.create({
       organizationId,
       userId,
       role,
+      adminType: resolvedAdminType,
       rollNumber: rollNumber?.trim() || null,
     });
 
     return this.memberRepository.save(member);
+  }
+
+  async createOrganizationWithPrincipal(
+    name: string,
+    userId: string,
+  ): Promise<{ organization: Organization; member: OrganizationMember }> {
+    const organization = await this.createOrganization(name);
+    const member = await this.addMember(
+      organization.id,
+      userId,
+      OrganizationRole.ADMIN,
+      null,
+      OrganizationAdminType.PRINCIPAL,
+    );
+
+    if (this.billingService?.ensureOrganizationSubscription) {
+      await this.billingService.ensureOrganizationSubscription(organization.id);
+    }
+
+    return { organization, member };
+  }
+
+  async ensureStudentMembership(
+    organizationId: string,
+    userId: string,
+  ): Promise<{ member: OrganizationMember; added: boolean }> {
+    const existing = await this.memberRepository.findOne({
+      where: { organizationId, userId },
+    });
+
+    if (existing) {
+      if (!existing.isActive) {
+        existing.isActive = true;
+        const reactivated = await this.memberRepository.save(existing);
+        return { member: reactivated, added: true };
+      }
+      return { member: existing, added: false };
+    }
+
+    if (this.billingService?.assertSeatQuota) {
+      await this.billingService.assertSeatQuota(organizationId, 'student', 1);
+    }
+
+    const member = this.memberRepository.create({
+      organizationId,
+      userId,
+      role: OrganizationRole.STUDENT,
+      adminType: null,
+      isActive: true,
+    });
+
+    const saved = await this.memberRepository.save(member);
+    return { member: saved, added: true };
   }
 
   async getMembers(organizationId: string): Promise<OrganizationMember[]> {
@@ -938,12 +1012,27 @@ export class OrganizationService {
           : OrganizationRole.STUDENT;
 
       member.role = targetRole;
+      if (targetRole === OrganizationRole.ADMIN) {
+        member.adminType =
+          dto.adminType === 'manager'
+            ? OrganizationAdminType.MANAGER
+            : dto.adminType === 'principal'
+            ? OrganizationAdminType.PRINCIPAL
+            : member.adminType ?? OrganizationAdminType.PRINCIPAL;
+      } else {
+        member.adminType = null;
+      }
 
       if (targetRole === OrganizationRole.STUDENT) {
         targetUser.role = UserRole.USER;
       } else {
         targetUser.role = UserRole.CREATOR;
       }
+    } else if (dto.adminType !== undefined && member.role === OrganizationRole.ADMIN) {
+      member.adminType =
+        dto.adminType === 'manager'
+          ? OrganizationAdminType.MANAGER
+          : OrganizationAdminType.PRINCIPAL;
     }
 
     if (dto.isActive !== undefined) {

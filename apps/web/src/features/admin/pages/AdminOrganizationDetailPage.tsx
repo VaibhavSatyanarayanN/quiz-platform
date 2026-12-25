@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router';
 import {
   useAdminOrganizationDetails,
@@ -20,6 +20,22 @@ import { Alert } from '@/components/feedback/Alert';
 import { TableContainer, Table, Thead, Tbody, Tr, Th, Td } from '@/components/ui/Table/Table';
 import { formatDate } from '@/lib/utils/formatters';
 
+type RoleFilter = 'all' | 'admin' | 'teacher' | 'student';
+
+function formatMemberRoleBadge(member: AdminCreatorItem): {
+  label: string;
+  variant: 'brand' | 'success' | 'neutral' | 'warning';
+} {
+  if (member.role === 'admin') {
+    const level = member.adminType === 'manager' ? 'Manager' : 'Principal';
+    return { label: `Admin · ${level}`, variant: 'brand' };
+  }
+  if (member.role === 'teacher') {
+    return { label: 'Teacher', variant: 'success' };
+  }
+  return { label: 'Student', variant: 'neutral' };
+}
+
 export default function AdminOrganizationDetailPage() {
   const { organizationId } = useParams<{ organizationId: string }>();
   const navigate = useNavigate();
@@ -39,6 +55,7 @@ export default function AdminOrganizationDetailPage() {
   const deleteOrgMutation = useDeleteOrganization();
   const deleteCreatorMutation = useDeleteCreator();
 
+  const [roleFilter, setRoleFilter] = useState<RoleFilter>('all');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isEditOrgModalOpen, setIsEditOrgModalOpen] = useState(false);
   const [isDeleteOrgModalOpen, setIsDeleteOrgModalOpen] = useState(false);
@@ -47,6 +64,25 @@ export default function AdminOrganizationDetailPage() {
   const [deletingCreator, setDeletingCreator] = useState<AdminCreatorItem | null>(null);
   const [deleteCreatorError, setDeleteCreatorError] = useState<string | null>(null);
   const [banner, setBanner] = useState<string | null>(null);
+
+  const members = useMemo(() => creatorsData?.items ?? [], [creatorsData]);
+
+  const counts = useMemo(() => {
+    let admin = 0;
+    let teacher = 0;
+    let student = 0;
+    for (const m of members) {
+      if (m.role === 'admin') admin += 1;
+      else if (m.role === 'teacher') teacher += 1;
+      else student += 1;
+    }
+    return { all: members.length, admin, teacher, student };
+  }, [members]);
+
+  const filteredMembers = useMemo(() => {
+    if (roleFilter === 'all') return members;
+    return members.filter((m) => m.role === roleFilter);
+  }, [members, roleFilter]);
 
   if (isOrgLoading || isCreatorsLoading) {
     return <LoadingSpinner message="Loading organization details..." />;
@@ -67,8 +103,6 @@ export default function AdminOrganizationDetailPage() {
     );
   }
 
-  const creators = creatorsData?.items ?? [];
-
   const handleToggleStatus = (userId: string, currentStatus: boolean) => {
     if (!organizationId) return;
     const newStatus = !currentStatus;
@@ -81,12 +115,19 @@ export default function AdminOrganizationDetailPage() {
       },
       {
         onSuccess: () => {
-          setBanner(`Creator status updated to ${newStatus ? 'Active' : 'Deactivated'}.`);
+          setBanner(`Member status updated to ${newStatus ? 'Active' : 'Deactivated'}.`);
           setTimeout(() => setBanner(null), 3500);
         },
       },
     );
   };
+
+  const filterTabs: Array<{ key: RoleFilter; label: string; count: number }> = [
+    { key: 'all', label: 'All Members', count: counts.all },
+    { key: 'admin', label: 'Admins', count: counts.admin },
+    { key: 'teacher', label: 'Teachers', count: counts.teacher },
+    { key: 'student', label: 'Students', count: counts.student },
+  ];
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
@@ -103,14 +144,14 @@ export default function AdminOrganizationDetailPage() {
             </Badge>
           </div>
           <p style={{ color: 'var(--color-text-secondary)', fontSize: '0.875rem', margin: '4px 0 0 0' }}>
-            Tenant organization workspace and staff management
+            Manage organization admins, teachers, students, and subscription quotas
           </p>
         </div>
 
         <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
           <Link to={`/admin/organizations/${org.id}/plan`}>
             <Button variant="outline">
-              Manage Plan & Quotas
+              Manage Plan &amp; Quotas
             </Button>
           </Link>
           <Button variant="outline" onClick={() => setIsEditOrgModalOpen(true)}>
@@ -126,39 +167,83 @@ export default function AdminOrganizationDetailPage() {
             Delete Organization
           </Button>
           <Button variant="primary" onClick={() => setIsModalOpen(true)}>
-            + Add Creator
+            + Add Member
           </Button>
         </div>
       </div>
 
       {banner && <Alert variant="success">{banner}</Alert>}
 
-      {/* Organization Creators Card */}
+      {/* Organization Members Card */}
       <Card variant="default">
         <CardHeader>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
             <div>
-              <CardTitle>Creators ({creators.length})</CardTitle>
-              <CardDescription>Creator accounts affiliated with {org.name}.</CardDescription>
+              <CardTitle>Organization Members ({members.length})</CardTitle>
+              <CardDescription>
+                Admins, teachers, and students affiliated with {org.name}.
+              </CardDescription>
             </div>
-            <Button variant="outline" size="sm" onClick={() => setIsModalOpen(true)}>
-              + Create Creator
-            </Button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <div
+                role="tablist"
+                aria-label="Filter organization members by role"
+                style={{
+                  display: 'inline-flex',
+                  gap: '4px',
+                  padding: '3px',
+                  borderRadius: '8px',
+                  background: 'var(--color-bg-subtle, #f1f5f9)',
+                  border: '1px solid var(--color-border)',
+                }}
+              >
+                {filterTabs.map((tab) => {
+                  const active = roleFilter === tab.key;
+                  return (
+                    <button
+                      key={tab.key}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => setRoleFilter(tab.key)}
+                      style={{
+                        border: 'none',
+                        borderRadius: '6px',
+                        padding: '5px 10px',
+                        fontSize: '0.78rem',
+                        fontWeight: active ? 600 : 500,
+                        cursor: 'pointer',
+                        background: active ? 'var(--color-surface, #ffffff)' : 'transparent',
+                        color: active ? 'var(--color-text-primary)' : 'var(--color-text-secondary)',
+                        boxShadow: active ? '0 1px 2px rgba(0,0,0,0.06)' : 'none',
+                      }}
+                    >
+                      {tab.label} ({tab.count})
+                    </button>
+                  );
+                })}
+              </div>
+              <Button variant="outline" size="sm" onClick={() => setIsModalOpen(true)}>
+                + Add Member
+              </Button>
+            </div>
           </div>
         </CardHeader>
 
         <CardBody style={{ padding: 0 }}>
-          {creators.length === 0 ? (
+          {filteredMembers.length === 0 ? (
             <div style={{ padding: '36px', textAlign: 'center', color: 'var(--color-text-secondary)' }}>
-              No creators in this organization yet. Click "+ Create Creator" above to add one.
+              {members.length === 0
+                ? 'No members in this organization yet. Click "+ Add Member" above to create an admin, teacher, or student.'
+                : 'No members match the selected role filter.'}
             </div>
           ) : (
             <TableContainer>
               <Table>
                 <Thead>
                   <Tr>
-                    <Th>Creator</Th>
-                    <Th>Email</Th>
+                    <Th>Member</Th>
+                    <Th>Contact</Th>
                     <Th>Org Role</Th>
                     <Th>Status</Th>
                     <Th>Joined</Th>
@@ -166,54 +251,73 @@ export default function AdminOrganizationDetailPage() {
                   </Tr>
                 </Thead>
                 <Tbody>
-                  {creators.map((c) => (
-                    <Tr key={c.id}>
-                      <Td style={{ fontWeight: 600 }}>{c.username}</Td>
-                      <Td style={{ fontSize: '0.875rem' }}>{c.email}</Td>
-                      <Td>
-                        <Badge variant="brand" size="sm">{c.role}</Badge>
-                      </Td>
-                      <Td>
-                        <Badge variant={c.isActive ? 'success' : 'danger'} size="sm">
-                          {c.isActive ? 'Active' : 'Deactivated'}
-                        </Badge>
-                      </Td>
-                      <Td style={{ fontSize: '0.8125rem', color: 'var(--color-text-secondary)' }}>
-                        {formatDate(c.createdAt)}
-                      </Td>
-                      <Td style={{ textAlign: 'right' }}>
-                        <div style={{ display: 'inline-flex', gap: '6px', alignItems: 'center' }}>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => setEditingCreator(c)}
-                            aria-label={`Edit ${c.username}`}
-                          >
-                            Edit
-                          </Button>
-                          <Button
-                            variant={c.isActive ? 'outline' : 'outline'}
-                            size="sm"
-                            onClick={() => handleToggleStatus(c.userId, c.isActive)}
-                            isLoading={updateStatusMutation.isPending}
-                          >
-                            {c.isActive ? 'Deactivate' : 'Activate'}
-                          </Button>
-                          <Button
-                            variant="danger"
-                            size="sm"
-                            onClick={() => {
-                              setDeleteCreatorError(null);
-                              setDeletingCreator(c);
-                            }}
-                            aria-label={`Delete ${c.username}`}
-                          >
-                            Delete
-                          </Button>
-                        </div>
-                      </Td>
-                    </Tr>
-                  ))}
+                  {filteredMembers.map((member) => {
+                    const roleBadge = formatMemberRoleBadge(member);
+                    return (
+                      <Tr key={member.id}>
+                        <Td>
+                          <div style={{ fontWeight: 600 }}>{member.username}</div>
+                          {member.rollNumber && (
+                            <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>
+                              Roll: {member.rollNumber}
+                            </div>
+                          )}
+                        </Td>
+                        <Td style={{ fontSize: '0.875rem' }}>
+                          <div>{member.email}</div>
+                          {member.phone && (
+                            <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>
+                              {member.phone}
+                            </div>
+                          )}
+                        </Td>
+                        <Td>
+                          <Badge variant={roleBadge.variant} size="sm">
+                            {roleBadge.label}
+                          </Badge>
+                        </Td>
+                        <Td>
+                          <Badge variant={member.isActive ? 'success' : 'danger'} size="sm">
+                            {member.isActive ? 'Active' : 'Deactivated'}
+                          </Badge>
+                        </Td>
+                        <Td style={{ fontSize: '0.8125rem', color: 'var(--color-text-secondary)' }}>
+                          {formatDate(member.createdAt)}
+                        </Td>
+                        <Td style={{ textAlign: 'right' }}>
+                          <div style={{ display: 'inline-flex', gap: '6px', alignItems: 'center' }}>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setEditingCreator(member)}
+                              aria-label={`Edit ${member.username}`}
+                            >
+                              Edit
+                            </Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleToggleStatus(member.userId, member.isActive)}
+                              isLoading={updateStatusMutation.isPending}
+                            >
+                              {member.isActive ? 'Deactivate' : 'Activate'}
+                            </Button>
+                            <Button
+                              variant="danger"
+                              size="sm"
+                              onClick={() => {
+                                setDeleteCreatorError(null);
+                                setDeletingCreator(member);
+                              }}
+                              aria-label={`Delete ${member.username}`}
+                            >
+                              Delete
+                            </Button>
+                          </div>
+                        </Td>
+                      </Tr>
+                    );
+                  })}
                 </Tbody>
               </Table>
             </TableContainer>

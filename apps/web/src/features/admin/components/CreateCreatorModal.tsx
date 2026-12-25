@@ -5,6 +5,8 @@ import { Input } from '@/components/ui/Input/Input';
 import { Button } from '@/components/ui/Button/Button';
 import { Alert } from '@/components/feedback/Alert';
 
+type MemberRoleChoice = 'admin:principal' | 'admin:manager' | 'teacher' | 'student';
+
 interface CreateCreatorModalProps {
   organizationId: string;
   organizationName?: string;
@@ -23,8 +25,13 @@ export function CreateCreatorModal({
   const [email, setEmail] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [role, setRole] = useState<'admin' | 'teacher'>('teacher');
+  const [roleChoice, setRoleChoice] = useState<MemberRoleChoice>('teacher');
+  const [rollNumber, setRollNumber] = useState('');
+  const [phone, setPhone] = useState('');
+  const [parentPhone, setParentPhone] = useState('');
   const [error, setError] = useState<string | null>(null);
+
+  const isStudent = roleChoice === 'student';
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -35,6 +42,18 @@ export function CreateCreatorModal({
       return;
     }
 
+    const role: 'admin' | 'teacher' | 'student' =
+      roleChoice === 'admin:principal' || roleChoice === 'admin:manager'
+        ? 'admin'
+        : roleChoice;
+
+    const adminType: 'principal' | 'manager' | undefined =
+      roleChoice === 'admin:principal'
+        ? 'principal'
+        : roleChoice === 'admin:manager'
+          ? 'manager'
+          : undefined;
+
     createCreatorMutation.mutate(
       {
         organizationId,
@@ -43,6 +62,10 @@ export function CreateCreatorModal({
           username: username.trim(),
           password: password.trim(),
           role,
+          ...(adminType ? { adminType } : {}),
+          ...(isStudent && rollNumber.trim() ? { rollNumber: rollNumber.trim() } : {}),
+          ...(phone.trim() ? { phone: phone.trim() } : {}),
+          ...(isStudent && parentPhone.trim() ? { parentPhone: parentPhone.trim() } : {}),
         },
       },
       {
@@ -50,7 +73,10 @@ export function CreateCreatorModal({
           setEmail('');
           setUsername('');
           setPassword('');
-          setRole('teacher');
+          setRoleChoice('teacher');
+          setRollNumber('');
+          setPhone('');
+          setParentPhone('');
           onClose();
         },
         onError: (err) => {
@@ -64,8 +90,8 @@ export function CreateCreatorModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Create Organization Member"
-      description={`Add an admin or teacher member to ${organizationName || 'the organization'}.`}
+      title="Add Organization Member"
+      description={`Create an admin, teacher, or student account in ${organizationName || 'this organization'}.`}
       size="md"
     >
       <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
@@ -80,12 +106,16 @@ export function CreateCreatorModal({
         />
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-          <label style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--color-text-primary)' }}>
+          <label
+            htmlFor="create-member-role"
+            style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--color-text-primary)' }}
+          >
             Organization Role *
           </label>
           <select
-            value={role}
-            onChange={(e) => setRole(e.target.value as 'admin' | 'teacher')}
+            id="create-member-role"
+            value={roleChoice}
+            onChange={(e) => setRoleChoice(e.target.value as MemberRoleChoice)}
             disabled={createCreatorMutation.isPending}
             style={{
               height: '38px',
@@ -97,8 +127,10 @@ export function CreateCreatorModal({
               fontSize: '0.875rem',
             }}
           >
-            <option value="admin">Organization Admin (Principal / Org Manager)</option>
+            <option value="admin:principal">Organization Admin (Principal)</option>
+            <option value="admin:manager">Organization Admin (Manager)</option>
             <option value="teacher">Teacher / Instructor</option>
+            <option value="student">Student / Learner</option>
           </select>
         </div>
 
@@ -137,6 +169,40 @@ export function CreateCreatorModal({
           disabled={createCreatorMutation.isPending}
         />
 
+        {isStudent && (
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+            <Input
+              label="Roll Number (Optional)"
+              id="student-roll"
+              type="text"
+              value={rollNumber}
+              onChange={(e) => setRollNumber(e.target.value)}
+              placeholder="e.g. R-101"
+              disabled={createCreatorMutation.isPending}
+            />
+            <Input
+              label="Student Phone (Optional)"
+              id="student-phone"
+              type="tel"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="e.g. 9876543210"
+              disabled={createCreatorMutation.isPending}
+            />
+            <div style={{ gridColumn: '1 / -1' }}>
+              <Input
+                label="Parent WhatsApp Phone (Optional)"
+                id="student-parent-phone"
+                type="tel"
+                value={parentPhone}
+                onChange={(e) => setParentPhone(e.target.value)}
+                placeholder="For WhatsApp result reports"
+                disabled={createCreatorMutation.isPending}
+              />
+            </div>
+          </div>
+        )}
+
         <div
           style={{
             display: 'flex',
@@ -151,7 +217,7 @@ export function CreateCreatorModal({
             Cancel
           </Button>
           <Button type="submit" variant="primary" isLoading={createCreatorMutation.isPending}>
-            Create Creator
+            Add Member
           </Button>
         </div>
       </form>

@@ -1,4 +1,4 @@
-import { useNavigate, useLocation, Link } from 'react-router';
+import { useNavigate, useLocation, useSearchParams, Link } from 'react-router';
 import { useLogin } from '../hooks/use-auth';
 import { LoginForm } from '../components/LoginForm';
 import { AuthShowcase } from '../components/AuthShowcase';
@@ -9,10 +9,32 @@ import { extractErrorMessage } from '@/lib/api/errors';
 import type { LoginRequest } from '../types/auth.types';
 import styles from '../styles/Auth.module.css';
 
+function getSafeRedirectPath(raw: string | null): string {
+  if (!raw || !raw.startsWith('/') || raw.startsWith('//')) {
+    return '/dashboard';
+  }
+  if (raw.startsWith('/login') || raw.startsWith('/register')) {
+    return '/dashboard';
+  }
+  return raw;
+}
+
 export default function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
+  const [searchParams] = useSearchParams();
   const loginMutation = useLogin();
+
+  const rawRedirect = searchParams.get('redirect');
+  const redirectTarget = getSafeRedirectPath(rawRedirect);
+  const quizShareCode = searchParams.get('quiz');
+
+  const registerParams = new URLSearchParams();
+  if (rawRedirect) registerParams.set('redirect', rawRedirect);
+  if (quizShareCode) registerParams.set('quiz', quizShareCode);
+  const registerLink = registerParams.toString()
+    ? `/register?${registerParams.toString()}`
+    : '/register';
 
   const isRegisteredSuccess = Boolean(location.state?.registered);
   const registeredEmail = location.state?.registeredEmail;
@@ -21,7 +43,7 @@ export default function LoginPage() {
   const handleLogin = (data: LoginRequest) => {
     loginMutation.mutate(data, {
       onSuccess: () => {
-        navigate('/dashboard', { replace: true });
+        navigate(redirectTarget, { replace: true });
       },
     });
   };
@@ -76,8 +98,8 @@ export default function LoginPage() {
           />
 
           <p className={styles.switchAuthPrompt}>
-            Don't have an account?{' '}
-            <Link to="/register" className={styles.switchAuthLink}>
+            Don&apos;t have an account?{' '}
+            <Link to={registerLink} className={styles.switchAuthLink}>
               Create an account
             </Link>
           </p>

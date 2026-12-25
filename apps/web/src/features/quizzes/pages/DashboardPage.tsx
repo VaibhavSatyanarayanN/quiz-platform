@@ -49,6 +49,12 @@ export default function DashboardPage() {
       return;
     }
 
+    const publicShareMatch = input.match(/(?:^|\/)q\/([a-zA-Z0-9_-]+)/);
+    if (publicShareMatch) {
+      navigate(`/q/${publicShareMatch[1]}`);
+      return;
+    }
+
     const match = input.match(/quizzes\/([a-zA-Z0-9-]+)\/versions\/([a-zA-Z0-9-]+)/);
     if (match) {
       const [, qId, vId] = match;
@@ -69,7 +75,8 @@ export default function DashboardPage() {
     }
 
     if (parts.length === 1 && parts[0].length >= 8) {
-      navigate(`/quizzes/${parts[0]}/take`);
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(parts[0]);
+      navigate(isUuid ? `/quizzes/${parts[0]}/take` : `/q/${parts[0]}`);
       return;
     }
 
@@ -225,7 +232,7 @@ export default function DashboardPage() {
               <input
                 id="quiz-link-input"
                 className={styles.joinInput}
-                placeholder="e.g., /quizzes/quizId/versions/versionId or paste quiz ID"
+                placeholder="e.g., /q/shareCode, /quizzes/quizId/versions/versionId, or share code"
                 value={quizInput}
                 onChange={(e) => {
                   setQuizInput(e.target.value);

@@ -11,6 +11,7 @@ export interface OrganizationMembership {
   organizationName: string;
   organizationSlug: string;
   role: string;
+  adminType?: string | null;
 }
 
 export interface LoginRequest {
@@ -22,6 +23,8 @@ export interface RegisterRequest {
   email: string;
   username: string;
   password: string;
+  organizationName?: string;
+  joinQuizShareCode?: string;
 }
 
 export interface LoginResponse {
@@ -36,6 +39,13 @@ export interface RegisterResponse {
   role: UserRole;
   isActive: boolean;
   createdAt: string;
+  organization?: {
+    id: string;
+    name: string;
+    slug: string;
+    role: string;
+    adminType?: string | null;
+  };
 }
 
 export interface AuthUser {

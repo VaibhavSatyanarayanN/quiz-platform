@@ -58,6 +58,22 @@ export class Quiz {
   })
   organizationId: string | null;
 
+  @Index('UQ_quizzes_public_share_code', { unique: true })
+  @Column({
+    name: 'public_share_code',
+    type: 'varchar',
+    length: 32,
+    nullable: true,
+  })
+  publicShareCode: string | null;
+
+  @Column({
+    name: 'is_public_link_enabled',
+    type: 'boolean',
+    default: true,
+  })
+  isPublicLinkEnabled: boolean;
+
   @ManyToOne(() => Organization, {
     onDelete: 'SET NULL',
     nullable: true,

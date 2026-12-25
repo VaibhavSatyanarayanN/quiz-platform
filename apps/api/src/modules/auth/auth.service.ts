@@ -20,6 +20,12 @@ import { DataSource } from 'typeorm/data-source/index.js';
 import { UserRole } from '../users/enums/user-role.enum.js';
 
 import { OrganizationService } from '../organizations/organization.service.js';
+import { OrganizationRole } from '../organizations/enums/organization-role.enum.js';
+import { OrganizationAdminType } from '../organizations/enums/organization-admin-type.enum.js';
+import { Quiz } from '../quizzes/entities/quiz.entity.js';
+import { QuizStatus } from '../quizzes/enums/quiz-status.enum.js';
+import { QuizAssignment } from '../quiz-assignments/entities/quiz-assignment.entity.js';
+import { QuizAssignmentRecipient } from '../quiz-assignments/entities/quiz-assignment-recipient.entity.js';
 
 import { ChangePasswordDto } from './dto/change-password.dto.js';
 import { ForgotPasswordDto } from './dto/forgot-password.dto.js';
@@ -264,6 +270,7 @@ export class AuthService {
   async register(registerDto: RegisterDto) {
     const email = registerDto.email.trim().toLowerCase();
     const username = registerDto.username.trim();
+    const shareCode = registerDto.joinQuizShareCode?.trim() || null;
 
     const existingEmail = await this.userService.findByEmail(email);
 
@@ -278,16 +285,114 @@ export class AuthService {
       throw new ConflictException('Email or username already exists');
     }
 
+    let publicQuiz: Quiz | null = null;
+    if (shareCode && this.dataSource && typeof this.dataSource.getRepository === 'function') {
+      const quizRepo = this.dataSource.getRepository(Quiz);
+      publicQuiz = await quizRepo.findOne({
+        where: {
+          publicShareCode: shareCode,
+          status: QuizStatus.PUBLISHED,
+          isPublicLinkEnabled: true,
+        },
+        relations: { organization: true },
+      });
+      if (!publicQuiz) {
+        throw new BadRequestException(
+          'This public quiz link is invalid, unpublished, or has been disabled by the creator.',
+        );
+      }
+    }
+
     const passwordHash = await argon2.hash(registerDto.password, {
       type: argon2.argon2id,
     });
+
+    // Visitors registering from a shared public quiz link join as learners in that quiz's org;
+    // standard self-signups become Principal Admins of their own organization workspace.
+    const assignedUserRole = shareCode ? UserRole.USER : UserRole.CREATOR;
 
     const user = await this.userService.create({
       email,
       username,
       passwordHash,
-      role: UserRole.USER,
+      role: assignedUserRole,
     });
+
+    let organizationSummary: {
+      id: string;
+      name: string;
+      slug: string;
+      role: string;
+      adminType?: string | null;
+    } | null = null;
+
+    if (shareCode) {
+      if (
+        publicQuiz?.organizationId &&
+        this.organizationService?.ensureStudentMembership &&
+        this.dataSource &&
+        typeof this.dataSource.getRepository === 'function'
+      ) {
+        await this.organizationService.ensureStudentMembership(
+          publicQuiz.organizationId,
+          user.id,
+        );
+
+        const assignmentRepo = this.dataSource.getRepository(QuizAssignment);
+        const recipientRepo = this.dataSource.getRepository(QuizAssignmentRecipient);
+        const activeAssignments = await assignmentRepo.find({
+          where: {
+            quizId: publicQuiz.id,
+            organizationId: publicQuiz.organizationId,
+            isActive: true,
+          },
+        });
+        if (activeAssignments.length > 0) {
+          const firstAssignment = activeAssignments[0];
+          const existingRecipient = await recipientRepo.findOne({
+            where: { assignmentId: firstAssignment.id, studentId: user.id },
+          });
+          if (!existingRecipient) {
+            await recipientRepo.save(
+              recipientRepo.create({
+                assignmentId: firstAssignment.id,
+                studentId: user.id,
+              }),
+            );
+          }
+        }
+
+        if (publicQuiz.organization) {
+          organizationSummary = {
+            id: publicQuiz.organization.id,
+            name: publicQuiz.organization.name,
+            slug: publicQuiz.organization.slug,
+            role: OrganizationRole.STUDENT,
+            adminType: null,
+          };
+        }
+      }
+    } else if (this.organizationService?.createOrganizationWithPrincipal) {
+      const requestedOrgName = registerDto.organizationName?.trim();
+      const orgName =
+        requestedOrgName && requestedOrgName.length >= 2
+          ? requestedOrgName
+          : `${username}'s Workspace`;
+
+      const { organization, member } =
+        await this.organizationService.createOrganizationWithPrincipal(
+          orgName,
+          user.id,
+        );
+
+      organizationSummary = {
+        id: organization.id,
+        name: organization.name,
+        slug: organization.slug,
+        role: member.role,
+        adminType: member.adminType ?? OrganizationAdminType.PRINCIPAL,
+      };
+    }
 
     return {
       id: user.id,
@@ -296,6 +401,7 @@ export class AuthService {
       role: user.role,
       isActive: user.isActive,
       createdAt: user.createdAt,
+      ...(organizationSummary ? { organization: organizationSummary } : {}),
     };
   }
 

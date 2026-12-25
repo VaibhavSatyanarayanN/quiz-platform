@@ -78,6 +78,7 @@ export default function CreatorQuizDetailPage() {
   const [versionStrictProctoring, setVersionStrictProctoring] = useState(false);
   const [versionMaxTabSwitches, setVersionMaxTabSwitches] = useState('');
   const [copiedLink, setCopiedLink] = useState(false);
+  const [copiedPublicLink, setCopiedPublicLink] = useState(false);
   const [isHostLiveOpen, setIsHostLiveOpen] = useState(false);
   const [showPassageComposer, setShowPassageComposer] = useState(false);
   const [newPassageTitle, setNewPassageTitle] = useState('');
@@ -645,6 +646,39 @@ export default function CreatorQuizDetailPage() {
     navigator.clipboard.writeText(url);
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 2000);
+  };
+
+  const handleCopyPublicLink = (url: string) => {
+    navigator.clipboard.writeText(url);
+    setCopiedPublicLink(true);
+    setTimeout(() => setCopiedPublicLink(false), 2000);
+  };
+
+  const handleTogglePublicLink = () => {
+    if (!quizId || !quiz) return;
+    const nextEnabled = !(quiz.isPublicLinkEnabled ?? true);
+    setActionError(null);
+    updateQuizMutation.mutate(
+      {
+        quizId,
+        data: { isPublicLinkEnabled: nextEnabled },
+      },
+      {
+        onSuccess: () => {
+          setSuccessBanner(
+            nextEnabled
+              ? 'Public share link enabled. Anyone with the link can join and attempt this quiz.'
+              : 'Public share link disabled. Only existing workspace members can access this quiz.',
+          );
+          setTimeout(() => setSuccessBanner(null), 3500);
+        },
+        onError: (err) => {
+          setActionError(
+            err instanceof Error ? err.message : 'Failed to update public link setting.',
+          );
+        },
+      },
+    );
   };
 
   if (isLoading) {
@@ -1847,10 +1881,70 @@ export default function CreatorQuizDetailPage() {
                   </div>
                 </div>
 
+                {quiz.publicShareCode && (
+                  <div className={styles.shareableLinkBox} style={{ flexDirection: 'column', alignItems: 'stretch', gap: 10 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                        <span className={styles.shareableLinkLabel}>Public Share Link:</span>
+                        <code className={styles.shareableLinkCode}>
+                          {window.location.origin}/q/{quiz.publicShareCode}
+                        </code>
+                        <span
+                          className={`${styles.statusPill} ${
+                            (quiz.isPublicLinkEnabled ?? true) ? styles.badgeSuccess : styles.badgeNeutral
+                          }`}
+                        >
+                          {(quiz.isPublicLinkEnabled ?? true) ? 'Enabled' : 'Disabled'}
+                        </span>
+                      </div>
+
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                        <button
+                          type="button"
+                          className={styles.copyButton}
+                          disabled={!(quiz.isPublicLinkEnabled ?? true)}
+                          onClick={() =>
+                            handleCopyPublicLink(
+                              `${window.location.origin}/q/${quiz.publicShareCode}`,
+                            )
+                          }
+                        >
+                          <span>{copiedPublicLink ? 'Copied!' : 'Copy Public Link'}</span>
+                        </button>
+                        {(quiz.isPublicLinkEnabled ?? true) && (
+                          <a
+                            href={`https://wa.me/?text=${encodeURIComponent(
+                              `Take "${quiz.title}" on Inquizia AI: ${window.location.origin}/q/${quiz.publicShareCode}`,
+                            )}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className={styles.copyButton}
+                            style={{ textDecoration: 'none' }}
+                          >
+                            <span>Share on WhatsApp</span>
+                          </a>
+                        )}
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          isLoading={updateQuizMutation.isPending}
+                          onClick={handleTogglePublicLink}
+                        >
+                          {(quiz.isPublicLinkEnabled ?? true) ? 'Disable Link' : 'Enable Link'}
+                        </Button>
+                      </div>
+                    </div>
+                    <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--color-text-secondary)' }}>
+                      Anyone who clicks this link and attempts the quiz is automatically added to your organization so you can review their score and analytics.
+                    </p>
+                  </div>
+                )}
+
                 {isUuid(quizId) && isUuid(selectedVersion.id) && (
                   <div className={styles.shareableLinkBox}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                      <span className={styles.shareableLinkLabel}>Direct Taker Link:</span>
+                      <span className={styles.shareableLinkLabel}>Direct Org Member Link:</span>
                       <code className={styles.shareableLinkCode}>
                         {window.location.origin}/quizzes/{quizId}/versions/{selectedVersion.id}
                       </code>

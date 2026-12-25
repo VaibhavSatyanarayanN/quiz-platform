@@ -1,4 +1,4 @@
-import { IsBoolean, IsEmail, IsIn, IsOptional, IsString, MinLength } from 'class-validator';
+import { IsBoolean, IsEmail, IsIn, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 
 export class UpdateCreatorDto {
   @IsEmail()
@@ -16,8 +16,28 @@ export class UpdateCreatorDto {
 
   @IsString()
   @IsOptional()
-  @IsIn(['admin', 'teacher'])
-  role?: 'admin' | 'teacher';
+  @IsIn(['admin', 'teacher', 'student'])
+  role?: 'admin' | 'teacher' | 'student';
+
+  @IsString()
+  @IsOptional()
+  @IsIn(['principal', 'manager'])
+  adminType?: 'principal' | 'manager';
+
+  @IsString()
+  @IsOptional()
+  @MaxLength(50)
+  rollNumber?: string;
+
+  @IsString()
+  @IsOptional()
+  @MaxLength(20)
+  phone?: string;
+
+  @IsString()
+  @IsOptional()
+  @MaxLength(20)
+  parentPhone?: string;
 
   @IsBoolean()
   @IsOptional()

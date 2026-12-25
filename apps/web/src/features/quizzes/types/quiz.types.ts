@@ -64,6 +64,7 @@ export interface CreateQuizRequest {
 export interface UpdateQuizRequest {
   title?: string;
   description?: string | null;
+  isPublicLinkEnabled?: boolean;
 }
 
 export interface CreateOptionRequest {
@@ -120,6 +121,8 @@ export interface QuizResponse {
   description: string | null;
   status: QuizStatus;
   creatorId: string;
+  publicShareCode?: string | null;
+  isPublicLinkEnabled?: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -210,9 +213,34 @@ export interface CreatorQuizDetailsResponse {
   description: string | null;
   status: QuizStatus;
   creatorId: string;
+  publicShareCode?: string | null;
+  isPublicLinkEnabled?: boolean;
   createdAt: string;
   updatedAt: string;
   versions: CreatorQuizVersionResponse[];
+}
+
+export interface PublicQuizBriefingResponse {
+  quizId: string;
+  quizVersionId: string;
+  publicShareCode: string | null;
+  title: string;
+  description: string | null;
+  organizationId: string | null;
+  organizationName: string | null;
+  version: number;
+  totalQuestions: number;
+  totalMarks: number;
+  timeLimitSeconds: number | null;
+  defaultNegativeMarks: number;
+}
+
+export interface JoinPublicQuizResponse {
+  quizId: string;
+  quizVersionId: string;
+  organizationId: string | null;
+  organizationName: string | null;
+  joinedOrganization: boolean;
 }
 
 export interface TakerOptionResponse {

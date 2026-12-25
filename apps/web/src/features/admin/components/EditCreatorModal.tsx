@@ -1,19 +1,26 @@
 import { useState, type FormEvent } from 'react';
 import { useUpdateCreator } from '../hooks/use-admin';
+import type { AdminCreatorItem } from '../types/admin.types';
 import { Modal } from '@/components/ui/Modal/Modal';
 import { Input } from '@/components/ui/Input/Input';
 import { Button } from '@/components/ui/Button/Button';
 import { Alert } from '@/components/feedback/Alert';
 
+type MemberRoleChoice = 'admin:principal' | 'admin:manager' | 'teacher' | 'student';
+
+function toRoleChoice(role: string, adminType?: string | null): MemberRoleChoice {
+  if (role === 'admin') {
+    return adminType === 'manager' ? 'admin:manager' : 'admin:principal';
+  }
+  if (role === 'student') {
+    return 'student';
+  }
+  return 'teacher';
+}
+
 interface EditCreatorModalProps {
   organizationId: string;
-  creator: {
-    userId: string;
-    username: string;
-    email: string;
-    role: string;
-    isActive: boolean;
-  } | null;
+  creator: AdminCreatorItem | null;
   isOpen: boolean;
   onClose: () => void;
   onSuccess?: () => void;
@@ -21,13 +28,7 @@ interface EditCreatorModalProps {
 
 interface EditCreatorFormProps {
   organizationId: string;
-  creator: {
-    userId: string;
-    username: string;
-    email: string;
-    role: string;
-    isActive: boolean;
-  };
+  creator: AdminCreatorItem;
   onClose: () => void;
   onSuccess?: () => void;
 }
@@ -38,9 +39,16 @@ function EditCreatorForm({ organizationId, creator, onClose, onSuccess }: EditCr
   const [email, setEmail] = useState(creator.email || '');
   const [username, setUsername] = useState(creator.username || '');
   const [password, setPassword] = useState('');
-  const [role, setRole] = useState<'admin' | 'teacher'>(creator.role === 'admin' ? 'admin' : 'teacher');
+  const [roleChoice, setRoleChoice] = useState<MemberRoleChoice>(
+    toRoleChoice(creator.role, creator.adminType),
+  );
+  const [rollNumber, setRollNumber] = useState(creator.rollNumber || '');
+  const [phone, setPhone] = useState(creator.phone || '');
+  const [parentPhone, setParentPhone] = useState(creator.parentPhone || '');
   const [isActive, setIsActive] = useState(Boolean(creator.isActive));
   const [error, setError] = useState<string | null>(null);
+
+  const isStudent = roleChoice === 'student';
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -56,6 +64,18 @@ function EditCreatorForm({ organizationId, creator, onClose, onSuccess }: EditCr
       return;
     }
 
+    const role: 'admin' | 'teacher' | 'student' =
+      roleChoice === 'admin:principal' || roleChoice === 'admin:manager'
+        ? 'admin'
+        : roleChoice;
+
+    const adminType: 'principal' | 'manager' | undefined =
+      roleChoice === 'admin:principal'
+        ? 'principal'
+        : roleChoice === 'admin:manager'
+          ? 'manager'
+          : undefined;
+
     updateCreatorMutation.mutate(
       {
         organizationId,
@@ -64,6 +84,14 @@ function EditCreatorForm({ organizationId, creator, onClose, onSuccess }: EditCr
           email: email.trim().toLowerCase(),
           username: username.trim(),
           role,
+          ...(adminType ? { adminType } : {}),
+          ...(isStudent
+            ? {
+                rollNumber: rollNumber.trim(),
+                phone: phone.trim(),
+                parentPhone: parentPhone.trim(),
+              }
+            : {}),
           isActive,
           password: password.trim() ? password.trim() : undefined,
         },
@@ -75,7 +103,7 @@ function EditCreatorForm({ organizationId, creator, onClose, onSuccess }: EditCr
           onSuccess?.();
         },
         onError: (err) => {
-          setError(err instanceof Error ? err.message : 'Failed to update creator');
+          setError(err instanceof Error ? err.message : 'Failed to update member');
         },
       },
     );
@@ -116,8 +144,8 @@ function EditCreatorForm({ organizationId, creator, onClose, onSuccess }: EditCr
         </label>
         <select
           id="edit-creator-role"
-          value={role}
-          onChange={(e) => setRole(e.target.value as 'admin' | 'teacher')}
+          value={roleChoice}
+          onChange={(e) => setRoleChoice(e.target.value as MemberRoleChoice)}
           disabled={updateCreatorMutation.isPending}
           style={{
             height: '38px',
@@ -129,10 +157,46 @@ function EditCreatorForm({ organizationId, creator, onClose, onSuccess }: EditCr
             fontSize: '0.875rem',
           }}
         >
+          <option value="admin:principal">Organization Admin (Principal)</option>
+          <option value="admin:manager">Organization Admin (Manager)</option>
           <option value="teacher">Teacher / Instructor</option>
-          <option value="admin">Organization Admin</option>
+          <option value="student">Student / Learner</option>
         </select>
       </div>
+
+      {isStudent && (
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+          <Input
+            label="Roll Number"
+            id="edit-student-roll"
+            type="text"
+            value={rollNumber}
+            onChange={(e) => setRollNumber(e.target.value)}
+            placeholder="e.g. R-101"
+            disabled={updateCreatorMutation.isPending}
+          />
+          <Input
+            label="Student Phone"
+            id="edit-student-phone"
+            type="tel"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            placeholder="9876543210"
+            disabled={updateCreatorMutation.isPending}
+          />
+          <div style={{ gridColumn: '1 / -1' }}>
+            <Input
+              label="Parent WhatsApp Phone"
+              id="edit-student-parent-phone"
+              type="tel"
+              value={parentPhone}
+              onChange={(e) => setParentPhone(e.target.value)}
+              placeholder="Parent phone number"
+              disabled={updateCreatorMutation.isPending}
+            />
+          </div>
+        </div>
+      )}
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
         <label
@@ -216,8 +280,8 @@ export function EditCreatorModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Edit Creator Account"
-      description={`Update account details, role permissions, or status for ${creator.username}.`}
+      title="Edit Organization Member"
+      description={`Update account details, organization role, or status for ${creator.username}.`}
       size="md"
     >
       <EditCreatorForm

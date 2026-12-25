@@ -9,16 +9,29 @@ interface RegisterFormProps {
   onSubmit: (data: RegisterRequest) => void;
   isLoading: boolean;
   error: string | null;
+  isPublicQuizJoin?: boolean;
 }
 
-export function RegisterForm({ onSubmit, isLoading, error }: RegisterFormProps) {
+export function RegisterForm({
+  onSubmit,
+  isLoading,
+  error,
+  isPublicQuizJoin = false,
+}: RegisterFormProps) {
   const [email, setEmail] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [organizationName, setOrganizationName] = useState('');
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    onSubmit({ email, username, password });
+    const trimmedOrg = organizationName.trim();
+    onSubmit({
+      email,
+      username,
+      password,
+      ...(!isPublicQuizJoin && trimmedOrg ? { organizationName: trimmedOrg } : {}),
+    });
   };
 
   return (
@@ -53,6 +66,21 @@ export function RegisterForm({ onSubmit, isLoading, error }: RegisterFormProps) 
         autoComplete="username"
       />
 
+      {!isPublicQuizJoin && (
+        <Input
+          id="register-organization"
+          type="text"
+          label="Organization or Workspace Name (Optional)"
+          value={organizationName}
+          onChange={(e) => setOrganizationName(e.target.value)}
+          disabled={isLoading}
+          maxLength={120}
+          helperText="Leave blank to create a personal workspace automatically. You start as Principal Admin with a 14-day free trial."
+          placeholder="e.g., Nalanda Coaching Classes"
+          autoComplete="organization"
+        />
+      )}
+
       <Input
         id="register-password"
         type="password"
@@ -75,7 +103,7 @@ export function RegisterForm({ onSubmit, isLoading, error }: RegisterFormProps) 
           isLoading={isLoading}
           className={styles.submitBtn}
         >
-          Create Platform Account
+          {isPublicQuizJoin ? 'Create Free Account & Continue' : 'Create Workspace Account'}
         </Button>
       </div>
     </form>

@@ -26,6 +26,7 @@ export interface AdminCreatorItem {
   phone?: string | null;
   parentPhone?: string | null;
   rollNumber?: string | null;
+  adminType?: string | null;
   isActive: boolean;
   role: string;
   createdAt: string;
@@ -49,14 +50,22 @@ export interface CreateCreatorRequest {
   email: string;
   username: string;
   password?: string;
-  role?: 'admin' | 'teacher';
+  role?: 'admin' | 'teacher' | 'student';
+  adminType?: 'principal' | 'manager';
+  rollNumber?: string;
+  phone?: string;
+  parentPhone?: string;
 }
 
 export interface UpdateCreatorRequest {
   email?: string;
   username?: string;
   password?: string;
-  role?: 'admin' | 'teacher';
+  role?: 'admin' | 'teacher' | 'student';
+  adminType?: 'principal' | 'manager';
+  rollNumber?: string;
+  phone?: string;
+  parentPhone?: string;
   isActive?: boolean;
 }
 

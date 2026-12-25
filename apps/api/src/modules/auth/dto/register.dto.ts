@@ -1,4 +1,4 @@
-import { IsEmail, IsString, Length, Matches } from 'class-validator';
+import { IsEmail, IsOptional, IsString, Length, Matches, MaxLength } from 'class-validator';
 
 export class RegisterDto {
   @IsEmail()
@@ -14,4 +14,14 @@ export class RegisterDto {
   @IsString()
   @Length(8, 128)
   password: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  organizationName?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  joinQuizShareCode?: string;
 }

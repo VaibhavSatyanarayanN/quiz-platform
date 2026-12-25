@@ -37,6 +37,7 @@ import { SubmitAttemptDto } from './dto/submit-attempt.dto.js';
 import { RecordIntegrityEventDto } from './dto/integrity-event.dto.js';
 import { UserRole } from '../users/enums/user-role.enum.js';
 import { Roles } from '../auth/decorators/roles.decorator.js';
+import { Public } from '../auth/decorators/public.decorator.js';
 
 @Controller('quizzes')
 export class QuizController {
@@ -291,6 +292,20 @@ export class QuizController {
     @CurrentUser() user?: AuthenticatedUser,
   ) {
     return this.quizService.getPublishedQuizzes(query, user);
+  }
+
+  @Public()
+  @Get('public/:shareCode')
+  getPublicQuizByShareCode(@Param('shareCode') shareCode: string) {
+    return this.quizService.getPublicQuizByShareCode(shareCode);
+  }
+
+  @Post('public/:shareCode/join')
+  joinPublicQuizByShareCode(
+    @Param('shareCode') shareCode: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.quizService.joinPublicQuizByShareCode(shareCode, user);
   }
 
   @Get(':quizId')

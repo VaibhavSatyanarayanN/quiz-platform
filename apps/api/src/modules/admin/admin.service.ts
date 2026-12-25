@@ -8,6 +8,7 @@ import { OrganizationService } from '../organizations/organization.service.js';
 import { UserService } from '../users/user.service.js';
 import { UserRole } from '../users/enums/user-role.enum.js';
 import { OrganizationRole } from '../organizations/enums/organization-role.enum.js';
+import { OrganizationAdminType } from '../organizations/enums/organization-admin-type.enum.js';
 import { CreateOrganizationCreatorDto } from './dto/create-creator.dto.js';
 import { CreateOrganizationDto } from '../organizations/dto/create-organization.dto.js';
 import { UpdateOrganizationDto } from '../organizations/dto/update-organization.dto.js';
@@ -104,6 +105,10 @@ export class AdminService {
         name: m.user.username,
         username: m.user.username,
         email: m.user.email,
+        phone: m.user.phone ?? null,
+        parentPhone: m.user.parentPhone ?? null,
+        rollNumber: m.rollNumber ?? null,
+        adminType: m.adminType ?? null,
         isActive: m.user.isActive,
         role: m.role,
         createdAt: m.createdAt,
@@ -146,13 +151,32 @@ export class AdminService {
       type: argon2.argon2id,
     });
 
-    const targetOrgRole = dto.role === 'admin' ? OrganizationRole.ADMIN : OrganizationRole.TEACHER;
+    const targetOrgRole =
+      dto.role === 'admin'
+        ? OrganizationRole.ADMIN
+        : dto.role === 'student'
+          ? OrganizationRole.STUDENT
+          : OrganizationRole.TEACHER;
+
+    const targetPlatformRole =
+      targetOrgRole === OrganizationRole.STUDENT
+        ? UserRole.USER
+        : UserRole.CREATOR;
+
+    const targetAdminType =
+      targetOrgRole === OrganizationRole.ADMIN
+        ? dto.adminType === 'manager'
+          ? OrganizationAdminType.MANAGER
+          : OrganizationAdminType.PRINCIPAL
+        : null;
 
     const user = await this.userService.create({
       email,
       username,
       passwordHash,
-      role: UserRole.CREATOR,
+      phone: dto.phone?.trim() || null,
+      parentPhone: dto.parentPhone?.trim() || null,
+      role: targetPlatformRole,
       isActive: true,
     });
 
@@ -160,6 +184,8 @@ export class AdminService {
       organizationId,
       user.id,
       targetOrgRole,
+      dto.rollNumber?.trim() || null,
+      targetAdminType,
     );
 
     return {
@@ -167,6 +193,10 @@ export class AdminService {
       userId: user.id,
       username: user.username,
       email: user.email,
+      phone: user.phone ?? null,
+      parentPhone: user.parentPhone ?? null,
+      rollNumber: member.rollNumber ?? null,
+      adminType: member.adminType ?? null,
       isActive: user.isActive,
       platformRole: user.role,
       organizationRole: member.role,

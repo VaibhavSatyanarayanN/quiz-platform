@@ -52,6 +52,7 @@ const LiveHostConsolePage = lazy(() => import('@/features/live/pages/LiveHostCon
 const FlashcardStudioPage = lazy(() => import('@/features/study/pages/FlashcardStudioPage'));
 const FlashcardDeckStudyPage = lazy(() => import('@/features/study/pages/FlashcardDeckStudyPage'));
 const PrintableQuizPage = lazy(() => import('@/features/quizzes/pages/PrintableQuizPage'));
+const PublicQuizLinkPage = lazy(() => import('@/features/quizzes/pages/PublicQuizLinkPage'));
 const NotFoundPage = lazy(() => import('@/components/feedback/NotFoundPage'));
 
 export function AppRouter() {
@@ -71,6 +72,7 @@ export function AppRouter() {
           <Route path="/refund-policy" element={<RefundPolicyPage />} />
           <Route path="/contact" element={<ContactPage />} />
           <Route path="/join/:inviteCode" element={<JoinClassroomPage />} />
+          <Route path="/q/:shareCode" element={<PublicQuizLinkPage />} />
           <Route path="/live" element={<LiveJoinPage />} />
           <Route path="/live/play/:sessionId" element={<LivePlayerPage />} />
 
