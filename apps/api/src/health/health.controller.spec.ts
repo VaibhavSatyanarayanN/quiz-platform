@@ -67,7 +67,9 @@ describe('HealthController', () => {
     expect(res.details.api.status).toBe('up');
     expect(res.details.database.status).toBe('up');
     expect(res.details.ai.status).toBe('up');
-    expect(mockDbIndicator.pingCheck).toHaveBeenCalledWith('database');
+    expect(mockDbIndicator.pingCheck).toHaveBeenCalledWith('database', {
+      timeout: 8000,
+    });
   });
 
   it('should return error when database reports down', async () => {

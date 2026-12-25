@@ -27,8 +27,18 @@ export class HealthController {
           status: 'up',
         },
       }),
-      () => this.db.pingCheck('database'),
+      // Allow up to 8s for serverless Postgres (e.g. Neon scale-to-zero) cold starts
+      () => this.db.pingCheck('database', { timeout: 8000 }),
       () => this.aiHealthIndicator.isHealthy('ai'),
     ]);
+  }
+
+  @Get('live')
+  @Public()
+  liveness() {
+    return {
+      status: 'ok',
+      api: { status: 'up' },
+    };
   }
 }
